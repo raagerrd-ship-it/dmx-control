@@ -41,6 +41,7 @@ const UPPB_BUILD = 0.25;   // UPPBYGGNAD-nyckeln: uppbyggnadens förlopp (buildU
 const UPPB_HI_DB = 5, UPPB_RISE_DB = 2, UPPB_MID_S = 6, UPPB_GROOVE_MS = 5000;   // UPPBYGGNADEN: diskanten >= 5 dB över 30 s-medlet OCH stiger (2 s >= 2 dB över 6 s), basen obruten >= 5 s
 const MINI_BACK_MIN_MS = 250, MINI_BACK_MAX_MS = 2000;   // MINIDROP EFTER ENERGIN: tidigast/senast efter lyftet
 const NEAR_RISE_DB = 10, NEAR_DIP_DB = 8, LIFT_DB = 10, STOP_MINI_S = 0.6;   // LYFT/NÄSTAN-DROP/STOPP
+const NEAR_HOLD_N = 20;   // NÄSTAN-DROPEN ÄR EN HÄNDELSE (11-28): dippen ska hålla ~1 slag (20 prov à ~25 ms): golvet = lägsta av toppen över 500 ms, inte dalen mellan två kickar
 
 // NYCKLARNA: en rad per nyckel = bit, villkoret (i keysStep) och hålltiden i ms (nyckeln hålls så länge efter att villkoret senast gällde).
 export const K = { LUCKA: 0, LYFT: 1, HOGT: 2, AKTIV: 3, UNDER: 4, SVACKA: 5, LANDNING: 6, STIGNING: 7, LJUD: 8, DISKANT: 9, SPARR: 10, TOPP: 11, UPPBYGGNAD: 12, LUCKA_MINI: 13 } as const;
@@ -104,7 +105,7 @@ export class DropDetector {
   private fdGone = -0; private fdSpan = -0; private fdQuietAt = -1e12; private lastShowDropMs = -1e12; private fdLow = -0;
   private fdT = new Float64Array(1024); private fdV = new Float64Array(1024); private fdS0 = 0; private fdN = 0;
   private nearOn = false; private nearB = -0; private nearNorm = -0; private nearFloor = 1e9; private liftCalm = -0; private liftLift = -0;
-  private liftHist = new Float64Array(240); private liftW = 0; private liftN = 0; private liftHistAt = -1e12; private stopRunS = -0;
+  private liftHist = new Float64Array(240); private liftHeld = new Float64Array(240); private liftW = 0; private liftN = 0; private liftHistAt = -1e12; private stopRunS = -0;
   private fdTop = -0; private miniEp = -1.5; private miniEpUsed = -2.5; private hiFast = -120.5; private hiNorm = -120.5; private hiMid = -120.5;
   private lastEpAt = -1.5e12; private landRunMs = -0;
   private keyAt = new Float64Array(HOLD_MS.length).fill(-1e12);   // när nyckelns villkor senast gällde
@@ -271,9 +272,11 @@ export class DropDetector {
     this.nearNorm += (this.nearB - this.nearNorm) * Math.min(1, dt / 8);
     const h = this.liftHist;
     if (now - this.liftHistAt >= 25) {
-      this.liftHistAt = now; h[this.liftW] = this.nearB; this.liftW = (this.liftW + 1) % 240; if (this.liftN < 240) this.liftN++;
+      this.liftHistAt = now; h[this.liftW] = this.nearB;
+      { let g = -1e9; for (let q = 0, j = this.liftW; q < NEAR_HOLD_N && q <= this.liftN; q++) { if (h[j] > g) g = h[j]; if (--j < 0) j = 239; } this.liftHeld[this.liftW] = g; }
+      this.liftW = (this.liftW + 1) % 240; if (this.liftN < 240) this.liftN++;
       const n = this.liftN, o0 = this.liftW - n + 240;
-      let fl = 1e9; for (let q = Math.max(0, n - 60), j = (o0 + q) % 240; q < n; q++) { const v = h[j]; if (v < fl) fl = v; if (++j === 240) j = 0; }
+      let fl = 1e9; for (let q = Math.max(0, n - 60), j = (o0 + q) % 240; q < n; q++) { const v = this.liftHeld[j]; if (v < fl) fl = v; if (++j === 240) j = 0; }
       this.nearFloor = fl;
       if (n >= 240) {
         let sum = 0; for (let q = 0, j = o0 % 240; q < 160; q++) { sum += h[j]; if (++j === 240) j = 0; }
