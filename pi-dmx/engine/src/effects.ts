@@ -372,15 +372,9 @@ const SECTION_HIGH_SNAP = 0.75, SECTION_LOW_SNAP = 0.35;   // tierEma-snap vid h
  *  0..1 anvands oavsett lat och mixerniva. Direkt upp, E_RELEASE_MS ner, upphojd till E_CURVE (ogat ar logaritmiskt), och blir EN
  *  dampningsfaktor 0..1 pa effektens RGB - aldrig over 1 (effekten styr max). Drop slapper dampningen. Slackgransen galler for tystnad.
  *  Ersatte 10-08: sektionsenergin (frame.intensity, for trog: "svanger lite och ratt morkt") och en fast fullniva (passade aldrig).
- *  10-12: ljuset drivs av BASENERGIN (se B_CURVE); volymfonstret (eSm) finns kvar bara i felsokningsloggen (efterkontrollen borttagen 11-22). */
-const E_WIN_S = 10,   // 20 -> 10 (ladan 10-09, standard 10-10)
-      E_MIN_DB = 4;
+ *  10-12: ljuset drivs av BASENERGIN (se B_CURVE). Volymfonstret (eSm, E_WIN_S 10 s, E_MIN_DB 4, tystnad raknades inte) stod kvar bara
+ *  i felsokningsloggen och ar borttaget 11-29 (motorn raknar ingen latinformation; analysatorn ger basen). */
 const E_RELEASE_MS = 100;
-/** TYSTNAD RAKNAS INTE (ladan 2026-10-09, STANDARD 10-10: "tacker den hela spannet ... 1-95 %"). Fonstrets botten foljer minsta
- *  vardet DIREKT - en paus mellan latar eller ett avbrott drog den mot -100 dB, och den kryper upp med E_WIN_S: matt med samma musik
- *  -90 dB i 10 s och sedan 6 dB tystare holl dampningen 0,78-0,87 (nastan fullt) i 30 s. Nu uppdateras fonstret bara nar ingangen
- *  ar over ingangsgransen. (Prov 10-09 med fonster ur medel +- spridning foll: pop-mixen morkt 13 -> 56 %.) */
-// (DMX_E_SLOW_MS - fonstret pa utjamnad niva - provat 10-09, gav ingen dynamik, borttaget 10-10.)
 /** ENERGIN AGER SPANNET (opt-in DMX_E_NORM_S, ladan 2026-10-09: "mycket mer dynamik i energi-lagret ... jobba mellan 1-95 %"). MATT pa
  *  ladans inspelningar: vid full energi lyste riggen bara ~20 % - effekternas egen niva efter gamman 2,2 (v 0,5 -> 22 %) och monster med
  *  slackta lampor - sa energin (som bara far sanka) hade 5 -> 20 % att jobba med, ~2 steg. Med E_NORM_S > 0 skalas effektens bild sa
@@ -492,11 +486,6 @@ export class EffectEngine {
   private chasePos = 0;
   private chaseDir = 1;
   private lastChaseAdvance = 0;
-  /** BASNOTSRAKNARE (2026-09-23): stegar pa basnots-anslag (frame.onset.bass-flank, 90 ms cooldown) - for effekter som "stegar
-   *  pa basnoter" (chase/eko/stege/basgang) nar profile.bassline ar tydlig. Samma slags motorhjalp som chasePos/gravLevel. */
-  private bassNoteIdx = 0;
-  private lastBassNoteMs = -1e9;
-  private prevBassOnset = 0;
   /** Beat clock: last whole-beat index seen (för beatTick-flanken). */
   private lastBeatIdx = -1; private slagWaitAt = -1;
   /** Takt-räknare som effekterna ser (beatIdx): stegar på grid-slaget när BPM är
@@ -595,7 +584,7 @@ export class EffectEngine {
   private dropColEnv = 0;        // BARA full drop: dropfarg + vit karna (minidrop/nastan-drop lyfter bara ljusstyrkan)
   private lastLiveSection = '';   // DMX_SECTION_SWITCH
   dropCalmDenied = 0;
-  private eSm = 0; eSimple = 0; private eBass = 0; private bLo = 0; private bPart = 1; private eHi = NaN; private eLo = NaN; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se E_WIN_S); spreadM0 = BASGANG
+  eSimple = 0; private eBass = 0; private bLo = 0; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se B_CURVE); spreadM0 = BASGANG
   private trebleEnv = 0; private airEnv = 0; private punchEnv = 0; private belowSince = 0;   // glitter-enveloper (ctx.trebleEnv/airEnv)
   private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // KULÖRTONING per lampa (visad kulör, förra ljuset)
   private xfMode: Mode | '' = ''; private xfFrom: EffectDef | undefined; private xfAt = 0; private rXw = 1;   // ÖVERTONING MELLAN EFFEKTER (se stegets kommentar vid EFFECT_MAP.get)
@@ -1282,22 +1271,7 @@ export class EffectEngine {
     const dtSec = this.rDt, nowWall = this.rNowWall, drive = this.rDrive;
     let md: number;
     {   // ENKEL ENERGI (se ENERGY_SIMPLE-dokumentationen). md0/sektionsgas/rang borttagna 10-08.
-      // FOLJANDE FONSTER (se E_WIN_S)
-      const db = 20 * Math.log10(Math.max(1e-5, frame.levelVU ?? frame.level));
-      if (Number.isNaN(this.eHi) && !frame.silent) { this.eHi = db; this.eLo = db; }
-      const k = Math.min(1, dtSec / E_WIN_S);
-      if (!frame.silent) {   // tystnad flyttar inte fonstret (se TYSTNAD RAKNAS INTE)
-        const dw = db;
-        this.eHi = dw > this.eHi ? dw : this.eHi + (dw - this.eHi) * k;
-        this.eLo = dw < this.eLo ? dw : this.eLo + (dw - this.eLo) * k;
-      }
-      const span = Math.max(E_MIN_DB, this.eHi - this.eLo);
-      let e = (db - (this.eHi - span)) / span;
-      e = e < 0 ? 0 : e > 1 ? 1 : e;
-      if (e !== e) e = 0;   // inget fonster an (bara tystnad sedan start)
-      if (E_TOP < 1) e = e >= E_TOP ? 1 : e / E_TOP;   // ENERGINS TOPP (se E_TOP)
-      this.eSm = e > this.eSm ? e : this.eSm + (e - this.eSm) * (1 - Math.exp(-dtSec * 1000 / E_RELEASE_MS));
-      // (volymfönstret ovan - eSm - styr inte ljuset längre, bara felsökningsloggen)
+      // (volymfönstret - eSm, eHi/eLo på frame.levelVU - borttaget 11-29: motorn räknar ingen låtinformation, och det styrde bara felsökningsloggen)
       // BASENERGIN (se B_CURVE): analysatorn MÄTER (frame.bassEnergy mot frasen, frame.bassEnergyShort mot takten) - här bara vilken skala
       // ljuset följer och ljusets form (pulsens dal, topp, uttoning, kurva, lyft). DROPLÄGET (se DROP_LIFT_MS): medan dropens lyft bär följer ljuset
       // TAKTENS skala (varje slag fullt mot sina grannar; ladan 11-07: "energin efter drop dör fort" -> "känns bra nu") och glider
@@ -1332,7 +1306,7 @@ export class EffectEngine {
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
     const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
-    if (spreadOn) for (let j = 0; j < count; j++) { const i = (this.bassNoteIdx + j) % count; if (sm[i] > leadM * 1.05) { leadM = sm[i]; lead = i; } }
+    if (spreadOn) for (let j = 0; j < count; j++) { const i = (ctx.bassNoteIdx + j) % count; if (sm[i] > leadM * 1.05) { leadM = sm[i]; lead = i; } }
     const own = !!effect?.own && !xFrom;   // effekten äger ljuset (types.ts own); under en övertoning från en annan effekt gäller vanliga kedjan
     for (let i = 0; i < count; i++) {
       const fx = this.cfg.fixtures[i];
@@ -1942,12 +1916,9 @@ export class EffectEngine {
     ctx.phaseSpread = 1 + ctx.buildUp * 2.5; ctx.punchFloor = punchFloor;
     ctx.chasePos = this.chasePos; ctx.dropFired = this.dropFired;
     ctx.dropHue = this.dropHue; ctx.now = nowP;
-    // BASNOTER: flank pa onset.bass (per-band anslag 0..1, adaptiv baslinje) med 90 ms cooldown -> ett steg per basnot.
-    { const bo = frame.onset?.bass ?? 0;
-      if (bo >= 0.30 && bo - this.prevBassOnset >= 0.10 && now - this.lastBassNoteMs >= 90) { this.bassNoteIdx++; this.lastBassNoteMs = now; }
-      this.prevBassOnset = bo; }
+    // BASNOTERNA: analysatorn räknar dem (frame.bassNoteIdx/bassNoteAtMs, 11-29; förr en flank på onset.bass här) - effekterna stegar på dem (chase/eko/stege/basgang).
     ctx.sectionBars = frame.sectionBars ?? 0; ctx.bassline = frame.profile?.bassline ?? 0;
-    ctx.bassNoteIdx = this.bassNoteIdx; ctx.bassNoteAge = Math.min(9, (now - this.lastBassNoteMs) / 1000);
+    ctx.bassNoteIdx = frame.bassNoteIdx; ctx.bassNoteAge = Math.min(9, (now - frame.bassNoteAtMs) / 1000);
     ctx.want.strobe = undefined; ctx.want.blinder = undefined;
     ctx.want.uv = undefined; ctx.want.laser = undefined; ctx.want.fog = undefined;
     ctx.want.hazer = undefined; ctx.want.co2 = undefined;
@@ -1994,7 +1965,7 @@ export class EffectEngine {
       this.lowLogAt = nowWall;
       if (isLogOn()) console.log(   // strangen byggs bara nar loggen ar pa (DMX_QUIET=0)
         `[lagniva] niva ${frame.level.toFixed(3)} ` +
-        ` drive ${drive.toFixed(2)} ramp ${this.levelRamp.toFixed(2)} md ${lampLevel(undefined, md).toFixed(2)} e ${this.eSm.toFixed(2)} drop ${this.dropEnv.toFixed(2)}/${this.dropColEnv.toFixed(2)} fonster ${this.eLo.toFixed(1)}..${this.eHi.toFixed(1)} dB` +
+        ` drive ${drive.toFixed(2)} ramp ${this.levelRamp.toFixed(2)} md ${lampLevel(undefined, md).toFixed(2)} bas ${frame.bassEnergy.toFixed(2)} drop ${this.dropEnv.toFixed(2)}/${this.dropColEnv.toFixed(2)}` +
         ` intensitet ${frame.intensity.toFixed(2)} konf ${frame.bpmConfidence.toFixed(2)}` +
         ` tillit ${this.beatTrust.toFixed(2)} effekt ${this.smartMode}`
       );
