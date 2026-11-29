@@ -1,0 +1,22 @@
+{
+ "wav": "tools/ladan-2026-11-14/lang-20261114T193040.wav",
+ "min": 5.7,
+ "kulorbytenPerMin": 11.2,
+ "kulorerPerSektion": 4,
+ "paletterPerSektion": 1,
+ "sektioner": 24,
+ "palettbytenPerMin": 0.35,
+ "palettPaGrans": 1,
+ "lookbytenPerMin": 3.9,
+ "bytePaFras": 0.18,
+ "allaTanda": 0.61,
+ "lampAntalR": 0.24,
+ "versRefrang": 0.26,
+ "aterseende": 1,
+ "aterkommande": 12,
+ "buildForeDrop": 0,
+ "buildLedS": null,
+ "drops": 7,
+ "buildByten": 0,
+ "buildDrops": 0
+}

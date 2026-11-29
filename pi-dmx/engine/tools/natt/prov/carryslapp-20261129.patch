@@ -1,0 +1,23 @@
+diff --git a/pi-dmx/engine/src/effects.ts b/pi-dmx/engine/src/effects.ts
+index f730c553..e2f2f643 100644
+--- a/pi-dmx/engine/src/effects.ts
++++ b/pi-dmx/engine/src/effects.ts
+@@ -428,6 +428,7 @@ const B_PART_DIM = 0.7, B_PART_AT = 0.5;
+  *  (DMX_B_LO_S/B_MIN_DB/B_WIN_S/B_SUBW/DROP_WIN_S) är borta: mätningen ligger i analysatorn (frame.bassEnergy). */
+ const envN = (k: string, d: number): number => { const v = process.env[k]; return v === undefined || v === '' ? d : Number(v); };
+ const PB_CURVE = envN('DMX_B_CURVE', B_CURVE);
++const CARRY_SLAPP = process.env.DMX_CARRY_SLAPP === '1';   // prov 11-29, se stepDirigent
+ /** LJUSETS SPANN (arenan basenergi 11-11, fusionen): analysatorn mäter basens nivå över BASS_SPAN_DB (36 dB) under taket; ljuset använder
+  *  de översta B_SPAN_DB. 24 = bäst i bänken och på kontrollmängden (+3,4 / +3,3) men riggen mörknar i baslösa partier (megamix släckt
+  *  +1,6 pe); 36 = robustare (+1,9 / +1,5). PROVRATT för ladan: DMX_B_SPAN_DB. */
+@@ -1075,6 +1076,10 @@ export class EffectEngine {
+         const liveSec = frame.section || '';   // bara raa sektionen (forvarningens/drop-fonstrets 'high' raknas inte, se SECTION_UNIT_MIN_MS)
+         const liveSecChanged = liveSec !== '' && this.lastLiveSection !== '' && liveSec !== this.lastLiveSection;
+         if (liveSec !== '' && liveSec !== this.lastLiveSection) { if (this.lastLiveSection !== '') console.log(`[dirigent] sektion ${this.lastLiveSection} -> ${liveSec} (nr ${frame.sectionIndex ?? 0}, tier ${frame.sectionTier ?? '-'})`); this.lastLiveSection = liveSec; }   // (intro glommer inte lookerna langre - LÅTMANUS glomms bara pa en verklig latgrans)
++        // CARRY_SLAPP (prov 11-29, opt-in DMX_CARRY_SLAPP=1): låtgränsens burna look släpps när sektionen LÄMNAR den burna typen, även
++        // utan lookbyte. Förr släpptes den bara i switchLook: gick nya låten high -> intro -> build utan byte bar refrängen förra låtens
++        // look tyst (200719 273-437 s 'tryckvag' 164 s). Osatt = bit-identiskt.
++        if (CARRY_SLAPP && liveSecChanged && this.carryKey && liveSec !== this.carryKey) { this.manus.delete(this.carryKey); this.carryKey = ''; }
+         if (liveSecChanged) this.pendingSecSwitch = nowWall >= this.landAbsorbUntil;   // LANDNINGEN: detektorns sena byte efter landningen är redan gjort
+         const memSection = liveSecChanged && nowWall >= this.landAbsorbUntil;   // (latminnets sektionsgrans mem* borttagen 11-09 - sattes aldrig)
+         const phraseMs = this.cfg.beat && this.cfg.beat.bpm > 0 ? 16 * 60000 / this.cfg.beat.bpm : 0;

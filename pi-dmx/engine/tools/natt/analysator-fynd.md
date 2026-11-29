@@ -26,7 +26,8 @@ Material: tools/ladan-2026-11-14/lang-20261114T200719.wav 190-450 s, lang-202611
 (en dipp som musiken verkligen gör - ägaren: "nästan-drops ska synas"), inte ett tillstånd; dippen bör mätas mot en referens som inte
 följer varje takts transient, eller kräva att dippen håller > ~1 slag. DMX prövade 11-28 att låta sektionsgränsen gå före landningens skugga
 (DMX_LAND_SEKTION, förkastat: domaren -3,80/-2,06) - roten sitter här.
-Status:
+Status: KLART 2026-11-28 d1857122 (DMX, NEAR_HOLD 500 ms, ägaren valde i ladan) + lotus c3f3484f (porten). DMX-natten 11-29 på ladan17: 200719
+  nästan-drop 125 -> 36, i följd 62 -> 5; 200719 302-437 s hängde ändå kvar - orsaken är DMX:s dirigent (låtgränsens burna look), inte analysatorn.
 
 ## ÖPPET 2026-11-26 DELAD FIL ÄNDRAD: skräpet del N (talfält som flyttal, karaktärens profil som klass, rutans klocka en gång per ruta)
 Vad: huvudsessionen lade in del N 2026-11-25 (6fea7319, 5375319f, b122fd9b; manifestet ANALYSER_SHARED.md5 uppdaterat), inte utlagd i ladan.

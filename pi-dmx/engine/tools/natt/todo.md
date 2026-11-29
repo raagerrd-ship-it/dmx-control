@@ -1,3 +1,24 @@
+NATTEN 2026-11-29 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat och återställt; HEAD 308d4a22 = ladan17 = live):
+UPPDRAG: inga nya. KLART 2026-11-29: NÄSTA 11-28 (b) mätt om på ladan17: 200719 nästan-drop 125 -> 36 (i följd 62 -> 5), ingen NASTAN-landning
+  slukar refrängen längre - men 200719 273-437 s spelar nu "tryckvag" 164 s (längsta look 135 -> 164). (a) FULL_HEL är kod sedan d1857122. (c)/(d) följt.
+BASLINJE tools/natt/ren-2026-11-29/ (fryst ladan17 i .arena/natt1129/bas; jämför renjmf.py ren-2026-11-28 ren-2026-11-29): kick->ljus
+  144/107/109/133/115/101 -> 141/112/125/139/123/109 ms (medel 118 -> 125, lookmixen efter ladan17), energiR15 0,20/0,30/0,47/0,44/0,29/0,18 ->
+  0,51/0,23/0,37/0,47/0,33/0,22, drops/mini identiska, längsta look 59/128/60/35/121/135 -> 59/86/60/30/121/164 s, vers->refräng 0,19/0,14/0,11/0,25/0,27/0,11.
+  151659 fart 0,23 -> 0,27 < full 0,35 (FULL_HEL verkar). Dirigentens rader 200719: tools/natt/ren-2026-11-29/dirigent-200719.txt.
+BRISTER: (1) 200719 lugn 0,21 > fart 0,18 kvar (4:e natten); (2) ORSAKEN nu: låtgränsens burna look (carryKey, softenRange) släpps bara i
+  switchLook - nya låten gick high -> intro (EJ_INTRO) -> build (ingen buildknippa) utan byte, så refrängen 314,9 fick förra låtens "tryckvag" tyst
+  ("manuset sager samma look"); (3) vers->refräng 0,11 i 171840 och 200719.
+IDÉ, FÖRKASTAD: CARRY_SLAPP (opt-in DMX_CARRY_SLAPP=1, patch tools/natt/prov/carryslapp-20261129.patch): burna looken släpps när sektionen lämnar
+  den burna typen. Av-läget 6/6 json-identiskt. Bänken: bara 193818/200719 ändras; 200719 längsta look 164 -> 120, refrängen får "drops" 2,2 s in,
+  lugn/fart 0,21/0,18 -> 0,18/0,21 (trappan rätt), energiR15 0,22 -> 0,25, nivaR15 0,44 -> 0,51; 193818 lugn/fart 0,15/0,21 -> 0,14/0,22, lampspr 72 -> 66.
+  DOMAREN v3 9 frön hela filerna (.arena/natt1129): övning +0,06, kontroll -0,87, ingen DISK (bruset N3 2·std 5,4 / 7,5) = neutral, inte "+".
+  Det är ett logikfel (förra låtens look i nya låtens refräng) som domaren knappt ser - ägarens öga kan avgöra; inte i koden utan hans ord.
+TAJTHET: kick->ljus medel 118 -> 125 ms = lookmixen efter ladan17 (uppgången orörd).
+FYND: 11-28 nästan-dropen: Status KLART skrivet (d1857122 + lotus c3f3484f; 200719 125 -> 36). Inga nya.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till CARRY_SLAPP: lägg in patchen som kod (utan flagga); (b) ingen arena utan ARENA-uppdrag;
+  (c) 200719:s lugn > fart: efter carry-felet är nästa misstänkta att intro/build i en ny låt aldrig byter look (EJ_INTRO + buildknippan) - mät
+  hur ofta en låtgräns går utan lookbyte i 30 s på de sex filerna innan något ändras.
+
 NATTEN 2026-11-28 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat och återställt; HEAD ea84d55c = ladan16 = live):
 UPPDRAG: inga nya. NÄSTA 11-27 (a) FULL_HEL: inget besked - väntar; (b) kickregn: inget ord; (c) ingen arena; (d) inget sektionsfilter prövat.
 BASLINJE tools/natt/ren-2026-11-28/ (fryst HEAD .arena/natt1128/bas): konsert 6/6 BIT-IDENTISKA med 11-27; tight 6/6 skiljer = kedjan steg 4-13

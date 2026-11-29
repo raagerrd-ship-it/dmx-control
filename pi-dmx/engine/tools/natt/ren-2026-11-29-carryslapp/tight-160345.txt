@@ -1,0 +1,142 @@
+[quiet] console.log avstangd (DMX_QUIET=1) - PUT /api/debug/verbose {"enabled":true} slar pa
+
+=== tools/ladan-2026-11-13/lang-20261113T160345.wav  0-603 s, 22603 rutor a 25 ms ===
+
+TAJT MOT LATEN
+  kick -> lampan pa mal 112 ms (median, p75 189, 4767 lampuppgangar; gamla riggmedel 90 %: 150 ms, fonster 200 ms vid 132 BPM) pa 508/1614 kickar = 31.5 %
+  uppgangens storlek 0.17 av riggens 0-1 skala
+  ljus mot energi    r 0.26 pa 1 s-MEDEL, 0.24 pa 1 s-TOPP (ruta-mot-ruta 0.19), ljus mot niva r 0.37
+  ljus per tier      lugn 0.12/0.22  fart 0.32/0.58  full 0.30/0.49  (medel/topp, 94/319/152 s)
+  look-byten         33 st = 3.29/min, musikalisk orsak 100.0 %
+                     landning 13  drop 10  sektion 10
+  drops              14 st, sprang lugna 0.75 (7 st) / hoga 0.54
+
+SNYGG LJUSSHOW
+  alla tre dioderna  2.9 % av tanda lamprutor   exakt en kanal 46.9 %
+  mattnad (median)   1.00      spridning mellan lampor 58 DMX-steg
+  lookar             16 distinkta, median 13 s, langsta stund 86 s
+  riggens ljus       p10 0.07  p50 0.25  p90 0.59   slackt 1.8 % av tiden
+
+-- dirigenten (119 rader, 12 forsta) --
+   3.9 [dirigent] nastan-drop: sprang 27.4 dB efter dipp 8.0 dB
+   3.9 [dirigent] manus intro: ny look "mellanslag" (tier fart, pool 7, sektion intro, basgang 0.64)
+   3.9 [dirigent] knippa NASTAN: NASTAN EJ BUILD BREAK EJ EFTER DL HALLEN NARA
+   10.6 [dirigent] manus intro: ny look "dunk" (tier fart, pool 7, sektion intro, basgang 0.77)
+   10.6 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   20.2 [dirigent] sektion intro -> build (nr 0, tier 1)
+   30.3 [dirigent] sektion build -> high (nr 1, tier 2)
+   36.3 [dirigent] manus high: ny look "kickregn" (tier fart, pool 12, sektion high, basgang 0.01, slakt med dunk)
+   36.3 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   36.3 [dirigent] nastan-drop: sprang 10.7 dB efter dipp 10.7 dB
+   40.4 [dirigent] nastan-drop: sprang 32.8 dB efter dipp 17.8 dB
+   43.8 [dirigent] manus high: ny look "tyngdlyft" (tier fart, pool 12, sektion high, basgang 0.01, slakt med dunk)
+   43.8 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   51.2 [dirigent] manus high: ny look "vagbrytare" (tier full, pool 9, sektion high, basgang 0.21, slakt med dunk)
+   51.2 [dirigent] drop: basstark look "party"
+   51.2 [dirigent] knippa DROP FEL LOOK: TRAFF ENERGI EJ BASSTARK EJ NYSS
+   137.3 [dirigent] manus high: ny look "drumkit" (tier full, pool 14, sektion high, basgang 0.31, slakt med dunk)
+   137.3 [dirigent] drop: basstark look "backbeat"
+   137.3 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   178.8 [dirigent] sektion high -> low (nr 1, tier 0)
+   179.2 [dirigent] manus low: ny look "varannan" (tier fart, pool 15, sektion low, basgang 0.48, slakt med backbeat)
+   179.2 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   181.8 [dirigent] sektion low -> high (nr 2, tier 0)
+   188.4 [dirigent] manus high: "backbeat" igen
+   188.4 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   194.9 [dirigent] sektion high -> low (nr 2, tier 0)
+   199.4 [dirigent] manus low: "varannan" igen
+   199.4 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   207.1 [dirigent] sektion low -> high (nr 3, tier 2)
+   207.2 [dirigent] manus high: "backbeat" igen
+   207.2 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   214.3 [dirigent] nastan-drop: sprang 14.7 dB efter dipp 11.3 dB
+   218.0 [dirigent] manus high: ny look "gallop" (tier full, pool 14, sektion high, basgang 0.02, slakt med varannan)
+   218.0 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   221.2 [dirigent] sektion high -> low (nr 3, tier 0)
+   222.0 [dirigent] nastan-drop: sprang 34.4 dB efter dipp 17.3 dB
+   226.2 [dirigent] sektion low -> high (nr 4, tier 2)
+   255.5 [dirigent] sektion high -> low (nr 4, tier 0)
+   259.2 [dirigent] manus low: "varannan" igen
+   259.2 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   259.2 [dirigent] nastan-drop: sprang 12.4 dB efter dipp 13.1 dB
+   264.0 [dirigent] latgrans: nytt manus (forra: intro=dunk high=gallop low=varannan)
+   265.5 [dirigent] nastan-drop: sprang 19.0 dB efter dipp 19.3 dB
+   272.1 [dirigent] sektion low -> high (nr 1, tier 2)
+   272.1 [dirigent] manus high: ny look "droppar" (tier fart, pool 13, sektion high, basgang 0.43)
+   272.1 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   281.9 [dirigent] manus high: ny look "duel" (tier full, pool 10, sektion high, basgang 0.85)
+   281.9 [dirigent] drop: basstark look "motor"
+   281.9 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   301.3 [dirigent] sektion high -> low (nr 1, tier 0)
+   302.0 [dirigent] nastan-drop: sprang 14.0 dB efter dipp 14.0 dB
+   302.6 [dirigent] manus high: ny look "duel" (tier fart, pool 17, sektion low, basgang 0.80)
+   302.6 [dirigent] drop: basstark look "tryckvag"
+   302.6 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   303.4 [dirigent] sektion low -> high (nr 2, tier 2)
+   317.5 [dirigent] sektion high -> low (nr 2, tier 0)
+   317.5 [dirigent] manus low: ny look "linjalen" (tier fart, pool 7, sektion low, basgang 0.77, slakt med tryckvag)
+   317.5 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   320.5 [dirigent] sektion low -> high (nr 3, tier 0)
+   325.6 [dirigent] manus high: "tryckvag" igen
+   325.6 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   334.7 [dirigent] sektion high -> low (nr 3, tier 0)
+   334.7 [dirigent] manus low: "linjalen" igen
+   334.7 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   347.1 [dirigent] manus high: "tryckvag" igen
+   347.1 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   347.8 [dirigent] sektion low -> high (nr 4, tier 0)
+   367.0 [dirigent] sektion high -> low (nr 4, tier 0)
+   367.5 [dirigent] nastan-drop: sprang 13.5 dB efter dipp 13.9 dB
+   367.7 [dirigent] manus high: ny look "duel" (tier fart, pool 17, sektion low, basgang 0.70, slakt med linjalen)
+   367.7 [dirigent] drop: basstark look "slagga"
+   367.7 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   368.0 [dirigent] sektion low -> high (nr 5, tier 2)
+   381.1 [dirigent] manus high: "droppar" igen
+   381.1 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   381.2 [dirigent] nastan-drop: sprang 12.8 dB efter dipp 12.7 dB
+   395.3 [dirigent] manus high: "motor" igen
+   395.3 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   395.3 [dirigent] sektion high -> low (nr 5, tier 0)
+   408.5 [dirigent] nastan-drop: sprang 12.2 dB efter dipp 12.3 dB
+   414.7 [dirigent] latgrans: nytt manus (forra: high=motor low=linjalen)
+   437.7 [dirigent] nastan-drop: sprang 11.2 dB efter dipp 12.1 dB
+   441.7 [dirigent] nastan-drop: sprang 37.0 dB efter dipp 19.4 dB
+   441.7 [dirigent] manus low: ny look "tick" (tier fart, pool 15, sektion low, basgang 0.31)
+   441.7 [dirigent] knippa NASTAN EFTER: NASTAN EJ BUILD BREAK HIGH EFTER DL HALLEN LAND
+   463.4 [dirigent] manus high: ny look "vagbrytare" (tier full, pool 14, sektion low, basgang 0.29, slakt med tick)
+   463.4 [dirigent] drop: basstark look "slagga"
+   463.4 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   464.2 [dirigent] sektion low -> high (nr 1, tier 0)
+   472.3 [dirigent] sektion high -> low (nr 1, tier 0)
+   472.3 [dirigent] manus low: "tick" igen
+   472.3 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   478.0 [dirigent] manus high: "slagga" igen
+   478.0 [dirigent] knippa DROP FEL LOOK: TRAFF ENERGI EJ BASSTARK EJ NYSS
+   479.3 [dirigent] sektion low -> high (nr 2, tier 2)
+   492.5 [dirigent] sektion high -> low (nr 2, tier 0)
+   493.7 [dirigent] manus low: "tick" igen
+   493.7 [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   507.1 [dirigent] manus high: "slagga" igen
+   507.1 [dirigent] knippa DROP: TRAFF ENERGI HALLEN
+   507.6 [dirigent] sektion low -> high (nr 3, tier 2)
+   521.6 [dirigent] manus high: ny look "vagbrytare" (tier full, pool 15, sektion high, basgang 0.83, slakt med tick)
+   521.6 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   521.8 [dirigent] sektion high -> low (nr 3, tier 0)
+   527.2 [dirigent] nastan-drop: sprang 16.8 dB efter dipp 17.8 dB
+   529.8 [dirigent] sektion low -> high (nr 4, tier 2)
+   536.2 [dirigent] manus high: "slagga" igen
+   536.2 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   558.1 [dirigent] manus high: "vagbrytare" igen
+   558.1 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   570.8 [dirigent] manus high: "slagga" igen
+   570.8 [dirigent] knippa LANDNING: LANDNING HALLEN LAND BASDEL
+   570.9 [dirigent] nastan-drop: sprang 25.9 dB efter dipp 26.1 dB
+   589.4 [dirigent] sektion high -> low (nr 4, tier 0)
+   590.9 [dirigent] nastan-drop: sprang 22.5 dB efter dipp 21.2 dB
+   590.9 [dirigent] manus low: "tick" igen
+   590.9 [dirigent] knippa NASTAN EFTER: NASTAN EJ BUILD BREAK HIGH EFTER DL HALLEN LAND
+   593.5 [dirigent] sektion low -> high (nr 5, tier 0)
+   601.5 [dirigent] sektion high -> low (nr 5, tier 0)
+
+TAJT = kick->ljus lagt, kickTraff hogt, r hogt, musikByten hogt. SNYGGT = alla3 lagt, mattnad och lampspr hoga,
+flera lookar utan langa stillastaende stunder, och ett ljusspann som anvands. Jamfor natt mot natt, aldrig i absoluta tal.

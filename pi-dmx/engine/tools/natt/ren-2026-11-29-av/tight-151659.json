@@ -1,0 +1,99 @@
+{
+ "wav": "tools/ladan-2026-11-13/lang-20261113T151659.wav",
+ "startS": 0,
+ "gainDb": 0,
+ "totS": 532,
+ "rutor": 19946,
+ "tajt": {
+  "kickLagMs": 141,
+  "kickLagP75": 195,
+  "kickLagRigg90": 150,
+  "lampUpp": 3407,
+  "kickar": 1577,
+  "kickTraff": 0.3037412809131262,
+  "kickHojd": 0.15588235294117647,
+  "energiR": 0.48077296363326105,
+  "nivaR": 0.6460258243533384,
+  "energiRtopp": 0.4282328288785187,
+  "energiRruta": 0.3659342856663595,
+  "energiR15": 0.5060313909114651,
+  "nivaR15": 0.6484119857836091,
+  "bpmMed": 130.07348355582678,
+  "kickFonsterMs": 200,
+  "litLugn": 0.1950612745098039,
+  "litFart": 0.2650490196078431,
+  "litFull": 0.34852941176470587,
+  "toppLugn": 0.32745098039215687,
+  "toppFart": 0.5122549019607843,
+  "toppFull": 0.5892156862745098,
+  "sekLugn": 98,
+  "sekFart": 312,
+  "sekFull": 88,
+  "byten": 26,
+  "bytenPerMin": 2.9330659313111056,
+  "musikByten": 1,
+  "orsaker": {
+   "sektion": 3,
+   "landning": 23
+  },
+  "drops": 0,
+  "minidrops": 45,
+  "granser": 2,
+  "karaktarsskiften": 10,
+  "tempovaxlingar": 1,
+  "dropSprangLugn": null,
+  "dropSprangHog": null,
+  "dropsLugna": 0
+ },
+ "snygg": {
+  "alla3": 0.04886367299571258,
+  "en": 0.3232713323232649,
+  "matt": 1,
+  "lampspr": 68.4821016745212,
+  "lookar": 9,
+  "lookMedianS": 16.853333333333325,
+  "lookLangstaS": 59.30666666666666,
+  "morkt": 0.0005514890203549583,
+  "litP10": 0.07549019607843137,
+  "litP50": 0.23137254901960783,
+  "litP90": 0.5568627450980392
+ },
+ "lookTime": [
+  [
+   "drumkit",
+   100.24000000000747
+  ],
+  [
+   "kickregn",
+   88.61333325195876
+  ],
+  [
+   "gallop",
+   70.5066667480497
+  ],
+  [
+   "pump",
+   57.066666748048206
+  ],
+  [
+   "famn",
+   56.16000000000127
+  ],
+  [
+   "svall",
+   52.37333349609476
+  ],
+  [
+   "vagbrytare",
+   47.893333251953834
+  ],
+  [
+   "wave",
+   41.75833325195342
+  ],
+  [
+   "sopa",
+   17.27999999999995
+  ]
+ ]
+}
