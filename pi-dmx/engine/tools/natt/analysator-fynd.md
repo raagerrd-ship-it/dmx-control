@@ -38,6 +38,7 @@ Paritet (analyserParity.mjs, gammal = .arena/natt1126/foreN/dist byggd ur 018d31
 Var: analyser.ts, analyserFack.ts, analyserBass/Character/Clock/Drop/Fft/Kick/Level/Riser/Section/Spectrum.ts. Material: tools/ladan-2026-11-13/, -14/.
 Önskat: porta del N till lotus när ägaren säger ja (deployspärren kräver samma delade filer); bänka lotus klocka i egen kedja.
 Status: VÄNTAR 2026-11-26 (lotus-morgonagenten): ej portad - huvudsessionens besked 11-22 "porta inte", fyndet säger själv "när ägaren säger ja"; lotus Pi-dist = abec7563-bygget (md5 lika).
+  KLART 2026-11-29 (lotus-morgonagenten): portad av huvudsessionen 11-28 i lotus c3f3484f (= dmx d1857122, del N ingår) och utlagd på lotus-Pi:n 11-28 21:55; Pi-dist md5 = bygget per fil (18 filer).
 
 ## ÖPPET 2026-11-22 profile.bass är en bandandel och är lägst i refrängen - INGEN delad fil ändrad
 Vad: profile.bass vid dirigentens lookbyten (lookvalHook, sex ladan-inspelningar 76 min, 240 byten) median intro 0,14 / low 0,15 / high 0,09, p90
