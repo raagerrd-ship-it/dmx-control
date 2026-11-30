@@ -87,7 +87,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
     const dt = lastRender < 0 ? 0.025 : (ms - lastRender) / 1000;
     lastRender = ms;
     const u = rendera(fr);
-    const look = eng.smartMode, te = eng.tierEma ?? 0;
+    const look = (rendera.dirigent ?? eng).smartMode, te = (rendera.dirigent ?? eng).tierEma ?? 0;
     lvhHist.push(fr.sectionLevelVsHighDb ?? fr.levelVsHighDb); intHist.push(fr.intensity); tierEmaHist.push(te);
     const tier = te < 0.30 ? "lugn" : te < 0.63 ? "fart" : "full";   // bara för tidsandelen; motorn har hysteres
     tierTime[tier] += dt;

@@ -40,7 +40,7 @@ const LIVE_KICK = args.includes("--live-kick") || args.includes("--kick-onset"),
 const KON_THR = Number(opt("--kon-thr", 0.5)), KON_MIN = Number(opt("--kon-min", 0.05)); let konAvg = 0, konPrev = 0, konPrev2 = 0, konLast = -1e9, kickN = 0;
 // Ritningen steg 2 (11-30): med --live-kick kickar kopplingen (hopp.js registerKick) som i motorn; byggen före steg 2 gör det inte, då gör verktyget det nedan.
 let hoppKick = false;
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']), registerKick: LIVE_KICK && !KICK_ONSET ? (s) => { hoppKick = true; eng.registerKick(s); } : undefined });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']), registerKick: LIVE_KICK && !KICK_ONSET ? (s) => { hoppKick = true; rendera.kick(s); } : undefined });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
@@ -49,7 +49,7 @@ const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects
 // KR_TOG=0|1 (11-12): lås dirigentens toggle-låt-beslut (manusTog, avgörs annars vid låtens FÖRSTA lookval) - skiljer ljusets kvalitet
 // från slumpen i när det valet råkar tas. Osatt = som förr.
 if (process.env.KR_TOG === '0' || process.env.KR_TOG === '1') { const v = process.env.KR_TOG === '1'; Object.defineProperty(eng, 'manusTog', { get: () => v, set: () => {} }); }
-{ const sd = Number(process.env.KR_SEED || 0); if (sd > 0) EFFECT_KEYS.forEach((k, i) => { if ((i + sd) % 3 === 0) eng.lookPlayMs.set(k, Float64Array.of(60000)); }); }
+{ const sd = Number(process.env.KR_SEED || 0); if (sd > 0) EFFECT_KEYS.forEach((k, i) => { if ((i + sd) % 3 === 0) (rendera.dirigent ?? eng).lookPlayMs.set(k, Float64Array.of(60000)); }); }
 let tNow = 0; const LOG = [];
 console.log = (...a) => { const s = a.join(" "); if (/^\[dirigent\]/.test(s)) LOG.push([+tNow.toFixed(2), s.slice(11, 140)]); };
 const buf = new Float32Array(HOP);
@@ -75,21 +75,21 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   if (LIVE_KICK) {
     if (KICK_ONSET) { const o = fr.onset.kick; konAvg = Math.max(o, konAvg * 0.99867); kickEv = konPrev > konPrev2 && konPrev >= o && konPrev > KON_THR * konAvg && konPrev > KON_MIN && ms - konLast > 150; if (kickEv) konLast = ms; konPrev2 = konPrev; konPrev = o; }
     else kickEv = !!fr.kick;
-    if (kickEv) { if (!hoppKick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
+    if (kickEv) { if (!hoppKick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
   }
   if (!kickEv && ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms; const u = rendera(fr); if (!u) continue;
-  if (SLAG) { if (eng.tickNow) { slagTick = ms; SLAG_T.push(+tS.toFixed(3), eng.lastBeatIdx); } const lk = eng.getActiveMode(); if (lk !== slagLook) { if (slagLook !== null) { const w = eng.switchWhy || '-'; SLAG_SW.push(+tS.toFixed(3), w); const k = SLAG.get(w) ?? { n: 0, tick: 0, one: 0, after: [], fras: new Array(16).fill(0) }; k.n++; k.fras[((eng.lastBeatIdx % 16) + 16) % 16]++; if (eng.tickNow) { k.tick++; if (eng.lastBeatIdx % 4 === 0) k.one++; } k.after.push(ms - slagTick); SLAG.set(w, k); } slagLook = lk; } }
+  if (SLAG) { if (eng.tickNow) { slagTick = ms; SLAG_T.push(+tS.toFixed(3), eng.lastBeatIdx); } const lk = eng.getActiveMode(); if (lk !== slagLook) { if (slagLook !== null) { const w = (rendera.dirigent ?? eng).switchWhy || '-'; SLAG_SW.push(+tS.toFixed(3), w); const k = SLAG.get(w) ?? { n: 0, tick: 0, one: 0, after: [], fras: new Array(16).fill(0) }; k.n++; k.fras[((eng.lastBeatIdx % 16) + 16) % 16]++; if (eng.tickNow) { k.tick++; if (eng.lastBeatIdx % 4 === 0) k.one++; } k.after.push(ms - slagTick); SLAG.set(w, k); } slagLook = lk; } }
   const lv = lamps.map((L) => Math.max(u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0) * (L.dim >= 0 ? u[L.dim] / 255 : 1));   // verkligt ljus = färg x dimmer
   if (TRACE) { const sa = fr.specAbs ?? {}; TRACE.push(tS, SEC[fr.section] ?? 5, lv[0] / 255, lv[1] / 255, lv[2] / 255, lv[3] / 255, REF_SK && sa.sub != null ? (20 * Math.log10(sa.sub + 1e-7) + 20 * Math.log10(sa.kick + 1e-7)) / 2 : fr.bodyDb ?? -90,
-    20 * Math.log10((sa.treble ?? 0) + (sa.air ?? 0) + 1e-7), (eng.dropColEnv ?? 0) > 0.005 || ms < eng.miniBangUntil ? 1 : 0, eng.eBass ?? eng.eSm ?? 0); if (TRACE_ALLA) for (let i = 4; i < lv.length; i++) TRACE.push(lv[i] / 255); }
+    20 * Math.log10((sa.treble ?? 0) + (sa.air ?? 0) + 1e-7), (eng.dropColEnv ?? 0) > 0.005 || ms < (rendera.dirigent ?? eng).miniBangUntil ? 1 : 0, eng.eBass ?? eng.eSm ?? 0); if (TRACE_ALLA) for (let i = 4; i < lv.length; i++) TRACE.push(lv[i] / 255); }
   { const L = lv.reduce((a, b) => a + b, 0) / (lv.length * 255), T = Math.max(...lv) / 255; acc.light += L; acc.top = (acc.top ?? 0) + T; if (T > acc.hi) acc.hi = T; if (T < acc.lo) acc.lo = T; }
   acc.nLit += lv.filter((x) => x > 0.3 * 255).length; acc.n++;   // hi/lo/top = ljusaste lampan
-  if (ms < eng.miniBangUntil) acc.mini = 1;
+  if (ms < (rendera.dirigent ?? eng).miniBangUntil) acc.mini = 1;
   if (ms - lastRow >= 100) {
     lastRow = ms;
-    ROWS.push([+tS.toFixed(2), eng.getActiveMode(), eng.switchWhy, fr.section ?? '', +(fr.intensity ?? 0).toFixed(2), +(acc.light / acc.n).toFixed(3), +(acc.nLit / acc.n).toFixed(1),
-      fr.dropCount ?? 0, eng.nearCount ?? 0, eng.liftCount ?? 0, acc.mini, eng.buildUpgrades ?? 0, Math.round(fr.bpm ?? 0), +(fr.bodyDb ?? -90).toFixed(1), fr.miniDropCount ?? 0, +(fr.profile?.bassline ?? 0).toFixed(2), +acc.hi.toFixed(3), +acc.lo.toFixed(3), +((acc.top ?? 0) / acc.n).toFixed(3), eng.paletteIdx ?? -1,
+    ROWS.push([+tS.toFixed(2), eng.getActiveMode(), (rendera.dirigent ?? eng).switchWhy, fr.section ?? '', +(fr.intensity ?? 0).toFixed(2), +(acc.light / acc.n).toFixed(3), +(acc.nLit / acc.n).toFixed(1),
+      fr.dropCount ?? 0, (rendera.dirigent ?? eng).nearCount ?? 0, (rendera.dirigent ?? eng).liftCount ?? 0, acc.mini, (rendera.dirigent ?? eng).buildUpgrades ?? 0, Math.round(fr.bpm ?? 0), +(fr.bodyDb ?? -90).toFixed(1), fr.miniDropCount ?? 0, +(fr.profile?.bassline ?? 0).toFixed(2), +acc.hi.toFixed(3), +acc.lo.toFixed(3), +((acc.top ?? 0) / acc.n).toFixed(3), (rendera.dirigent ?? eng).paletteIdx ?? -1,
       +(fr.bpmConfidence ?? 0).toFixed(2), +(eng.beatTrust ?? 0).toFixed(2), +(cfg.beat?.bpm ?? 0).toFixed(1), cfg.beat && cfg.beat.bpm > 40 && (cfg.beat.confidence ?? 0) >= 0.2 ? 1 : 0]);
     acc = { light: 0, nLit: 0, n: 0, mini: 0, hi: 0, lo: 9, top: 0 };
   }

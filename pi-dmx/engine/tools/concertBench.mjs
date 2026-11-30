@@ -34,7 +34,7 @@ cfg.mode = "smart"; cfg.energyDrivesMode = true; cfg.master = 1;
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = (fx.address ?? 1) - 1; const at = (r) => { const i = roles.indexOf(r); return i < 0 ? -1 : base + i; }; return { r: at("r"), g: at("g"), b: at("b") }; });
 const an = new Analyser(ladanCfg(defaultConfig)); an.clock = new BeatFeed(); an.setGainLock(true, 1);   // odelad: klockan i process(), som createAnalyser utan delning
-let song = 0; const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => { song++; } });
+let song = 0; const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => { song++; } });
 const t00 = EPOCH + startS * 1000; Date.now = () => t00; performance.now = () => t00 - EPOCH;
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(new URL("../dist/effects.js", import.meta.url).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
@@ -56,11 +56,11 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP
   if ((fr.dropCount ?? 0) !== lastDrop) { lastDrop = fr.dropCount ?? 0; DROPS.push(tS); }
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms; const prevLook = eng.getActiveMode(); const u = rendera(fr); if (!u) continue;
-  if (eng.getActiveMode() !== prevLook && eng.switchWhy === 'build') BUILDSW.push(tS);
+  if (eng.getActiveMode() !== prevLook && (rendera.dirigent ?? eng).switchWhy === 'build') BUILDSW.push(tS);
   const v = lamps.map((L) => [u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0]);
   const lv = v.map(([r, g, b]) => Math.max(r, g, b)), mx = Math.max(...lv);
   const hs = new Set(); v.forEach(([r, g, b], k) => { if (lv[k] > 40) { const s = sector(r, g, b); if (s >= 0) hs.add(s); } });
-  R.push({ t: tS, sec: fr.section ?? "", secIdx: fr.sectionIndex ?? 0, song, look: eng.getActiveMode(), pal: eng.paletteIdx, hue: [...hs].sort().join(""),
+  R.push({ t: tS, sec: fr.section ?? "", secIdx: fr.sectionIndex ?? 0, song, look: eng.getActiveMode(), pal: (rendera.dirigent ?? eng).paletteIdx, hue: [...hs].sort().join(""),
            nLit: lv.filter((x) => x > 0.3 * 255).length, allLit: mx > 20 && lv.every((x) => x > 0.25 * mx), light: lv.reduce((a, b) => a + b, 0) / (4 * 255),
            int: fr.intensity ?? 0, beatIdx: eng.ctx?.beatIdx ?? 0 });
 }
@@ -96,7 +96,7 @@ const res = {
   // BUILD FORE DROP: andel drops med ett build-byte 1..20 s fore, och median hur langt fore (s)
   buildForeDrop: DROPS.length ? +(DROPS.filter((t) => BUILDSW.some((b) => t - b > 0.3 && t - b <= 20)).length / DROPS.length).toFixed(2) : null,
   buildLedS: (() => { const l = DROPS.map((t) => { const b = BUILDSW.filter((x) => t - x > 0.3 && t - x <= 20); return b.length ? t - b[b.length - 1] : null; }).filter((x) => x !== null); return l.length ? +med(l).toFixed(1) : null; })(),
-  drops: DROPS.length, buildByten: BUILDSW.length, buildDrops: eng.buildUpgrades ?? 0,   // nastan-drops efter build som blev riktiga drops
+  drops: DROPS.length, buildByten: BUILDSW.length, buildDrops: (rendera.dirigent ?? eng).buildUpgrades ?? 0,   // nastan-drops efter build som blev riktiga drops
 };
 process.stdout.write(JSON.stringify(res) + "\n");
 if (opt("--json", null)) writeFileSync(opt("--json"), JSON.stringify(res, null, 1));

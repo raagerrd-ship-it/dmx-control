@@ -15,7 +15,7 @@ const cfg = JSON.parse(JSON.stringify(defaultConfig)); cfg.beatPulse = true; cfg
 const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.clock = new BeatFeed(); an.setGainLock(true, 1);   // odelad: klockan i process()
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(new URL("../dist/effects.js", import.meta.url).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
-let nBounds = 0; const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => { nBounds++; } });
+let nBounds = 0; const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => { nBounds++; } });
 const logs = []; const origLog = console.log; console.log = (...a) => { const s = a.join(" "); if (s.startsWith("[dirigent]")) logs.push(s); };
 const buf = new Float32Array(HOP); let ms0 = 1700000000000; let lastRender = -1;
 const share = new Map(); const secFx = {}; const tierShare = { lugn: 0, fart: 0, full: 0 }; let switches = 0; let last = ""; let lastAt = 0; const dwells = []; const secShare = {};
@@ -24,10 +24,10 @@ for (let off = 0; off + HOP <= n && off < (startS + secs) * SR; off += HOP) {
   const ms = ms0 + (off / SR) * 1000; an.setVirtualClock(ms);
   Date.now = () => ms; performance.now = () => ms - 1700000000000;
   const fr = hopp.analys(buf); hopp.koppla(fr);
-  if (fr.kick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);   // som index.ts:394 (matfalla 36)
+  if (fr.kick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);   // som index.ts:394 (matfalla 36)
   if (off / SR >= startS && ms - lastRender >= 25) {
     lastRender = ms; rendera(fr); const t = off / SR;
-    const m = eng.activeMode || eng.smartMode || "?"; share.set(m, (share.get(m) || 0) + 0.025);
+    const m = eng.activeMode || (rendera.dirigent ?? eng).smartMode || "?"; share.set(m, (share.get(m) || 0) + 0.025);
     const sec = fr.section || "?"; secShare[sec] = (secShare[sec] || 0) + 0.025;
     (secFx[sec] ||= new Map()).set(m, (secFx[sec].get(m) || 0) + 0.025);   // effekt x sektion
     if (m !== last) { if (last) { switches++; dwells.push(t - lastAt); } last = m; lastAt = t; }

@@ -27,7 +27,7 @@ const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = 
 // --delad-cfg (MÄTFÄLLA 47, 10-13): live får analysatorn MOTORNS cfg (index.ts createAnalyser(cfg)), så kickgrinden mot taktgridet
 // och taktfasen (analyser.ts beatSrc.beat = cfg.beat) är PÅ live - med en egen kopia (bänkarnas standard) är cfg.beat alltid null där.
 const an = new Analyser(args.includes("--delad-cfg") ? BeatFeed.analyserCfg(cfg) : JSON.parse(JSON.stringify(defaultConfig))); an.clock = new BeatFeed(); an.setGainLock(true, 1);   // odelad: klockan i process()
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']) });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']) });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)

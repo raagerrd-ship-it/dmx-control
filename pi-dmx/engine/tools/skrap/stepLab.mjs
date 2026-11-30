@@ -25,8 +25,9 @@ for (let i = 0; i < 375 * 20; i++) { for (let j = 0; j < 128; j++) buf[j] = Math
 for (const m of (opt("--stub", "") || "").split(",").filter(Boolean)) if (m.startsWith("out.")) eng.out[m.slice(4)] = m === "out.fogTick" ? () => false : () => {}; else eng[m] = m === "renderLamps" ? () => false : m === "stepDirigent" ? function () { return this.smartMode; } : m === "stepDrop" ? () => false : () => {};
 const steps = args.filter((a, i) => !a.startsWith("--") && !["--dist", "--stub"].includes(args[i - 1]));
 for (const st of (steps.length ? steps : ["stepLifts", "stepDrop", "stepDirigent", "render"])) {
-  const call = st === "render" ? () => rendera(fr) : st === "stepLifts" ? () => eng.stepLifts(fr, false) : st === "stepDrop" ? () => eng.stepDrop(fr) : () => eng.stepDirigent(fr, false, true);
-  const tick = (i) => { ms += 5; eng.rNowP = ms - 1700000000000; eng.rNowWall = ms; eng.rDt = 0.005; eng.rDtT = 0.005; fr.bodyDb = 25 + 8 * Math.sin(i * 0.01); fr.level = 0.2 + 0.1 * Math.sin(i * 0.013); };
+  const D = rendera.dirigent ?? eng;   // ritningen steg 8: stepLifts/stepDrop/stepDirigent ligger i dirigenten (kedjan/dirigent.js)
+  const call = st === "render" ? () => rendera(fr) : st === "stepLifts" ? () => D.stepLifts(fr, false) : st === "stepDrop" ? () => D.stepDrop(fr) : () => D.stepDirigent(fr, false, true);
+  const tick = (i) => { ms += 5; for (const x of new Set([eng, D])) { x.rNowP = ms - 1700000000000; x.rNowWall = ms; x.rDt = 0.005; x.rDtT = 0.005; } fr.bodyDb = 25 + 8 * Math.sin(i * 0.01); fr.level = 0.2 + 0.1 * Math.sin(i * 0.013); };
   for (let i = 0; i < 3e5; i++) { tick(i); call(); }
   const N = 5e5; const u0 = hs(); for (let i = 0; i < N; i++) { tick(i); call(); } const u1 = hs();
   // tickens egen kostnad

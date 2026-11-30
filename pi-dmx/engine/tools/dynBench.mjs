@@ -97,7 +97,7 @@ const lamps = cfg.fixtures.map((fx) => {
 const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig)));
 an.clock = new BeatFeed();   // odelad: klockan i process(), som createAnalyser utan delning
 an.setGainLock(true, 1);
-let curOff = 0; const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => { if (process.env.DYN_GRANS_LOG) process.stderr.write(`GRANS ${(curOff / SR).toFixed(1)}
+let curOff = 0; const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => { if (process.env.DYN_GRANS_LOG) process.stderr.write(`GRANS ${(curOff / SR).toFixed(1)}
 `); } });
 const t00 = EPOCH + startS * 1000;
 Date.now = () => t00; performance.now = () => t00 - EPOCH;
@@ -132,7 +132,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
     const l = Math.max(...v) / 255 * dim; LAMP[k].push(l); lit += l;
     for (let c = 0; c < 3; c++) { CH[k][c].push(v[c]); INTENT[k][c].push((rendera.output?.fix ?? eng.out)?.intent ? (rendera.output?.fix ?? eng.out).intent[L.ch[c]] : 1); }
   });
-  LOOK.push(eng.smartMode); BPMS.push(fr.bpm ?? 0); CONF.push(fr.bpmConfidence ?? 0); T.push(tS * 1000); LIT.push(lit / lamps.length);
+  LOOK.push((rendera.dirigent ?? eng).smartMode); BPMS.push(fr.bpm ?? 0); CONF.push(fr.bpmConfidence ?? 0); T.push(tS * 1000); LIT.push(lit / lamps.length);
   DB.push(20 * Math.log10(Math.max(1e-5, fr.levelVU ?? fr.level)));
   MD.push(Math.pow(eng.eSimple ?? 0, E_CURVE)); ES.push(eng.eSimple ?? 0);
   { let dm = 0, n = 0; for (const L of lamps) if (L.dim >= 0) { dm += (u[L.dim] ?? 0) / 255; n++; } DIMP.push(n ? dm / n : NaN); }

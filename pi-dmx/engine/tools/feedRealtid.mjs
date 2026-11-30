@@ -33,7 +33,7 @@ cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true; for (con
 const an = createAnalyser(BeatFeed.analyserCfg(cfg)); an.setGainLock(true, 1);
 const eng = new EffectEngine(cfg); let lastRender = -1e9; console.log = () => {};
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(resolve(dist, "effects.js")).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });   // MOTORNS KOPPLING PER HOPP (hopp.js, kedjan steg 1)
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });   // MOTORNS KOPPLING PER HOPP (hopp.js, kedjan steg 1)
 await new Promise((r) => setTimeout(r, 1000));   // workern startar (dynamisk import, som i motorn)
 
 const behindHist = new Map(); const lagS = []; const envLag = []; const jumps = []; let prevA = 0, prevB = 0, h = 0, rssMax = 0;

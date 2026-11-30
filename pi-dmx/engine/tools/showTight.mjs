@@ -103,7 +103,7 @@ if (!flag("--agc")) an.setGainLock(true, 1);
 // LATGRANSENS SIDOKEDJA och taktvägen som i index.ts: hopp.js. Klockan ar Date.now = den virtuella.
 const EV = [];   // {t, typ, txt}
 let tNow = 0, lastCharShift = 0, lastTempoShift = 0;
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => EV.push({ t: tNow, typ: 'grans' }) }), bounds = hopp.bounds;
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => EV.push({ t: tNow, typ: 'grans' }) }), bounds = hopp.bounds;
 
 // Klockan FORE motorn skapas (matfallan ovan).
 const t00 = EPOCH + startS * 1000;
@@ -113,7 +113,7 @@ const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects
 // KR_SEED / KR_TOG (2026-11-19, samma krok som konsertReplay.mjs): annan lookfoljd pa SAMMA analys, sa ett matt kan domas som medel
 // av flera fron (lookvalet ensamt flyttar energiR15 mycket). Osatt = bit-identiskt.
 if (process.env.KR_TOG === '0' || process.env.KR_TOG === '1') { const v = process.env.KR_TOG === '1'; Object.defineProperty(eng, 'manusTog', { get: () => v, set: () => {} }); }
-{ const sd = Number(process.env.KR_SEED || 0); if (sd > 0) EFFECT_KEYS.forEach((k, i) => { if ((i + sd) % 3 === 0) eng.lookPlayMs.set(k, Float64Array.of(60000)); }); }
+{ const sd = Number(process.env.KR_SEED || 0); if (sd > 0) EFFECT_KEYS.forEach((k, i) => { if ((i + sd) % 3 === 0) (rendera.dirigent ?? eng).lookPlayMs.set(k, Float64Array.of(60000)); }); }
 
 // Motorns rader fangas sa de inte sloar ner korningen; [dirigent] ar enda raden som sager nagot om VARFOR.
 const dirigent = [];
@@ -182,20 +182,20 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
 
   const i = T.length;
   if (process.env.ST_BEAT) BEATS.push([+tS.toFixed(3), fr.bpm ?? 0, +(cfg.beat?.bpm ?? 0).toFixed(1), +(cfg.beat?.confidence ?? 0).toFixed(3), fr.dropCount ?? 0, +(fr.level ?? 0).toFixed(3), fr.section]);
-  T.push(tS); LIT.push(lit); INT.push(fr.intensity ?? 0); LVL.push(fr.level ?? 0); BPM.push(fr.bpm ?? 0); TE.push(eng.tierEma ?? 0);
+  T.push(tS); LIT.push(lit); INT.push(fr.intensity ?? 0); LVL.push(fr.level ?? 0); BPM.push(fr.bpm ?? 0); TE.push((rendera.dirigent ?? eng).tierEma ?? 0);
   if (kickPending) { KICK.push(i); KICKT.set(i, kickAtS); kickPending = false; }
   if (process.env.ST_PHASE && KICKT.get(i) === kickAtS && KICK[KICK.length - 1] === i) PH.push([+(tS - kickAtS).toFixed(4), tS, +(cfg.beat && cfg.beat.bpm > 0 ? ((((ms - cfg.beat.anchorMs) % (60000 / cfg.beat.bpm)) + 60000 / cfg.beat.bpm) % (60000 / cfg.beat.bpm)) / (60000 / cfg.beat.bpm) : -1).toFixed(3), cfg.beat && cfg.beat.bpm > 0 ? 1 : 0, +(cfg.beat?.bpm ?? 0).toFixed(1)]);
   if ((fr.miniDropCount ?? 0) !== lastMini) { lastMini = fr.miniDropCount ?? 0; MINIS++; }
   if ((fr.dropCount ?? 0) !== lastDrop) { lastDrop = fr.dropCount ?? 0; DROP.push({ t: tS, i, sec: fr.section, lvh: fr.sectionLevelVsHighDb ?? fr.levelVsHighDb ?? 0 }); }
 
-  const look = eng.smartMode;
+  const look = (rendera.dirigent ?? eng).smartMode;
   if (look !== lastLook) {
     if (lastLook !== null) lookRuns.push({ look: lastLook, t0: lookRuns.length ? lookRuns[lookRuns.length - 1].t1 : startS, t1: tS });
     lastLook = look;
   }
   lookTime.set(look, (lookTime.get(look) ?? 0) + dt);
   LOOK.push(look);
-  if (eng.switchCount !== lastSwitch) { lastSwitch = eng.switchCount; const w = eng.switchWhy || '?'; whyCount.set(w, (whyCount.get(w) ?? 0) + 1); WHY.push({ t: tS, why: w, look }); }
+  if ((rendera.dirigent ?? eng).switchCount !== lastSwitch) { lastSwitch = (rendera.dirigent ?? eng).switchCount; const w = (rendera.dirigent ?? eng).switchWhy || '?'; whyCount.set(w, (whyCount.get(w) ?? 0) + 1); WHY.push({ t: tS, why: w, look }); }
 }
 if (lastLook !== null) lookRuns.push({ look: lastLook, t0: lookRuns.length ? lookRuns[lookRuns.length - 1].t1 : startS, t1: T[T.length - 1] ?? startS });
 console.log = origLog;
