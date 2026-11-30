@@ -21,10 +21,11 @@ const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = 
 const SPLIT = process.env.DUMP_SPLIT || ""; if (SPLIT) process.env.DMX_ANALYSER_SPLIT = SPLIT === "worker" ? "worker" : "inline";
 // DUMP_KICK=1 (ritningen steg 1, 11-30): kickvägen som index.ts - registerKick på frame.kick + rendering direkt på kicken (KICK-BYPASS),
 // rastret räknas om från kicken. Osatt = som förr (ingen kick, bara rastret).
-const KICK = process.env.DUMP_KICK === "1"; let kickN = 0;
+// Steg 2: kicken ligger i kopplingen (hopp.js registerKick); byggen före steg 2 kickar inte själva, då gör verktyget det (samma formel).
+const KICK = process.env.DUMP_KICK === "1"; let kickN = 0, hoppKick = false;
 const acfg = JSON.parse(JSON.stringify(defaultConfig)); const an = SPLIT ? createAnalyser(acfg, SPLIT === "sync" ? "sync" : undefined) : new Analyser(acfg); if (!SPLIT) an.clock = new BeatFeed(); an.setGainLock(true, 1);
 // KOPPLINGEN PER HOPP = motorns (hopp.js, kedjan steg 1): låtgränsen, dropräknaren och taktvägen/publishClock som index.ts.
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
+const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {}, registerKick: KICK ? (s) => { hoppKick = true; eng.registerKick(s); } : undefined });
 if (SPLIT === "worker") await new Promise((r) => setTimeout(r, 1000));   // workern startar (dynamisk import, som i motorn)
 const cpu0 = process.threadCpuUsage();   // huvudtrådens CPU (us) för analys+takt+effekter, exkl. wav-läsning
 Date.now = () => EPOCH; performance.now = () => 0;
@@ -34,8 +35,8 @@ const lit = lamps.map(() => 0);
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
   const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
-  const fr = hopp.analys(buf); hopp.koppla(fr);
-  const kick = KICK && !!fr.kick; if (kick) { eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
+  hoppKick = false; const fr = hopp.analys(buf); hopp.koppla(fr);
+  const kick = KICK && !!fr.kick; if (kick) { if (!hoppKick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
   if (!kick && ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   eng.render(fr); const u = eng.universe; if (!u) continue; frames++;
   lamps.forEach((chs, k) => { const b = Buffer.from(chs.map((c) => u[c])); H[k].update(b); for (const c of chs) lit[k] += u[c]; });

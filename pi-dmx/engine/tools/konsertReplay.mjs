@@ -38,7 +38,9 @@ const liveAnalyser = (c) => { if (!args.includes("--odelad")) return createAnaly
 const an = liveAnalyser(args.includes("--delad-cfg") ? BeatFeed.analyserCfg(cfg) : ladanCfg(defaultConfig)); an.setGainLock(true, 1);
 const LIVE_KICK = args.includes("--live-kick") || args.includes("--kick-onset"), KICK_ONSET = args.includes("--kick-onset");
 const KON_THR = Number(opt("--kon-thr", 0.5)), KON_MIN = Number(opt("--kon-min", 0.05)); let konAvg = 0, konPrev = 0, konPrev2 = 0, konLast = -1e9, kickN = 0;
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']) });
+// Ritningen steg 2 (11-30): med --live-kick kickar kopplingen (hopp.js registerKick) som i motorn; byggen före steg 2 gör det inte, då gör verktyget det nedan.
+let hoppKick = false;
+const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']), registerKick: LIVE_KICK && !KICK_ONSET ? (s) => { hoppKick = true; eng.registerKick(s); } : undefined });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
 // KR_SEED (11-12, ljusdomarens spridning): dirigenten drar den MINST SPELADE av de bäst passande lookerna (pickLook), så ett annat
@@ -65,14 +67,14 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   // effekternas slag satt en godtycklig, tempoberoende bit från kickarna (128 BPM: 0,67 slag). Live är båda Date.now().
   // --epok-fel = gamla (felaktiga) vägen för jämförelse mot äldre json.
   an.setVirtualClock(args.includes("--epok-fel") ? ms : ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
-  const fr = hopp.analys(buf); hopp.koppla(fr);
+  hoppKick = false; const fr = hopp.analys(buf); hopp.koppla(fr);
   // --live-kick (natt 10-22, MÄTFÄLLA 52): live (index.ts) matar registerKick och renderar direkt (KICK-BYPASS) på frame.kick - bänkarna
   // gjorde det inte. --kick-onset: händelsen = onset.kick-toppen (lokalt max över --kon-thr x avklingande toppen, tau 2 s, minst 150 ms isär) i stället för frame.kick.
   let kickEv = false;
   if (LIVE_KICK) {
     if (KICK_ONSET) { const o = fr.onset.kick; konAvg = Math.max(o, konAvg * 0.99867); kickEv = konPrev > konPrev2 && konPrev >= o && konPrev > KON_THR * konAvg && konPrev > KON_MIN && ms - konLast > 150; if (kickEv) konLast = ms; konPrev2 = konPrev; konPrev = o; }
     else kickEv = !!fr.kick;
-    if (kickEv) { eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
+    if (kickEv) { if (!hoppKick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
   }
   if (!kickEv && ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms; eng.render(fr); const u = eng.universe; if (!u) continue;

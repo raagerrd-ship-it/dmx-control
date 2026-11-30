@@ -110,6 +110,7 @@ dmx.setMaxHz(cfg.dmxMaxHz);
 const hopp = new Hopp(analyser, cfg, {
   softenRange: () => effects.softenRange(),
   noteTrack: (n) => { if (recorder) { const name = "ladan-" + n; recorder.noteTrack(name, "dmx"); recorder.trackChanged("dmx", name); } },
+  registerKick: (s) => effects.registerKick(s),   // kicken går via kopplingen (ritningen steg 2), som i verktygen
 });
 if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }   // /api/health-log split (2026-11-08)
 
@@ -180,10 +181,7 @@ capture.on("chunk", (samples: Float32Array) => {
   latestFrame = frame;
   lastChunkAt = Date.now();
 
-  hopp.koppla(frame);   // latgransen och klockans utfall till motorn (hopp.ts)
-  // Akustisk tröghet: mata bastransienten till effektmotorn (i full 375 Hz så
-  // inga slag missas) → show-tiden får en knuff, starkare ju tyngre basen är.
-  if (frame.kick) effects.registerKick(0.4 + Math.min(1, frame.energy * 1.4) * 0.6);
+  hopp.koppla(frame);   // latgransen, klockans utfall och kicken (registerKick) till motorn (hopp.ts)
   // KICK-BYPASS: vänta inte på nästa rasterruta för en bastransient — den är
   // exakt det ögonblick ögat jämför mot örat. Rendera direkt och flytta fram
   // rasterdeadlinen så vi inte får två rutor på 1 ms.
