@@ -275,7 +275,7 @@ const HIGH_VARV = 4;
  *      start, i stallet for gyllene snittets turordning - sa varje look som alls kommer i fraga till slut far sin tur. */
 
 /** HELA SHOWENS FÖRSPRÅNG mot musiken — hjärtslag, grid-byten, takträknare.
- *  Analysatorns eget ankare (`cfg.beat.anchorMs`) är och förblir sanningen om var
+ *  Analysatorns eget ankare (`frame.beatPhaseMs`, förr `cfg.beat.anchorMs`) är och förblir sanningen om var
  *  slaget ligger i LJUDET; den dömer kickar och drops mot det och får aldrig
  *  förskjutas. Men LJUSET är trögare än ljudet, så allt på showsidan läser klockan
  *  som om den låg `SHOW_LEAD_MS` fram. Då kommer inte bara pulsen tidigare utan
@@ -901,7 +901,7 @@ export class EffectEngine {
         // basgang - varannat look-byte tas ur toggle-poolen (parvisa/gruppvisa effekter i takt) nar takten ar last och tilliten >= 0,85.
         // LÅTMANUS: med manus avgors det per LAT i stallet for vartannat byte - varannan lat med last takt/tydlig basgang blir en
         // toggle-lat (hela laten samma gruppering); annars hade samma sektionstyp alltid hamnat pa samma paritet.
-        const takt = !allaBuild && beatLocked(this.cfg.beat) && this.beatTrust >= 0.85, bas = !allaBuild && bassClear && (frame.profile.bassline ?? 0) >= CLEAR_BASS_HARD;
+        const takt = !allaBuild && beatLocked(frame) && this.beatTrust >= 0.85, bas = !allaBuild && bassClear && (frame.profile.bassline ?? 0) >= CLEAR_BASS_HARD;
         // EN KLOCKA (entempo m1, 11-09): klockans tillit står på 1,00 vid nästan varje val -> 'låst takt' ensam gjorde VARJE låt till en
         // toggle-låt (lang1815: 6/6 manusval toggles, bas 5/9 med tillit 0,90-1,00). Toggle-låten kräver nu tydlig basgång (bassClear,
         // >= CLEAR_BASS med hysteres) utöver låst takt; hård basgång (bas) räcker ensam som förr.
@@ -1013,7 +1013,7 @@ export class EffectEngine {
         const LUGN = TIER.lugn;
         const FART = TIER.fart;
         const FULLFART = TIER.full;
-        const bpm = this.cfg.beat?.bpm ?? 0;
+        const bpm = frame.bpm;   // takten ur ramen (ritningen steg 4; förr cfg.beat?.bpm ?? 0, samma värde)
         // Fasta trösklar på (relativ) energi. Ingen bpm-sänkning längre — den
         // pushade mellanenergi till Full Fart och byggde på ett opålitligt
         // bpm-oktavvärde. Full Fart kräver en TYDLIG topp långt över snittet
@@ -1069,7 +1069,7 @@ export class EffectEngine {
         if (liveSecChanged && this.carryKey && liveSec !== this.carryKey) { this.manus.delete(this.carryKey); this.carryKey = ''; }
         if (liveSecChanged) this.pendingSecSwitch = nowWall >= this.landAbsorbUntil;   // LANDNINGEN: detektorns sena byte efter landningen är redan gjort
         const memSection = liveSecChanged && nowWall >= this.landAbsorbUntil;   // (latminnets sektionsgrans mem* borttagen 11-09 - sattes aldrig)
-        const phraseMs = this.cfg.beat && this.cfg.beat.bpm > 0 ? 16 * 60000 / this.cfg.beat.bpm : 0;
+        const phraseMs = frame.bpm > 0 ? 16 * 60000 / frame.bpm : 0;
         const secBars = frame.sectionBars ?? 0;
         // BASGANG: tydlig basgang styr VALET av look (toggle-poolen), men byter inte look (LÅTMANUS).
         const bassClear = (frame.profile.bassline ?? 0) >= (this.lastBassClearForSwitch ? CLEAR_BASS - 0.2 : CLEAR_BASS);
@@ -1185,7 +1185,7 @@ export class EffectEngine {
   }
 
   /** TAKTKLOCKAN: hjärtslagets puls, halvering, beatTick (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
-  private stepBeatClock(frame: Frame, beat: EngineConfig['beat']): void {
+  private stepBeatClock(beat: Frame): void {   // takten ur ramen (ritningen steg 4)
     const beatMs = this.rBeatMs, nowWall = this.rNowWall, _dtT = this.rDtT;
     let beatEnv = 0, beatTick = false;
     if (beatLocked(beat)) {   // EN PULSKURVA (r0, a6): samma grind som beatIndex/beatPhase och beatPulse/heartPulse - förr bpm > 40, så vid tillit < 0,20 frös beatEnv på ett golv
@@ -1546,7 +1546,7 @@ export class EffectEngine {
     // kick-detektion på en komprimerad signal som fyrar glest.
     let beatEnv = 0;
     let beatTick = false;
-    const beat = this.cfg.beat;
+    // EN VÄG TILL KLOCKAN (ritningen steg 4, 11-30): takten ur ramen (frame.bpm, bpmConfidence, beatPhaseMs), förr cfg.beat - samma värden.
     // COASTA PULSEN genom konfidens-svackor. Förr: `beatLocked(beat)` (konf ≥ 0.20).
     // På det här materialet kraschar konfidensen till 0 ofta (olöst takt-spårnings-
     // problem) → hjärtslaget dog → tråkigt (ägaren i ladan 2026-09-03). Nu räcker att
@@ -1554,9 +1554,9 @@ export class EffectEngine {
     // slår vidare på senaste takten genom svackan. Djupet är golvat (BEAT_TRUST_FLOOR)
     // så den syns, och energiskalningen (calm/intensity) dämpar den ändå i tysta partier
     // så den inte strobar i tystnad. En puls på ~rätt takt är långt bättre än ingen.
-    const beatMs = beatPeriod(beat);   // EN taktperiod per ruta (förr räknad fyra gånger)
-    const hasBeat = beatLocked(beat), rawBeatMs = beat && beat.bpm > 0 ? 60000 / beat.bpm : 0;
-    this.rBeatMs = beatMs; this.stepBeatClock(frame, beat); beatEnv = this.rBeatEnv; beatTick = this.tickNow;
+    const beatMs = beatPeriod(frame);   // EN taktperiod per ruta (förr räknad fyra gånger)
+    const hasBeat = beatLocked(frame), rawBeatMs = frame.bpm > 0 ? 60000 / frame.bpm : 0;
+    this.rBeatMs = beatMs; this.stepBeatClock(frame); beatEnv = this.rBeatEnv; beatTick = this.tickNow;
     // INGEN TICK-VÄG FÖR HJÄRTSLAGET — med flit. Utan pålitlig takt tiger det hellre
     // än pulsar på lösa kicks: en puls som sitter fel är värre än ingen puls. (Grid-
     // EFFEKTERNA faller däremot tillbaka på verkliga kicks, se beatHit längre ner —
@@ -1816,7 +1816,7 @@ export class EffectEngine {
 
     // ── EFFEKT-KONTEXT (framräknat en gång per frame; idx/fx/band muteras per
     // lampa så samma objekt återanvänds → ingen allokering i loopen) ──────────
-    const beatFrac = beatPhase(this.cfg.beat, nowWall, this.showLead);
+    const beatFrac = beatPhase(frame, nowWall, this.showLead);
     // TAKT-RÄKNARE med graceful degradation: stegar på GRID-slaget (beatTick) när
     // BPM är låst, annars på VERKLIGA kicks (frame.kick). Så grid-effekterna
     // (snap/rave/party/ripple/…) fortsätter dansa på trummorna även när BPM-låset

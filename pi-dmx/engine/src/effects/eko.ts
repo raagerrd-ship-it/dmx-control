@@ -13,7 +13,7 @@ export const eko: EffectDef = {
     const DELAY = 0.25;                                   // fjärdedels taktslag per lampa
     // BASNOTER (2026-09-23): vid tydlig basgang (bassline >= 0,6) ar det BASNOTEN som ekar genom riggen, inte gridslaget -
     // kallan = tid sedan senaste basnot (i taktslag), sa ekot foljer basgangens rytm (attondelar, synkoper).
-    const beatS = c.cfg.beat?.bpm ? 60 / c.cfg.beat.bpm : 0.5;
+    const beatS = c.frame.bpm ? 60 / c.frame.bpm : 0.5;
     const src = c.bassline >= 0.6 ? Math.min(1, c.bassNoteAge / beatS) : c.beatFrac;
     // Hur långt sedan DEN HÄR lampans eko slog till (i taktslag, 0..1).
     // 8+ LAMPOR (ägaren 11-08: 'laga Eko'): ekot går över 4 platser om n/4 grannlampor (rig.ts HYRKITET) - förr fick lampa 5-8 samma
