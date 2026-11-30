@@ -109,6 +109,7 @@ const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack
 const t00 = EPOCH + startS * 1000;
 Date.now = () => t00; performance.now = () => t00 - EPOCH;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 // KR_SEED / KR_TOG (2026-11-19, samma krok som konsertReplay.mjs): annan lookfoljd pa SAMMA analys, sa ett matt kan domas som medel
 // av flera fron (lookvalet ensamt flyttar energiR15 mycket). Osatt = bit-identiskt.
 if (process.env.KR_TOG === '0' || process.env.KR_TOG === '1') { const v = process.env.KR_TOG === '1'; Object.defineProperty(eng, 'manusTog', { get: () => v, set: () => {} }); }
@@ -151,7 +152,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
 
   const dt = lastRender < 0 ? STEP_MS / 1000 : (ms - lastRender) / 1000;
   lastRender = ms;
-  eng.render(fr);
+  rendera(fr);
   const u = eng.universe;
   if (!u) continue;
 

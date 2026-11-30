@@ -26,6 +26,7 @@ const an = new Analyser(BeatFeed.analyserCfg(cfg)); an.clock = new BeatFeed(); a
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
 let ms = EPOCH; Date.now = () => ms; performance.now = () => ms - EPOCH;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("../kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 console.log = () => {};
 const buf = new Float32Array(HOP);
 let lastRender = -1, sum = 0;
@@ -37,6 +38,6 @@ for (let off = 0; off + HOP <= nHop * VARV; off += HOP) {
   an.setVirtualClock(ms - EPOCH);
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; eng.render(fr); const u = eng.universe; if (u) sum += u[0];
+  lastRender = ms; rendera(fr); const u = eng.universe; if (u) sum += u[0];
 }
 process.stdout.write(`skrapReplay klar (${(nHop * VARV / SR).toFixed(0)} s, kontrollsumma ${sum})\n`);

@@ -15,6 +15,7 @@ const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.clock = n
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg); console.log = () => {};
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(dist + "/effects.js").href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 const T = [], KDB = [], BODY = []; const drops = []; let lastShow = 0, lastFd = 0, lastRender = -1; const buf = new Float32Array(HOP);
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
@@ -22,7 +23,7 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   const fr = hopp.analys(buf); hopp.koppla(fr);
   const sa = fr.specAbs; T.push(off / SR); KDB.push(sa ? 10 * Math.log10((sa.sub + 1e-7) * (sa.kick + 1e-7)) : -140); BODY.push(fr.bodyDb ?? -90);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
-  eng.render(fr);
+  rendera(fr);
   if (eng.fdAt !== lastFd) { lastFd = eng.fdAt; drops.push({ t: (eng.fdAt - EPOCH) / 1000, kind: "flank" }); }
   if (eng.lastShowDropWall !== lastShow) { lastShow = eng.lastShowDropWall; const t = (lastShow - EPOCH) / 1000; const f = drops.find((x) => Math.abs(x.t - t) < 0.05); if (f) f.show = true; else drops.push({ t, kind: "annan", show: true }); }
 }

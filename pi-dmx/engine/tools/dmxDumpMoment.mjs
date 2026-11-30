@@ -26,6 +26,7 @@ const cpu0 = process.threadCpuUsage();   // huvudtrådens CPU (us) för analys+t
 Date.now = () => EPOCH; performance.now = () => 0;
 const MOM = ["fest","middag","tal","forstadans","tartan","show","lab","lab2","lab3","lab4","lab5"];
 const eng = new EffectEngine(cfg); console.log = () => {};
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(dist + "/effects.js").href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 const H = lamps.map(() => createHash("md5")); let lastRender = -1, frames = 0; const buf = new Float32Array(HOP);
 const lit = lamps.map(() => 0);
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
@@ -34,7 +35,7 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   if (process.env.DUMP_MOMENTS) cfg.moment = MOM[Math.floor((ms - EPOCH) / 15000) % MOM.length];
-  eng.render(fr); const u = eng.universe; if (!u) continue; frames++;
+  rendera(fr); const u = eng.universe; if (!u) continue; frames++;
   lamps.forEach((chs, k) => { const b = Buffer.from(chs.map((c) => u[c])); H[k].update(b); for (const c of chs) lit[k] += u[c]; });
 }
 const cpu = process.threadCpuUsage(cpu0); an.__stopWorker?.();

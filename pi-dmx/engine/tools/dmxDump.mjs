@@ -30,6 +30,7 @@ if (SPLIT === "worker") await new Promise((r) => setTimeout(r, 1000));   // work
 const cpu0 = process.threadCpuUsage();   // huvudtrådens CPU (us) för analys+takt+effekter, exkl. wav-läsning
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg); console.log = () => {};
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(dist + "/effects.js").href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 const H = lamps.map(() => createHash("md5")); let lastRender = -1, frames = 0; const buf = new Float32Array(HOP);
 const lit = lamps.map(() => 0);
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
@@ -38,7 +39,7 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   hoppKick = false; const fr = hopp.analys(buf); hopp.koppla(fr);
   const kick = KICK && !!fr.kick; if (kick) { if (!hoppKick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
   if (!kick && ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
-  eng.render(fr); const u = eng.universe; if (!u) continue; frames++;
+  rendera(fr); const u = eng.universe; if (!u) continue; frames++;
   lamps.forEach((chs, k) => { const b = Buffer.from(chs.map((c) => u[c])); H[k].update(b); for (const c of chs) lit[k] += u[c]; });
 }
 const cpu = process.threadCpuUsage(cpu0); an.__stopWorker?.();

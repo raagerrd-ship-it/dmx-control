@@ -104,6 +104,7 @@ const EV = [];   // {t, typ, txt}
 const t00 = EPOCH + startS * 1000;
 Date.now = () => t00; performance.now = () => t00 - EPOCH;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(process.env.DIST + "/effects.js").href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 
 // Motorns rader fangas sa de inte sloar ner korningen; [dirigent] ar enda raden som sager nagot om VARFOR.
 const dirigent = [];
@@ -120,7 +121,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   let t0 = hr(); const fr = hopp.analys(buf); tA.push(hr() - t0);
   hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; t0 = hr(); eng.render(fr); tR.push(hr() - t0);
+  lastRender = ms; t0 = hr(); rendera(fr); tR.push(hr() - t0);
 }
 const st = (a) => { const s = [...a].sort((x, y) => x - y); const m = a.reduce((x, y) => x + y, 0) / a.length; return `medel ${(m * 1000).toFixed(0)} µs  p99 ${(s[Math.floor(.99 * (s.length - 1))] * 1000).toFixed(0)} µs  max ${s[s.length - 1].toFixed(2)} ms`; };
 say(`analyser.process/hop: ${st(tA)} | render/ruta: ${st(tR)}`);

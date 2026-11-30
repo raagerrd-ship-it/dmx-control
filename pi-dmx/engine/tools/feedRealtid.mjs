@@ -32,6 +32,7 @@ cfg.mode = 'smart'; cfg.energyDrivesMode = true; cfg.beatPulse = true; cfg.maste
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true; for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
 const an = createAnalyser(BeatFeed.analyserCfg(cfg)); an.setGainLock(true, 1);
 const eng = new EffectEngine(cfg); let lastRender = -1e9; console.log = () => {};
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(resolve(dist, "effects.js")).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });   // MOTORNS KOPPLING PER HOPP (hopp.js, kedjan steg 1)
 await new Promise((r) => setTimeout(r, 1000));   // workern startar (dynamisk import, som i motorn)
 
@@ -44,7 +45,7 @@ await new Promise((res) => {
     while (h < want && (h + 1) * HOP <= n) {
       buf.set(y.subarray(h * HOP, (h + 1) * HOP));
       const fr = hopp.analys(buf); hopp.koppla(fr);
-      const nowR = performance.now(); if (nowR - lastRender >= 25) { lastRender = nowR; eng.render(fr); }
+      const nowR = performance.now(); if (nowR - lastRender >= 25) { lastRender = nowR; rendera(fr); }
       h++;
       if (an.hopLane) { const st = an.hopLane.stats(); behindHist.set(st.behind, (behindHist.get(st.behind) || 0) + 1); if (h % 37 === 0) lagS.push(st.lagMs); }
       if (h % 37 === 0) { const ss = an.getSplitStats(); if (ss) envLag.push(ss.lagMs); }

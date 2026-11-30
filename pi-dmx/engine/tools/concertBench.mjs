@@ -37,6 +37,7 @@ const an = new Analyser(ladanCfg(defaultConfig)); an.clock = new BeatFeed(); an.
 let song = 0; const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => { song++; } });
 const t00 = EPOCH + startS * 1000; Date.now = () => t00; performance.now = () => t00 - EPOCH;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(new URL("../dist/effects.js", import.meta.url).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 console.log = () => {};
 const buf = new Float32Array(HOP);
 let lastRender = -1, lastDrop = 0;
@@ -54,7 +55,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if ((fr.dropCount ?? 0) !== lastDrop) { lastDrop = fr.dropCount ?? 0; DROPS.push(tS); }
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; const prevLook = eng.getActiveMode(); eng.render(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; const prevLook = eng.getActiveMode(); rendera(fr); const u = eng.universe; if (!u) continue;
   if (eng.getActiveMode() !== prevLook && eng.switchWhy === 'build') BUILDSW.push(tS);
   const v = lamps.map((L) => [u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0]);
   const lv = v.map(([r, g, b]) => Math.max(r, g, b)), mx = Math.max(...lv);

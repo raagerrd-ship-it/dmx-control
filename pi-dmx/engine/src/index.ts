@@ -18,6 +18,8 @@ import { AudioCapture } from "./audio.js";
 import { Hopp } from "./hopp.js";
 import { createAnalyser, type Frame } from "./analyser.js";
 import { EffectEngine } from "./effects.js";
+import { DmxInput } from "./kedjan/input.js";
+import { byggMotor } from "./kedjan/skal.js";
 import { warmUpInBackground } from "./warmup.js";
 import { DmxSender } from "./dmx.js";
 import { startServer, applyInputRouting, type Server } from "./server.js";
@@ -98,6 +100,9 @@ const analyser = createAnalyser(BeatFeed.analyserCfg(cfg));   // EN KÄLLA (r0):
 analyser.resetGain(cfg.audioInput === "mic" ? 20 : 1);
 analyser.setGainLock(cfg.audioInput !== "mic", 1);  // aux: fixed 1x
 const effects = new EffectEngine(cfg);
+// MOTORN (ritningen steg 5, kedjan/motor.ts = lotus fil): INPUT (analysatorns senaste frame) → DIRIGENT → EFFEKT → HEARTBEAT → OUTPUT.
+// Blocken är ännu skal runt effects.render (kedjan/skal.ts); output lämnar universumet till skicka() nedan. Samma motor i verktygen.
+const motor = byggMotor(new DmxInput(() => latestFrame), effects, skicka);
 const dmx = new DmxSender();
 dmx.setMaxHz(cfg.dmxMaxHz);
 
@@ -183,7 +188,7 @@ capture.on("chunk", (samples: Float32Array) => {
 
   hopp.koppla(frame);   // latgransen, klockans utfall och kicken (registerKick) till motorn (hopp.ts)
   // KICK-BYPASS: vänta inte på nästa rasterruta för en bastransient — den är
-  // exakt det ögonblick ögat jämför mot örat. Rendera direkt och flytta fram
+  // exakt det ögonblick ögat jämför mot örat. Kör motorn direkt (motor.tick) och flytta fram
   // rasterdeadlinen så vi inte får två rutor på 1 ms.
   if (frame.kick) { renderAndSend(); nextRenderAt = performance.now() + RENDER_MS; }
 
@@ -221,13 +226,19 @@ function probeSample(universe: Uint8Array): void {
  * samma väg. Två renderingsvägar hade blivit två sanningar om vad som ska lysa,
  * och de skulle glida isär vid första ändringen.
  */
+let renderDiag = false;   // halsomatningen bara vid felsokning (se chunk-hanteraren); satt per rendering, läst i skicka()
 function renderAndSend(): void {
     if (!latestFrame) return;   // inget ljud har någonsin kommit — inget att rendera
     lastRenderMs = performance.now();   // FUNKTIONELL (fallback-ticken laser den) - alltid
     renderBegin();   // perfStats (skräpfritt)
-    const diag = isLogOn();   // halsomatningen bara vid felsokning (se chunk-hanteraren)
-    if (diag) health.noteRender(lastRenderMs, RENDER_MS);
-    const universe = effects.render(latestFrame);
+    renderDiag = isLogOn();
+    if (renderDiag) health.noteRender(lastRenderMs, RENDER_MS);
+    motor.tick();   // MOTORN (kedjan/motor.ts): INPUT → DIRIGENT → EFFEKT (effects.render) → HEARTBEAT → OUTPUT (skicka nedan)
+}
+
+/** OUTPUT-skalets sändning (kedjan/skal.ts): motorn lämnar universumet hit en gång per tick. */
+function skicka(universe: Uint8Array): void {
+    const diag = renderDiag;
     probeSample(universe);
     dmx.send(universe, curSlots);
     renderEnd();   // perfStats: alltid

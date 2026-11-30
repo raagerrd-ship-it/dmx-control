@@ -70,6 +70,7 @@ an.setGainLock(true, 1);
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });   // MOTORNS KOPPLING PER HOPP
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 console.log = () => {};
 const buf = new Float32Array(HOP);
 const S = { fast: [], slow: [], koppla: [], render: [] };
@@ -87,7 +88,7 @@ for (let pass = 0; pass < 2; pass++) {
     t = hr(); hopp.koppla(fr); const tK = hr() - t;
     if (COUNT) { S.fast.push(tProc - drainUs); S.slow.push(drainUs); S.koppla.push(tK); }
     if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-    lastRender = ms; t = hr(); eng.render(fr); const tR = hr() - t;
+    lastRender = ms; t = hr(); rendera(fr); const tR = hr() - t;
     if (COUNT) S.render.push(tR);
   }
 }
