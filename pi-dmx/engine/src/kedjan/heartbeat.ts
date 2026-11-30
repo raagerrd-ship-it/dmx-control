@@ -1,30 +1,41 @@
 /**
- * HEARTBEAT (ladan, ritningen steg 7, 2026-11-30): ligger EFTER effekten - ägaren: "Hjärtslaget ligger efter effekten, och effekten
- * får stänga av den". Ljuset får gå upp direkt men faller högst med en tidskonstant (fallets tid). Fallets tid är en INSTÄLLNING som
- * systemet ger (ladan: cfg.fadeMinS i /setup, aldrig under outputs golv FADE_MIN_S); koden här räknar bara.
+ * HEARTBEAT (ladan, ritningen steg 7 och 7b, 2026-11-30): ligger EFTER effekten - ägaren: "Hjärtslaget ligger efter effekten, och
+ * effekten får stänga av den", och 11-30: "effekten skall köra fullt, sen heartbeat på output, så vi får med när låten går upp och ner
+ * i energi". Heartbeat är alltså ENERGILAGRET: effekten lämnar sitt fulla ljus, och här läggs låtens energi på, per lampa.
  *
- * "Nej"-vägen: effektens heartbeat (motorns pa, och per lampa ljus.hb) 0 = uttryckligt svart: lampan släcks nu och heartbeat börjar
- * om från noll (följer ljuset, som lotus). Annars: upp direkt, ner med fallets tid.
+ * Ordningen per lampa (ordagrant den som låg i effects.ts renderLamps och effects/toning.ts: DMX-md5-identiskt):
+ *   ENERGIN      k = ingången x (energin på: md som lampans nivå | effekten äger ljuset: m0 som nivå | annars: släckgränsen)
+ *   BASPRIDNING  lamporna som inte är basnotens ledare dämpas: k *= 1 - SPREAD_D x (1 - basens kropp^2)
+ *   STUNDEN      bröllopsläget blandas in efter energin med vikten mw (stunden följer inte energin eller släckgränsen)
+ *   KEEPLIT      en tänd lampa hålls på lampans lägsta tända nivå (output.ts keepLit: lampans kalibrering)
+ *   UTTONINGEN   upp direkt, ner med fallets tid (cfg.fadeMinS) + minsta på-tid och "stiger aldrig i ljus" (se nedan)
+ * "Nej"-vägen: effektens energi per lampa (ljus.e = modulate.energy / want.energy) 0 = ingen energi (bara släckgränsen och
+ * ingången). Uttryckligt svart (ljus.svart) = lampan släcks nu och uttoningen börjar om från noll.
  *
- * Koden är ordagrant uttoningen ur effects/toning.ts (EffectFade, 11-12; dessförinnan output.ts LampFade och effects.ts steg 2), nu
- * körd av motorn efter effekten i stället för inne i effektmotorns lamploop: DMX-md5-identiskt. Tillstånd per lampa (64 lampor).
+ * ENERGIN RÄKNAS INTE HÄR ÄN: md och basens kropp (B_LO_S, E_TOP, E_RELEASE_MS, kurva, golv, lyft) räknas i effects.ts stepEnergy,
+ * före effekterna, för tio effekter och stunderna läser basens kropp (c.bassBody) och uv-kanalen md i samma ruta. Räknat här (efter
+ * effekten) skulle de få förra rutans värde och ljuset ändras. Här läggs energin PÅ.
  *
- * KVAR HÄR, INTE I OUTPUT (diod- och lampfysik, men inte bit-identiskt flyttbart): MINSTA PÅ-TID (cfg.minOnMs: en nivå hålls innan
- * fallet börjar), MINSTA PÅ-TID PER FÄRGKANAL (cfg.chMinOnMs) och UTTONINGEN STIGER ALDRIG I LJUS (sameLight vid kulörbyte under
- * fallet). Alla tre ändrar själva fallet (hållningen stoppar fallet, kanalhållningen ändrar kulörens andelar som fallet bär vidare,
- * sameLight väljer kulören fallet fortsätter med), så de kan inte läggas på efteråt i output utan att ljuset ändras.
+ * KVAR I UTTONINGEN, INTE I OUTPUT (diod- och lampfysik, men inte bit-identiskt flyttbart ur uttoningen): MINSTA PÅ-TID (cfg.minOnMs),
+ * MINSTA PÅ-TID PER FÄRGKANAL (cfg.chMinOnMs) och UTTONINGEN STIGER ALDRIG I LJUS (sameLight). Alla tre ändrar själva fallet. Hela
+ * uttoningen är sista steget här och kan flyttas som en helhet först i output (bit-identiskt) om ägaren vill det.
  *
- * SKILLNADEN MOT LOTUS heartbeat.ts (samma fil i steg 14): lotus har ett tal (ljus.form), DMX en färg per lampa; lotus fallets tid
- * i ms direkt på nivån ur tempot x dirigentens vikt, DMX i sekunder i lampans LJUS (output.ts lampFadeK per lampas gamma); lotus pa
- * glider 0..1 och skalar tiden (0 = ljuset orört förbi), DMX pa x hb[i] är 0 eller 1 (0 = svart och nollställt); DMX har
- * hålltiderna och sameLight ovan (lotus har dem inte); tickens längd: lotus info.tickMs, DMX ljus.dt (effektmotorns ruta).
+ * DMX:S EGET BLOCK (ägaren 11-30: "jag tror heartbeat bäst hör hemma i DMX"): inte delad med lotus (motor.ts behåller platsen; lotus
+ * effekter tar alltid Nej-vägen). SKILLNADEN MOT LOTUS heartbeat.ts: lotus har ett tal (ljus.form), DMX en färg per lampa; lotus heartbeat är bara
+ * fallet (tid i ms ur tempot x dirigentens vikt, direkt på nivån), DMX lägger dessutom på energin, stunden och keepLit och har fallet i
+ * sekunder i lampans LJUS (output.ts lampFadeK per lampas gamma); lotus pa glider 0..1 och skalar fallets tid (0 = orört förbi), DMX
+ * pa x e[i] är 0 eller 1 och slår av energin (fallet går ändå); DMX har hålltiderna och sameLight (lotus inte); tickens längd: lotus
+ * info.tickMs, DMX ljus.dt (effektmotorns ruta).
  */
 import type { EngineConfig, FixtureConfig } from "../config.js";
 import type { DmxLjus } from "../effects.js";
 import type { DmxInfo } from "./input.js";
 import type { HeartbeatBlock } from "./motor.js";
 import type { DmxVal } from "./skal.js";
-import { lampFadeK, sameLight, FADE_MIN_S, MIN_ON_MS, CH_MIN_ON_MS } from "./output.js";
+import { keepLit, lampLevel, lampFadeK, sameLight, FADE_MIN_S, MIN_ON_MS, CH_MIN_ON_MS } from "./output.js";
+
+/** BASEN SPRIDS (BASGANG, flyttad ur effects.ts): lamporna som inte är basnotens ledare faller tillbaka mellan basslagen. */
+const SPREAD_D = 0.7;
 
 const tal = (v: unknown, d: number, lo: number, hi: number): number => (typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : d);
 
@@ -38,11 +49,23 @@ export class DmxHeartbeat implements HeartbeatBlock<DmxInfo, DmxVal, DmxLjus> {
 
   steg(ljus: DmxLjus, pa: number, _info: DmxInfo, _val: DmxVal): DmxLjus {
     if (ljus.lage !== 0) return ljus;   // blackout/testläge: inga lampor (som förr: render gick ut före lamporna)
-    const cfg = this.cfg, fxs = cfg.fixtures, rgb = ljus.rgb, hb = ljus.hb, fast = ljus.snabb;
+    const cfg = this.cfg, fxs = cfg.fixtures, rgb = ljus.rgb, svart = ljus.svart, fast = ljus.snabb, e = ljus.e, sprid = ljus.sprid, m0s = ljus.m0, st = ljus.stund;
+    const own = ljus.own, md = ljus.md, bp = ljus.bp, grind = ljus.grind, drive = ljus.drive, mw = ljus.mw;
     this.tune(cfg, ljus.nu, ljus.dt);
     for (let i = 0; i < ljus.n; i++) {
-      if (pa * hb[i] === 0) this.cut(i);   // Nej-vägen: uttryckligt svart
-      else this.step(i, fxs[i], rgb[i], fast);
+      if (svart[i] === 1) { this.cut(i); continue; }   // uttryckligt svart: ljuset är redan 0, uttoningen börjar om
+      const fx = fxs[i], c = rgb[i], m0 = m0s[i], useE = pa * e[i] !== 0;
+      // ENERGIN (om effekten tillåter, Nej-vägen annars): andel ljus -> lampans nivå (output.ts lampLevel); ingångsgränsen gäller alltid.
+      // EFFEKTEN ÄGER LJUSET (types.ts own): värdet är andel av lampans ljus -> lampans nivå, kulören bevarad; inget annat läggs på.
+      let k = grind * (useE ? lampLevel(fx, md) : own ? (m0 > 0 ? lampLevel(fx, m0) / m0 : 0) : drive);
+      if (sprid[i] === 1) k *= 1 - SPREAD_D * (1 - bp);   // BASEN SPRIDS (se BASGANG i effects.ts)
+      c[0] *= k; c[1] *= k; c[2] *= k;
+      // STUNDEN (bröllopsläget, moment.ts): festens ljus efter energin * (1 - w) + stundens ljus * w - stunden följer inte släckgränsen/ingången.
+      if (mw > 0) { const o = i * 3, w = mw, u = 1 - w; c[0] = c[0] * u + st[o] * w; c[1] = c[1] * u + st[o + 1] * w; c[2] = c[2] * u + st[o + 2] * w; }
+      // ENERGIN SLÄCKER ALDRIG (ägaren 2026-10-10: "energi skall aldrig slacka om effekten vill ha pa en lampa"): vill effekten ha lampan
+      // tänd (m0 > 0) och ingången är på (k > 0) hålls den på lampans lägsta tända nivå (output.ts keepLit). Inte när en stund äger ljuset helt.
+      if (m0 > 0 && k > 0 && mw < 0.999 && !own) keepLit(fx, c);
+      this.step(i, fx, c, fast);   // UTTONINGEN
     }
     return ljus;
   }
