@@ -14,7 +14,7 @@
 
 import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
-import { keepLit, lampLevel, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
+import { lampLevel, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
 import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränser i output
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
@@ -142,10 +142,24 @@ export class DmxLjus {
   n = 0;
   /** Färgen per lampa, 0..1 (effektmotorns egen array per lampa, lampRgb). */
   rgb: [number, number, number][] = [];
-  /** Heartbeat per lampa: 1 = på, 0 = uttryckligt svart (Nej-vägen: lampan släcks nu, uttoningen och golvet börjar om). */
-  hb = new Uint8Array(64);
+  /** Uttryckligt svart per lampa: 1 = lampan släcks nu (heartbeat, uttoningen och golvet börjar om), 0 = vanligt ljus. */
+  svart = new Uint8Array(64);
   /** Effekten bygger på korta blixtar (types.ts fastLight): heartbeat hoppar över hålltiderna. */
   snabb = false;
+  /** HEARTBEAT = ENERGIN (ritningen steg 7b, ägaren 11-30: "effekten skall köra fullt, sen heartbeat på output, så vi får med när låten
+   *  går upp och ner i energi"). e per lampa: 1 = energin läggs på (effektens modulate.energy / want.energy), 0 = Nej-vägen. */
+  e = new Uint8Array(64);
+  /** Effekten äger ljuset (types.ts own): andelen av lampans ljus blir lampans nivå, inget annat läggs på. */
+  own = false;
+  /** Effektens starkaste kanal per lampa, före energin (keepLit och own). */
+  m0 = new Float64Array(64);
+  /** Basspridningen (BASGANG) dämpar lampan: 1 = inte basnotens ledare. */
+  sprid = new Uint8Array(64);
+  /** Energins tal för rutan (räknade i effects.ts stepEnergy): md = andel av lampans ljus, bp = basens kropp i kvadrat, grind = ingången
+   *  (0 = avstängd), drive = släckgränsen (tystnad = 0). */
+  md = 0.5; bp = 0.5; grind = 0.5; drive = 0.5;
+  /** Stunden (bröllopsläget, moment.ts): vikt och ljus per lampa (blandas in efter energin, följer inte släckgränsen). */
+  mw = 0.5; stund = new Float64Array(192);
   /** Specialkanalerna (hazer/uv/blinder/strobe/laser/co2). */
   specialty: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   /** Rutans klocka: nu = performance.now(), vagg = Date.now(), dt = rutans längd (s), dtT = show-tidens steg (s, 0 första rutan). */
@@ -208,7 +222,7 @@ const EFFECT_HEART = Math.max(0, Math.min(2, 1.4));
  *  (a7) BASEN SPRIDS i övriga looks: EN lampa leder (förra rutans ljusaste; lika ljusa inom 5 % -> den vars tur det är, en lampa per basnot)
  *  och står kvar; de andra faller tillbaka MELLAN basslagen: k *= 1 - SPREAD_D * (1 - eBass^2) i energisteget - bara dämpning (golv 0,3,
  *  aldrig över 1, kulören orörd), uttoningen orörd. Gäller inte a8:s looks (dubbeldämpning släckte off-beat-gruppen). */
-const SPREAD_D = 0.7;
+// SPREAD_D (dämpningen) ligger i heartbeat sedan ritningen steg 7b (kedjan/heartbeat.ts).
 const SPREAD_SKIP = new Set(['tryckvag', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);   // + labbets favoriter: egen rumslig figur
 /** EFFEKTERNAS PULS UR BASEN (PROV 2026-11-07, ägaren: 'basgång (det man dansar till) skall kännas i ögonen' + 'granskade vi inte lågpassfilter
  *  för effektfiltret'): låst takt ger effekternas puls (c.heart/heartPulse, c.beatPulse, c.kickEnv) ur RUTNÄTET (beatFrac) och punchens per-slag-del
@@ -1241,7 +1255,10 @@ export class EffectEngine {
     this.tickNow = beatTick; this.rBeatEnv = beatEnv;
   }
 
-  /** ENERGIN (steg 2): basenergin i följande fönster, lyft efter drop/minidrop (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
+  /** ENERGIN (steg 2): basenergin i följande fönster, lyft efter drop/minidrop (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning).
+   *  RITNINGEN STEG 7b: energin LÄGGS PÅ i heartbeat (kedjan/heartbeat.ts), men RÄKNAS här, före effekterna: tio effekter och stunderna
+   *  läser basens kropp (c.bassBody = eBass) och uv-kanalen läser md i samma ruta. Räknad i heartbeat (efter effekten) skulle de få
+   *  förra rutans värde = ljuset ändras. Flytten väntar på steg 10/11 (eBass är låtinformation, md är heartbeats form). */
   private stepEnergy(frame: Frame): void {
     const dtSec = this.rDt, nowWall = this.rNowWall, drive = this.rDrive;
     let md: number;
@@ -1277,12 +1294,13 @@ export class EffectEngine {
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
     const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
-    const ctx = this.ctx, bands = this.bandsBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; const hb = this.ljus.hb;   // uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7), golvet mot strobe = output (steg 6)
+    const ctx = this.ctx, bands = this.bandsBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
     const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
     if (spreadOn) for (let j = 0; j < count; j++) { const i = (ctx.bassNoteIdx + j) % count; if (sm[i] > leadM * 1.05) { leadM = sm[i]; lead = i; } }
     const own = !!effect?.own && !xFrom;   // effekten äger ljuset (types.ts own); under en övertoning från en annan effekt gäller vanliga kedjan
+    lj.own = own; lj.md = md; lj.bp = bp; lj.grind = inputGate; lj.drive = drive; lj.mw = this.rMw;   // energins tal till heartbeat (steg 7b)
     for (let i = 0; i < count; i++) {
       const fx = this.cfg.fixtures[i];
       const isAnchor = useAnchor && i > 0 && i < count - 1;   // mittlamporna = ankare
@@ -1328,19 +1346,11 @@ export class EffectEngine {
       const m0 = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]);
       // ENERGI PER LAMPA (EffectWants.energy): effekten bestammer; osatt -> modulate.energy.
       const useE = own ? false : lampWantE ?? modE;
-      // (SPOT-regeln, UNIFORM:s ovalda par och taktdippen KICK_E borttagna 10-12 - förbivägar/dubbelmodulering, se B_CURVE)
-      // EFFEKTEN ÄGER LJUSET (types.ts own): värdet är andel av lampans ljus -> lampans nivå, kulören bevarad; inget annat läggs på.
-      let k = inputGate * (useE ? lampLevel(fx, md) : own ? (m0 > 0 ? lampLevel(fx, m0) / m0 : 0) : drive);   // energin: andel ljus -> lampans nivå (output.ts)
-      sm[i] = isAnchor ? 0 : m0; if (spreadOn && !isAnchor && useE && i !== lead) k *= 1 - SPREAD_D * (1 - bp);   // BASEN SPRIDS (se BASGANG)
-      rgb[0] *= k; rgb[1] *= k; rgb[2] *= k;
-      // STUNDEN (bröllopsläget, moment.ts): festens ljus efter energin * (1 - w) + stundens ljus * w - stunden följer inte släckgränsen/ingången.
-      if (this.rMw > 0) { const ml = this.moment, w = this.rMw, u = 1 - w; rgb[0] = rgb[0] * u + ml.r(i) * w; rgb[1] = rgb[1] * u + ml.g(i) * w; rgb[2] = rgb[2] * u + ml.b(i) * w; }
-      // ENERGIN SLACKER ALDRIG (agaren 2026-10-10: "energi skall aldrig slacka om effekten vill ha pa en lampa"): vill effekten ha
-      // lampan tand (m0 > 0) och ingangen ar pa (k > 0) halls den pa lampans lagsta tanda niva (output.ts keepLit: forsta DMX-steget ->
-      // tandpunkt+1). Bara effekten sjalv eller slackgransen (tystnad) slacker. Kuloren bevaras (alla kanaler med samma faktor).
-      // (11-13: gäller inte när en STUND äger ljuset helt (w = 1, t.ex. labbet): ägaren "svart är avstängd ... lampan skall du ge 0% R,
-      // 0% G, 0% B" - annars höll festens effekt under stunden kvar lampan på lägsta tända nivån.)
-      if (m0 > 0 && k > 0 && this.rMw < 0.999 && !own) keepLit(fx, rgb);
+      // ENERGIN, STUNDEN OCH MINSTA TÄNDA NIVÅN (keepLit) läggs på i HEARTBEAT (kedjan/heartbeat.ts, ritningen steg 7b) efter effekten:
+      // effekten lämnar sitt fulla ljus och per lampa om energin ska på (e), basspridningen (sprid) och sin topp (m0).
+      sm[i] = isAnchor ? 0 : m0;   // BASGANG: nästa rutas ledare (se BASEN SPRIDS)
+      lj.m0[i] = m0; lj.e[i] = useE ? 1 : 0; lj.sprid[i] = spreadOn && !isAnchor && useE && i !== lead ? 1 : 0;
+      if (this.rMw > 0) { const ml = this.moment, o = i * 3; st[o] = ml.r(i); st[o + 1] = ml.g(i); st[o + 2] = ml.b(i); }   // stundens ljus (moment.ts)
       // STEG 2 forts. - UTTONINGEN + MINSTA PA-TID (HEARTBEAT, kedjan/heartbeat.ts, efter effekten): lampans ljusstyrka upp direkt, ner med tidskonstanten
       // cfg.fadeMinS; kuloren foljer effekten direkt. Tiderna ar installningar i /setup. Darefter OUTPUTS GOLV MOT STROBE (output.ts LampGuard).
       // SVART = SLÄCKT (ägaren i ladan 11-13: "Effekten ber ju om en släckt lampa så motorn borde bara göra det?!", "lampan skall du ge
@@ -1350,13 +1360,13 @@ export class EffectEngine {
       const ask0 = this.rMw >= 0.999 ? this.moment.r(i) === 0 && this.moment.g(i) === 0 && this.moment.b(i) === 0 : own && this.rMw === 0 && m0 === 0 && !isAnchor;
       if (ask0 && (this.blackOn[i] === 1 || renderNow - this.blackAt[i] > 333)) {
         if (this.blackOn[i] === 0) { this.blackOn[i] = 1; this.blackAt[i] = renderNow; }
-        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; hb[i] = 0;   // Nej-vägen: heartbeat och golvet börjar om (heartbeat.ts cut, LampGuard.cut)
+        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; svart[i] = 1;   // svart: heartbeat och golvet börjar om (heartbeat.ts cut, LampGuard.cut)
       } else {
         if (!ask0) this.blackOn[i] = 0;
-        hb[i] = 1;
+        svart[i] = 0;
       }
-      // HEARTBEAT (ritningen steg 7, kedjan/heartbeat.ts: uttoningen + minsta på-tid) och OUTPUT (steg 6, kedjan/output.ts: golvet mot
-      // strobe, writeFixture) körs av motorn efter effekten, på ljuset (rgb = this.lampRgb[i]).
+      // HEARTBEAT (ritningen steg 7/7b, kedjan/heartbeat.ts: energin, stunden, keepLit, uttoningen) och OUTPUT (steg 6, kedjan/output.ts:
+      // golvet mot strobe, writeFixture) körs av motorn efter effekten, på ljuset (rgb = this.lampRgb[i]).
     }
     return wantFogFx;
   }

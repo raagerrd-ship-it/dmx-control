@@ -1,8 +1,8 @@
 /**
  * BLOCKEN (ladan, ritningen steg 5-7, 2026-11-30): motorn (motor.ts, samma fil som lotus) kör INPUT → DIRIGENT → EFFEKT →
  * HEARTBEAT → OUTPUT. Dirigenten ligger ännu i EffectEngine.render (effects.ts), så den är ett tunt skal: effekten anropar render och
- * lämnar ljuset (effects.ts DmxLjus), dirigenten släpper igenom. HEARTBEAT är ett eget block sedan steg 7 (heartbeat.ts DmxHeartbeat:
- * uttoningen och minsta på-tiden per lampa) och OUTPUT sedan steg 6 (output.ts DmxOutput: golvet mot strobe, lamporna, kalibreringen,
+ * lämnar ljuset (effects.ts DmxLjus), dirigenten släpper igenom. HEARTBEAT är ett eget block sedan steg 7/7b (heartbeat.ts DmxHeartbeat:
+ * energin, stunden, minsta tända nivån och uttoningen per lampa) och OUTPUT sedan steg 6 (output.ts DmxOutput: golvet mot strobe, lamporna, kalibreringen,
  * rökmaskinen, testlägena, sändningen). Steg 8 flyttar ut dirigenten. index.ts och verktygen bygger motorn HÄR, så båda kör samma väg.
  */
 import type { DmxLjus, EffectEngine } from "../effects.js";
@@ -17,7 +17,7 @@ export type { DmxLjus };
 
 /** Motorn med skalet runt EffectEngine.render, heartbeat-blocket och output-blocket. */
 export function byggMotor(input: DmxInput, effects: EffectEngine, output: DmxOutput): Motor<DmxInfo, DmxVal, DmxLjus> {
-  const ut: EffektUt<DmxLjus> = { ljus: effects.ljus, heartbeat: 1 };   // samma objekt varje tick; heartbeat på (per lampa: ljus.hb, svart = 0)
+  const ut: EffektUt<DmxLjus> = { ljus: effects.ljus, heartbeat: 1 };   // samma objekt varje tick; heartbeat på (per lampa: ljus.e, Nej-vägen = 0)
   return new Motor<DmxInfo, DmxVal, DmxLjus>(
     input,
     { valj: (): DmxVal => null },                                                        // DIRIGENT: i render (steg 8)

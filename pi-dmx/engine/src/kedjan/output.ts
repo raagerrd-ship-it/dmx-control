@@ -78,7 +78,7 @@ export function lampFadeK(fx: FixtureConfig | undefined, dtSec: number, tauS: nu
 /** Håll en tänd lampa synlig: under lampans minsta tända nivå (första DMX-steget -> tändpunkt+1, ägarens 1 %) lyfts alla kanaler
  *  med samma faktor (kulören bevaras). */
 export function keepLit(fx: FixtureConfig | undefined, rgb: [number, number, number]): void {
-  const m = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]);
+  const r = rgb[0], g = rgb[1], b = rgb[2], m = r > g ? (r > b ? r : b) : (g > b ? g : b);   // samma max; läsningarna först (steg 7b: annars deopt när heartbeat optimeras)
   const mL = Math.pow(1 / 255, invOf(fx)) * 1.02;
   if (m < mL) { const g = mL / Math.max(1e-9, m); rgb[0] *= g; rgb[1] *= g; rgb[2] *= g; }
 }
@@ -403,12 +403,12 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     u.fill(0);
     if (ljus.lage === 2) this.testa(u);           // testläge: rå DMX förbi showen
     else if (ljus.lage === 0) {                   // lamporna (lage 1 = blackout: mörkt)
-      const guard = this.guard, rgb = ljus.rgb, hb = ljus.hb, specialty = ljus.specialty;
+      const guard = this.guard, rgb = ljus.rgb, svart = ljus.svart, specialty = ljus.specialty;
       guard.tune(ljus.dt);
       for (let i = 0; i < ljus.n; i++) {
         const fx = cfg.fixtures[i], c = rgb[i];
-        // GOLV MOT STROBE (LampGuard); uttryckligt svart (hb 0): golvet börjar om från noll
-        if (hb[i] === 0) guard.cut(i); else guard.step(i, fx, c);
+        // GOLV MOT STROBE (LampGuard); uttryckligt svart: golvet börjar om från noll
+        if (svart[i] === 1) guard.cut(i); else guard.step(i, fx, c);
         fix.writeFixture(u, fx, c, 1, 0, specialty);
       }
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
