@@ -173,7 +173,7 @@ export interface EffectDef {
   /** EFFEKTEN ÄGER LJUSET (2026-11-13, linjalen; ägaren: "Vill effekten släcka så gäller släck och inte fade" + effekten styr ljuset,
    *  output är bara golv mot strobe): render ger ANDEL AV LAMPANS LJUS per kanal (0..1). Motorn lägger inget på - ingen normering,
    *  grundnivå, droplyft/dropfärg, kulörtoning, energi, basspridning eller minsta tända nivå - bara ingångsgränsen, uttoningen
-   *  (effects/toning.ts), strobegolvet och kalibreringen. Exakt 0/0/0 = lampan släcks direkt (högst 3 ggr/s per lampa). */
+   *  (kedjan/heartbeat.ts), strobegolvet och kalibreringen. Exakt 0/0/0 = lampan släcks direkt (högst 3 ggr/s per lampa). */
   own?: boolean;
   /** TOGGLAR lampor: diskreta grupper/steg som slar om per slag (inre/yttre, varannan, lopare, studs...). Dirigenten valjer bara
    *  bland dessa nar analysatorn ser en tydlig basgang (profile.bassline, effects.ts CLEAR_BASS). Taggen bor i effektfilen. */
