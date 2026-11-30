@@ -38,7 +38,7 @@ cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = (fx.address ?? 1) - 1; const at = (r) => { const i = roles.indexOf(r); return i < 0 ? -1 : base + i; }; return { r: at("r"), g: at("g"), b: at("b"), dim: at("dim") }; });
 const acfg = BeatFeed.analyserCfg(cfg);
 const an = createAnalyser(acfg, "inline"); an.setGainLock(true, 1);   // delad som motorn (inline: taktvägen i långsamma sidan, deterministiskt)
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(FXD + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
@@ -55,18 +55,18 @@ for (let off = 0; off + HOP <= end; off += HOP) {
   an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   let kickEv = false;
-  if (LIVE_KICK && fr.kick) { kickEv = true; eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); }
+  if (LIVE_KICK && fr.kick) { kickEv = true; rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); }
   if (fr.kick) kickPend = 1;
   if (!kickEv && ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms; const u = rendera(fr); if (!u) continue;
   const o = eng.out;
   const ceil = (o.calCeil * 0.95 + (o.calCeil - o.calCeil * 0.95) * Math.max(0, Math.min(1, o.calDrop))) * o.calMaster;
-  const liftEnd = eng.dropLiftUntil + 3000, miniEnd = eng.miniLiftUntil + 1500;
+  const liftEnd = (rendera.dirigent ?? eng).dropLiftUntil + 3000, miniEnd = (rendera.dirigent ?? eng).miniLiftUntil + 1500;
   TR.push(tS, SEC[fr.section] ?? 5);
   for (const L of lamps) TR.push(Math.max(u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0) * (L.dim >= 0 ? u[L.dim] / 255 : 1) / 255);
   TR.push(eng.rMd ?? 0, eng.secCeil ?? 0, ceil, eng.eBass ?? 0, ms < liftEnd ? liftEnd - ms : 0, ms < miniEnd ? miniEnd - ms : 0,
-    fr.dropCount ?? 0, cfg.beat?.bpm ?? 0, kickPend, eng.rDrive ?? 0, ms < eng.dropBangUntil ? eng.dropBangUntil - ms : 0, eng.eSm ?? 0, eng.preDropLevel ?? 0);
+    fr.dropCount ?? 0, cfg.beat?.bpm ?? 0, kickPend, eng.rDrive ?? 0, ms < (rendera.dirigent ?? eng).dropBangUntil ? (rendera.dirigent ?? eng).dropBangUntil - ms : 0, eng.eSm ?? 0, eng.preDropLevel ?? 0);
   kickPend = 0;
 }
 writeFileSync(opt("--trace", "efterdrop.f32"), Buffer.from(new Float32Array(TR).buffer));
-process.stdout.write(JSON.stringify({ wav: path, cols: COLS, rows: TR.length / NCOL, step: STEP_MS, dropFalse: eng.dropFalse, dropCalmDenied: eng.dropCalmDenied, liftCount: eng.liftCount, buildUpgrades: eng.buildUpgrades }) + "\n");
+process.stdout.write(JSON.stringify({ wav: path, cols: COLS, rows: TR.length / NCOL, step: STEP_MS, dropFalse: eng.dropFalse, dropCalmDenied: (rendera.dirigent ?? eng).dropCalmDenied, liftCount: (rendera.dirigent ?? eng).liftCount, buildUpgrades: (rendera.dirigent ?? eng).buildUpgrades }) + "\n");

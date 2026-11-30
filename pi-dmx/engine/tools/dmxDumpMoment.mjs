@@ -20,7 +20,7 @@ const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = 
 const SPLIT = process.env.DUMP_SPLIT || ""; if (SPLIT) process.env.DMX_ANALYSER_SPLIT = SPLIT === "worker" ? "worker" : "inline";
 const acfg = JSON.parse(JSON.stringify(defaultConfig)); const an = SPLIT ? createAnalyser(acfg, SPLIT === "sync" ? "sync" : undefined) : new Analyser(acfg); if (!SPLIT) an.clock = new BeatFeed(); an.setGainLock(true, 1);
 // KOPPLINGEN PER HOPP = motorns (hopp.js, kedjan steg 1): låtgränsen, dropräknaren och taktvägen/publishClock som index.ts.
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });
 if (SPLIT === "worker") await new Promise((r) => setTimeout(r, 1000));   // workern startar (dynamisk import, som i motorn)
 const cpu0 = process.threadCpuUsage();   // huvudtrådens CPU (us) för analys+takt+effekter, exkl. wav-läsning
 Date.now = () => EPOCH; performance.now = () => 0;

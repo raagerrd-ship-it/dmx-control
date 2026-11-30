@@ -104,10 +104,12 @@ const effects = new EffectEngine(cfg);
 const dmx = new DmxSender();
 dmx.setMaxHz(cfg.dmxMaxHz);
 // MOTORN (ritningen steg 5, kedjan/motor.ts = lotus fil): INPUT (analysatorns senaste frame) → DIRIGENT → EFFEKT → HEARTBEAT → OUTPUT.
-// Dirigenten och heartbeat är ännu skal runt effects.render (kedjan/skal.ts). OUTPUT (steg 6, kedjan/output.ts) gör universumet och
-// skickar det (dmx.send); efterSandning() nedan är ramens bokföring efteråt. Samma motor i verktygen.
+// Blocken byggs i kedjan/skal.ts: INPUT (frame, rutans klocka, kicken), DIRIGENT (steg 8, kedjan/dirigent.ts), EFFEKT (effects.render),
+// HEARTBEAT (steg 7) och OUTPUT (steg 6, kedjan/output.ts: gör universumet och skickar det, dmx.send); efterSandning() nedan är ramens
+// bokföring efteråt. Samma motor i verktygen.
 const output = new DmxOutput(cfg, dmx, () => curSlots, efterSandning);
-const motor = byggMotor(new DmxInput(() => latestFrame), effects, output);
+const input = new DmxInput(() => latestFrame);
+const motor = byggMotor(input, effects, output);
 
 // LATGRANS UR LJUDET (2026-09-23). Det enda som blev kvar av latminnet: allt annat - fingeravtryck,
 // igenkanning, replay, inlarning, offline-tvatt, strukturanalys, namngivning - var offline-arbete som ska ske
@@ -116,9 +118,9 @@ const motor = byggMotor(new DmxInput(() => latestFrame), effects, output);
 // fran analysatorns stora FFT precis som forr - ingen extra transform.
 // KOPPLINGEN PER HOPP (hopp.ts, kedjan steg 1): gransdetektorn, latgransen och klockans utfall - samma fil som verktygen kor.
 const hopp = new Hopp(analyser, cfg, {
-  softenRange: () => effects.softenRange(),
+  softenRange: () => motor.dirigent.softenRange(),   // låtgränsen: dirigentens manus och palett glöms (ritningen steg 8)
   noteTrack: (n) => { if (recorder) { const name = "ladan-" + n; recorder.noteTrack(name, "dmx"); recorder.trackChanged("dmx", name); } },
-  registerKick: (s) => effects.registerKick(s),   // kicken går via kopplingen (ritningen steg 2), som i verktygen
+  registerKick: (s) => input.kick(s),   // kicken går via kopplingen (ritningen steg 2) in i INPUT (steg 8: rutans information), som i verktygen
 });
 if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }   // /api/health-log split (2026-11-08)
 
@@ -130,7 +132,7 @@ if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() =
 const inputMeter = new InputMeter(cfg.audio.rate);
 // LANGINSPELNING (longRecord.ts): samma mapp som inspelarens fangster, sa hamtaren/banken ser dem.
 const longRec = new LongRecord(process.env.DMX_RECORDER_DIR || "/var/lib/audio-dmx-engine/snippets", cfg.audio.rate, {
-  latestFrame: () => latestFrame, look: () => effects.getActiveMode(), why: () => effects.switchWhy,
+  latestFrame: () => latestFrame, look: () => effects.getActiveMode(), why: () => motor.dirigent.switchWhy,
   beat: () => (cfg.beat ? { bpm: cfg.beat.bpm, confidence: cfg.beat.confidence ?? 0 } : null),
 });
 let latestFrame: Frame | null = null;

@@ -23,7 +23,7 @@ const cfg = JSON.parse(JSON.stringify(defaultConfig));
 cfg.mode = opt("--mode", "smart"); cfg.energyDrivesMode = cfg.mode === "smart"; cfg.master = 1;   // --mode <look>: en fast look (skräpmätning per effekt)
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 const an = new Analyser(BeatFeed.analyserCfg(cfg)); an.clock = new BeatFeed(); an.setGainLock(true, 1);   // odelad: klockan i process()
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });
 let ms = EPOCH; Date.now = () => ms; performance.now = () => ms - EPOCH;
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("../kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)

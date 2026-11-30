@@ -97,7 +97,7 @@ const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.clock = n
 // Kor ladan pa mikrofon ar AGC:n aktiv dar men inte har; --agc kor som mikrofoningang.
 if (!flag("--agc")) an.setGainLock(true, 1);
 // LATGRANSENS SIDOKEDJA och taktvägen som i index.ts: hopp.js. Klockan ar Date.now = den virtuella.
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });
 const EV = [];   // {t, typ, txt}
 
 // Klockan FORE motorn skapas (matfallan ovan).

@@ -25,7 +25,7 @@ const cfg = JSON.parse(JSON.stringify(defaultConfig));
 cfg.mode = "smart"; cfg.energyDrivesMode = true; cfg.master = 1;
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.clock = new BeatFeed(); an.setGainLock(true, 1);   // odelad: klockan i process()
-const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
+const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
@@ -48,9 +48,9 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms; rendera(fr);
-  if (eng.dropBangUntil !== lastBang) { lastBang = eng.dropBangUntil; if (lastBang > 0) EV.show.push(+tS.toFixed(3)); }
-  if (eng.miniBangUntil !== lastMiniBang) { lastMiniBang = eng.miniBangUntil; if (lastMiniBang > 0) EV.miniLook.push(+tS.toFixed(3)); }
-  if ((eng.liftCount ?? 0) !== lastLift) { lastLift = eng.liftCount ?? 0; EV.lift.push(+tS.toFixed(3)); }
+  if ((rendera.dirigent ?? eng).dropBangUntil !== lastBang) { lastBang = (rendera.dirigent ?? eng).dropBangUntil; if (lastBang > 0) EV.show.push(+tS.toFixed(3)); }
+  if ((rendera.dirigent ?? eng).miniBangUntil !== lastMiniBang) { lastMiniBang = (rendera.dirigent ?? eng).miniBangUntil; if (lastMiniBang > 0) EV.miniLook.push(+tS.toFixed(3)); }
+  if (((rendera.dirigent ?? eng).liftCount ?? 0) !== lastLift) { lastLift = (rendera.dirigent ?? eng).liftCount ?? 0; EV.lift.push(+tS.toFixed(3)); }
 }
 const out = { wav: path, hopS: HOP / SR, body: Buffer.from(BODY.buffer, 0, nb * 4).toString('base64'), ev: EV, lines: LINES };
 writeFileSync(opt("--json", "timing.json"), JSON.stringify(out));
