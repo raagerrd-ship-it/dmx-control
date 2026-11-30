@@ -13,7 +13,7 @@ export const stegring: EffectDef = {
   render(c) {
     // FORUTSEDD REFRANG (2026-09-23): nar analysatorn vantar en refrang (expectHighInMs > 0) driver nedrakningen spanningen -
     // 8 takter fore = 0, pa slaget = 1 - i stallet for bara sektionens alder/riser. Storsta av de tva vinner.
-    const bpm = c.cfg.beat?.bpm ?? 0; const barMs = bpm > 0 ? 240000 / bpm : 2000;
+    const bpm = c.frame.bpm; const barMs = bpm > 0 ? 240000 / bpm : 2000;
     const uEx = c.expectHighInMs > 0 ? Math.max(0, 1 - c.expectHighInMs / (8 * barMs)) : 0;
     const u = Math.min(1, Math.max(uEx, (c.sectionAgeMs / 16000) + c.buildUp * 0.5));   // 0 = borjan, 1 = strax fore dropen
     const every = u < 0.35 ? 4 : u < 0.7 ? 2 : 1;                                  // pulsen tatnar

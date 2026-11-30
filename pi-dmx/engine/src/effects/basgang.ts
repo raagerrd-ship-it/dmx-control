@@ -17,7 +17,7 @@ export const basgang: EffectDef = {
     const cyc = step % (span * 2);
     const pos = cyc <= span ? cyc : span * 2 - cyc;                              // ping-pong
     const d = Math.abs(c.idx - pos);
-    const beatS = c.cfg.beat?.bpm ? 60 / c.cfg.beat.bpm : 0.5;
+    const beatS = c.frame.bpm ? 60 / c.frame.bpm : 0.5;
     const age = c.bassNoteAge;                                                    // s sedan basnoten
     const note = Math.exp(-age / 0.22) * (0.55 + c.frame.onset.bass * 0.45) * (0.6 + 0.4 * c.bassline);
     const idle = Math.max(0, Math.min(1, age / beatS - 1));                       // > 1 slag utan not: mattan + mjuk slagpuls

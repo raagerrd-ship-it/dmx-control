@@ -44,7 +44,7 @@ const epoch = 1700000000000;
 let ok = 0, tot = 0;
 for (let beat = Math.ceil(70 / B); beat * B < 90; beat++) {
   if (beat % 4 !== 0) continue;
-  const idx = beatIndex(cfg.beat, epoch + beat * B * 1000 + 5);
+  const idx = beatIndex({ bpm: cfg.beat?.bpm ?? 0, bpmConfidence: cfg.beat?.confidence ?? 0, beatPhaseMs: cfg.beat?.anchorMs ?? 0 }, epoch + beat * B * 1000 + 5);
   tot++; if (((idx % 4) + 4) % 4 === 0) ok++;
 }
 console.log(`bpm ${cfg.beat?.bpm.toFixed(1)}  taktfas-justeringar ${shifts}  ettan rätt ${ok}/${tot}`);

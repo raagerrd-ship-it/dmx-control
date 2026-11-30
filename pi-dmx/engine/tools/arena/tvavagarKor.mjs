@@ -218,7 +218,7 @@ if (job === 'lang') {   // ── sektionLag.mjs (ladan 10-21 + gridfas natt 10-
     const C = chain(); const buf = new Float32Array(HOP); let t = 0; const hops = Math.floor(90 * SR / HOP);
     for (let h = 0; h < hops; h++) { for (let i = 0; i < HOP; i++, t++) buf[i] = gen(t / SR); C.step(buf, h * HMS); }
     let ok = 0, tot = 0;
-    for (let beat = Math.ceil(70 / B); beat * B < 90; beat++) { if (beat % 4 !== 0) continue; const idx = beatIndex(C.cfg.beat, EPOCH + beat * B * 1000 + 5); tot++; if (((idx % 4) + 4) % 4 === 0) ok++; }
+    for (let beat = Math.ceil(70 / B); beat * B < 90; beat++) { if (beat % 4 !== 0) continue; const idx = beatIndex({ bpm: C.cfg.beat?.bpm ?? 0, bpmConfidence: C.cfg.beat?.confidence ?? 0, beatPhaseMs: C.cfg.beat?.anchorMs ?? 0 }, EPOCH + beat * B * 1000 + 5); tot++; if (((idx % 4) + 4) % 4 === 0) ok++; }
     out.push({ bpm: BPM, klocka: C.cfg.beat?.bpm ?? 0, ok, tot });
   }
 } else { process.stderr.write('okänt jobb ' + job + '\n'); process.exit(2); }

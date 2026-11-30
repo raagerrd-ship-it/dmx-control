@@ -13,7 +13,7 @@ export const sug: EffectDef = {
     const b = c.buildUp;
     // FORUTSEDD REFRANG (2026-09-23): de sista 4 takterna fore en vantad refrang (expectHighInMs) sugs ljuset ner aven om
     // risern inte hors - suget landar pa forutsagelsen. Storsta av riser och forutsagelse.
-    const bpm = c.cfg.beat?.bpm ?? 0; const barMs = bpm > 0 ? 240000 / bpm : 2000;
+    const bpm = c.frame.bpm; const barMs = bpm > 0 ? 240000 / bpm : 2000;
     const lateEx = c.expectHighInMs > 0 ? Math.max(0, 1 - c.expectHighInMs / (4 * barMs)) : 0;
     const late = Math.max(lateEx, (b - 0.6) / 0.4);                             // 0 -> 1 sista biten av risern
     const every = late > 0.66 ? 1 : late > 0.33 ? 2 : 4;

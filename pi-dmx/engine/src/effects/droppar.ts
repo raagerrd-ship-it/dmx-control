@@ -13,7 +13,7 @@ export const droppar: EffectDef = {
   render(c) {
     const n = Math.max(1, c.count);
     const clear = c.bassline >= 0.6;
-    const beatS = c.cfg.beat?.bpm ? 60 / c.cfg.beat.bpm : 0.5;
+    const beatS = c.frame.bpm ? 60 / c.frame.bpm : 0.5;
     const idx = clear ? c.bassNoteIdx : Math.floor(c.beatIdx / 2);     // utan basgång: halvtakt (en droppe per två slag)
     const age = clear ? c.bassNoteAge : ((((c.beatIdx % 2) + 2) % 2) + c.beatFrac) * beatS;   // sekunder sedan droppen
     const cur = h(idx, n);

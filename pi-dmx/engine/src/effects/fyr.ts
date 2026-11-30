@@ -8,7 +8,7 @@ export const fyr: EffectDef = {
   desc: "Lugnt: en långsam stråle sveper runt riggen, ett varv på två takter.",
   render(c) {
     const n = Math.max(1, c.count);
-    const bpm = c.cfg.beat?.bpm ?? 0;
+    const bpm = c.frame.bpm;
     const phase = bpm > 0 ? ((c.beatIdx + c.beatFrac) / 8) % 1 : (c.t / 4) % 1;   // 8 slag per varv (utan takt: 4 s)
     const p = phase * n;                                              // strålens position 0..n
     let d = Math.abs(c.idx + 0.5 - p); d = Math.min(d, n - d);        // avstånd runt riggen

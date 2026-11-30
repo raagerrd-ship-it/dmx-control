@@ -17,7 +17,7 @@ export const forvarning: EffectDef = {
   desc: "Sista fyra takterna fore forutsedd refrang: lamporna tands en i taget utifran och in, vit karna sista takten, slapp pa slaget.",
   drives: ["uv", "hazer", "blinder"],
   render(c) {
-    const bpm = c.cfg.beat?.bpm ?? 0;
+    const bpm = c.frame.bpm;
     const barMs = bpm > 0 ? 240000 / bpm : 2000;
     const ex = c.expectHighInMs;
     const barsLeft = ex > 0 ? ex / barMs : -1;                                   // takter kvar till refrangen (-1 = okant)
