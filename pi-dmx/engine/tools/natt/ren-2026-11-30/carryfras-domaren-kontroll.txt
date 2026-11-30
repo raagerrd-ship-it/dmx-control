@@ -1,0 +1,96 @@
+bänkar cf s1
+BÄNKAT .arena\natt1130\skak\cf-s1 87 s
+  l193818   rA 0.398 rK 0.353 slagK 0.427 synl 0.84 ljus 0.285 lampspr 0.287 slocknat 0.0021 t90 10
+  l193040   rA 0.425 rK 0.223 slagK 0.528 synl 0.87 ljus 0.298 lampspr 0.257 slocknat 0.0042 t90 5
+  l200719   rA 0.334 rK 0.225 slagK 0.442 synl 0.79 ljus 0.266 lampspr 0.345 slocknat 0.0057 t90 20
+bänkar cf s2
+BÄNKAT .arena\natt1130\skak\cf-s2 87 s
+  l193818   rA 0.363 rK 0.319 slagK 0.443 synl 0.84 ljus 0.288 lampspr 0.277 slocknat 0.0020 t90 10
+  l193040   rA 0.427 rK 0.193 slagK 0.492 synl 0.86 ljus 0.339 lampspr 0.326 slocknat 0.0000 t90 25
+  l200719   rA 0.374 rK 0.260 slagK 0.478 synl 0.81 ljus 0.313 lampspr 0.298 slocknat 0.0011 t90 20
+bänkar cf s3
+BÄNKAT .arena\natt1130\skak\cf-s3 103 s
+  l193818   rA 0.415 rK 0.368 slagK 0.447 synl 0.85 ljus 0.278 lampspr 0.283 slocknat 0.0020 t90 10
+  l193040   rA 0.418 rK 0.186 slagK 0.535 synl 0.86 ljus 0.315 lampspr 0.309 slocknat 0.0042 t90 25
+  l200719   rA 0.390 rK 0.268 slagK 0.522 synl 0.84 ljus 0.282 lampspr 0.294 slocknat 0.0056 t90 20
+bänkar cf t0
+BÄNKAT .arena\natt1130\skak\cf-t0 115 s
+  l193818   rA 0.373 rK 0.330 slagK 0.420 synl 0.83 ljus 0.302 lampspr 0.273 slocknat 0.0020 t90 10
+  l193040   rA 0.418 rK 0.186 slagK 0.535 synl 0.86 ljus 0.315 lampspr 0.309 slocknat 0.0042 t90 25
+  l200719   rA 0.352 rK 0.246 slagK 0.478 synl 0.81 ljus 0.298 lampspr 0.313 slocknat 0.0056 t90 20
+bänkar cf t1
+BÄNKAT .arena\natt1130\skak\cf-t1 95 s
+  l193818   rA 0.399 rK 0.356 slagK 0.427 synl 0.84 ljus 0.297 lampspr 0.291 slocknat 0.0021 t90 30
+  l193040   rA 0.381 rK 0.171 slagK 0.488 synl 0.86 ljus 0.294 lampspr 0.333 slocknat 0.0000 t90 35
+  l200719   rA 0.388 rK 0.309 slagK 0.472 synl 0.80 ljus 0.285 lampspr 0.242 slocknat 0.0012 t90 20
+bänkar cf s1t0
+BÄNKAT .arena\natt1130\skak\cf-s1t0 94 s
+  l193818   rA 0.423 rK 0.359 slagK 0.433 synl 0.85 ljus 0.309 lampspr 0.309 slocknat 0.0040 t90 20
+  l193040   rA 0.425 rK 0.223 slagK 0.528 synl 0.87 ljus 0.298 lampspr 0.257 slocknat 0.0042 t90 5
+  l200719   rA 0.372 rK 0.290 slagK 0.422 synl 0.81 ljus 0.282 lampspr 0.341 slocknat 0.0045 t90 20
+bänkar cf s2t1
+BÄNKAT .arena\natt1130\skak\cf-s2t1 91 s
+  l193818   rA 0.392 rK 0.343 slagK 0.437 synl 0.83 ljus 0.290 lampspr 0.282 slocknat 0.0020 t90 10
+  l193040   rA 0.400 rK 0.179 slagK 0.523 synl 0.85 ljus 0.325 lampspr 0.305 slocknat 0.0000 t90 35
+  l200719   rA 0.382 rK 0.298 slagK 0.457 synl 0.80 ljus 0.285 lampspr 0.242 slocknat 0.0011 t90 20
+bänkar cf s3t0
+BÄNKAT .arena\natt1130\skak\cf-s3t0 92 s
+  l193818   rA 0.415 rK 0.352 slagK 0.418 synl 0.86 ljus 0.294 lampspr 0.274 slocknat 0.0019 t90 10
+  l193040   rA 0.418 rK 0.186 slagK 0.535 synl 0.86 ljus 0.315 lampspr 0.309 slocknat 0.0042 t90 25
+  l200719   rA 0.380 rK 0.272 slagK 0.505 synl 0.84 ljus 0.280 lampspr 0.282 slocknat 0.0057 t90 20
+## 1. varje frö mot ordinarie bas (8 frön)
+
+| frö | poäng | dynamik | koreografi | jitter | betoning | takt | ljus % | slocknat pe | lampspr l193818/l193040/l200719 % | DISK |
+|---|---|---|---|---|---|---|---|---|---|---|
+| s1 | +2.32 | -2.07 | +6.59 | +12.17 | +1.00 | +4.75 | -4.01 | +0.04 | -2.8/-16.9/+14.9 | - |
+| s2 | -2.03 | -0.71 | -9.07 | -16.72 | -1.43 | +7.33 | +8.70 | -0.25 | -12.9/+5.2/-0.7 | - |
+| s3 | +5.05 | +6.67 | +1.44 | -1.85 | +4.73 | +7.70 | -0.78 | +0.04 | -4.3/+0.0/-2.3 | - |
+| t0 | -1.17 | +1.67 | -5.11 | -11.11 | +0.90 | -0.69 | +1.90 | +0.04 | -3.5/+0.0/+4.0 | - |
+| t1 | -3.86 | -4.33 | -8.73 | -19.23 | +1.77 | +5.70 | -3.01 | -0.25 | -3.0/+7.5/-19.3 | - |
+| s1t0 | -4.57 | -2.11 | -18.28 | -39.83 | +3.27 | +13.87 | -1.90 | +0.07 | +0.5/-16.9/+13.3 | t90 10->30 ms |
+| s2t1 | -3.46 | +1.37 | -15.86 | -35.89 | +4.17 | +7.37 | +2.23 | -0.25 | +3.5/-1.3/-19.3 | - |
+| s3t0 | +1.97 | +3.93 | -2.72 | -11.11 | +5.67 | +5.75 | -0.89 | +0.04 | -5.1/+0.0/-6.1 | - |
+
+  poäng            -0.72 ± 3.24 (-4.57..+5.05, n 8)
+  dynamik          +0.55 ± 3.36 (-4.33..+6.67, n 8)
+  koreografi       -6.47 ± 7.82 (-18.28..+6.59, n 8)
+   jitter          -15.45 ± 15.87 (-39.83..+12.17, n 8)
+   betoning        +2.51 ± 2.21 (-1.43..+5.67, n 8)
+  takt             +6.47 ± 3.76 (-0.69..+13.87, n 8)
+  ljus %           +0.28 ± 3.77 (-4.01..+8.70, n 8)
+  slocknat pe      -0.07 ± 0.14 (-0.25..+0.07, n 8)
+  lampspr medel %  -2.72 ± 1.86 (-5.69..+0.17, n 8)
+
+  per fil (poäng utan vikter; dyn / kor / takt):
+   l193818: poäng -1.88 ± 8.27 (-19.97..+9.86, n 8) | dyn ±3.54 kor ±27.39 (jit ±55.40 bet ±3.61) takt ±5.72
+   l193040: poäng +0.92 ± 7.72 (-9.08..+13.23, n 8) | dyn ±3.77 kor ±18.01 (jit ±32.97 bet ±3.68) takt ±6.24
+   l200719: poäng -1.20 ± 4.03 (-6.98..+5.28, n 8) | dyn ±7.68 kor ±5.04 (jit ±11.02 bet ±3.43) takt ±7.40
+
+## 2. BRUSET: alla par frö i mot frö j (72 par, samma kod)
+  poäng            -2.63 ± 6.11 (-16.96..+8.50, n 72)
+  dynamik          +0.32 ± 4.77 (-10.24..+11.48, n 72)
+  koreografi       -8.23 ± 16.70 (-52.46..+16.86, n 72)
+   jitter          -16.46 ± 33.65 (-108.10..+36.88, n 72)
+   betoning        +0.00 ± 3.35 (-7.10..+7.10, n 72)
+  takt             +0.52 ± 5.73 (-12.36..+14.68, n 72)
+  ljus %           +0.14 ± 5.23 (-11.69..+13.24, n 72)
+  slocknat pe      +0.00 ± 0.20 (-0.32..+0.32, n 72)
+  lampspr medel %  +0.90 ± 3.35 (-5.69..+7.80, n 72)
+  poäng < -1,5 (dagens ljusspärr): 38 av 72 par;  andra spärrar fällde 7 par: t90 10->30 ms
+
+## 3. medel över N frön mot medel över N ANDRA frön (alla disjunkta par av grupper)
+
+  N 1: poäng -2.63 ± 6.11 (-16.96..+8.50, n 72)  -> 2·std 12.21, bänktid ~1 × 50 s per deltagare
+  N 2: poäng -1.00 ± 3.42 (-14.65..+6.22, n 756)  -> 2·std 6.85, bänktid ~2 × 50 s per deltagare
+  N 3: poäng -0.60 ± 2.45 (-7.14..+5.36, n 1680)  -> 2·std 4.91, bänktid ~3 × 50 s per deltagare
+  N 4: poäng -0.44 ± 2.06 (-5.75..+4.38, n 630)  -> 2·std 4.12, bänktid ~4 × 50 s per deltagare
+
+## 3b. samma med poäng2 (jitter per lookavsnitt, parallellt mått - dömer ingenting)
+
+  N 1: poäng2 +0.11 ± 3.36 (-8.25..+8.48, n 72)  -> 2·std 6.72
+  N 2: poäng2 +0.05 ± 2.38 (-6.06..+6.19, n 756)  -> 2·std 4.75
+  N 3: poäng2 +0.04 ± 1.94 (-4.46..+4.43, n 1680)  -> 2·std 3.88
+  N 4: poäng2 +0.03 ± 1.68 (-3.40..+3.36, n 630)  -> 2·std 3.36
+
+## cf: fröMEDEL (9) mot basens fröMEDEL (9): poäng -1.71  (ensam bänk -3.00)  DISK -
+   poäng2 (jitter per lookavsnitt): -0.41  (delmåttet jitter per lookavsnitt -2.92)  (ensam bänk +0.23)

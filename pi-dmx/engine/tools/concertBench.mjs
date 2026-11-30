@@ -48,7 +48,9 @@ const sector = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, 
 for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP) {
   for (let i = 0; i < HOP; i++) { const x = d.readInt16LE(44 + (off + i) * 2) / 32768 * GAIN; buf[i] = x > 1 ? 1 : x < -1 ? -1 : x; }
   const tS = off / SR, ms = EPOCH + tS * 1000;
-  an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  // MÄTFÄLLA 48 (rättad här 11-30, som showTight 10-19): analysatorns klocka = virtualEpoch + det som skickas in -> skicka t, inte EPOCH + t.
+  // Syntes först 11-30: basnoternas ålder (frame.bassNoteAtMs, analysatorns klocka sedan 6aaa4c17) blev fel mot motorns -> basnotseffekterna fel.
+  an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if ((fr.dropCount ?? 0) !== lastDrop) { lastDrop = fr.dropCount ?? 0; DROPS.push(tS); }
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
