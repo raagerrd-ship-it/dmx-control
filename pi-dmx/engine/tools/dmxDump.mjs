@@ -19,6 +19,9 @@ const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = 
 // DUMP_SPLIT (bänken, 11-08): osatt = odelad analysator med klockan i process() (motorns odelade väg, createAnalyser); inline = delad analysator i samma tråd (motorns väg,
 // analysatorn matar taktvägen själv i långsamma sidan, kedjan steg 10N); sync = den RIKTIGA workern i lås-steg (createAnalyser(cfg, "sync")); worker = motorns asynkrona worker (bara CPU-mått, ljuset ej deterministiskt).
 const SPLIT = process.env.DUMP_SPLIT || ""; if (SPLIT) process.env.DMX_ANALYSER_SPLIT = SPLIT === "worker" ? "worker" : "inline";
+// DUMP_KICK=1 (ritningen steg 1, 11-30): kickvägen som index.ts - registerKick på frame.kick + rendering direkt på kicken (KICK-BYPASS),
+// rastret räknas om från kicken. Osatt = som förr (ingen kick, bara rastret).
+const KICK = process.env.DUMP_KICK === "1"; let kickN = 0;
 const acfg = JSON.parse(JSON.stringify(defaultConfig)); const an = SPLIT ? createAnalyser(acfg, SPLIT === "sync" ? "sync" : undefined) : new Analyser(acfg); if (!SPLIT) an.clock = new BeatFeed(); an.setGainLock(true, 1);
 // KOPPLINGEN PER HOPP = motorns (hopp.js, kedjan steg 1): låtgränsen, dropräknaren och taktvägen/publishClock som index.ts.
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
@@ -32,9 +35,10 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
   const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
-  if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
+  const kick = KICK && !!fr.kick; if (kick) { eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
+  if (!kick && ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   eng.render(fr); const u = eng.universe; if (!u) continue; frames++;
   lamps.forEach((chs, k) => { const b = Buffer.from(chs.map((c) => u[c])); H[k].update(b); for (const c of chs) lit[k] += u[c]; });
 }
 const cpu = process.threadCpuUsage(cpu0); an.__stopWorker?.();
-process.stdout.write(JSON.stringify({ split: SPLIT || undefined, lane: !!an.hopLane, cpuUsPerHop: +((cpu.user + cpu.system) / Math.floor(Math.min(n, maxS * SR) / HOP)).toFixed(2), frames, md5: H.map((h) => h.digest("hex").slice(0, 10)), sum: lit }) + "\n");
+process.stdout.write(JSON.stringify({ split: SPLIT || undefined, kick: KICK ? kickN : undefined, lane: !!an.hopLane, cpuUsPerHop: +((cpu.user + cpu.system) / Math.floor(Math.min(n, maxS * SR) / HOP)).toFixed(2), frames, md5: H.map((h) => h.digest("hex").slice(0, 10)), sum: lit }) + "\n");
