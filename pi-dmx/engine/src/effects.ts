@@ -16,7 +16,6 @@ import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
 import { keepLit, lampLevel, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
 import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränser i output
-import { EffectFade } from "./effects/toning.js";   // minsta på-tiden = lampfysik (output.ts MINSTA PÅ-TID)
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
 import { EFFECT_MAP, TIER, sectionPool, meetsRequirements, TOGGLE_POOL, modulateOf } from "./effects/registry.js";
@@ -145,6 +144,8 @@ export class DmxLjus {
   rgb: [number, number, number][] = [];
   /** Heartbeat per lampa: 1 = på, 0 = uttryckligt svart (Nej-vägen: lampan släcks nu, uttoningen och golvet börjar om). */
   hb = new Uint8Array(64);
+  /** Effekten bygger på korta blixtar (types.ts fastLight): heartbeat hoppar över hålltiderna. */
+  snabb = false;
   /** Specialkanalerna (hazer/uv/blinder/strobe/laser/co2). */
   specialty: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   /** Rutans klocka: nu = performance.now(), vagg = Date.now(), dt = rutans längd (s), dtT = show-tidens steg (s, 0 första rutan). */
@@ -443,7 +444,7 @@ const PD_TOP = envN('DMX_DROP_TOP', 0), PM_LIFT_FLOOR = envN('DMX_MINI_LIFT_FLOO
  *  frame.specAbs (samma bandmedel som bodyDb, utan bandet 120-250 Hz där röstens grundton och virvelns kropp ligger). Flank-dropen läser
  *  fortfarande bodyDb. 0 = av (som före). */
 /* (LAMPKONTRAKTET 2026-11-08: motorn räknar i ANDEL AV LAMPANS LJUS och output.ts översätter per lampa - energins DMX-procent
- *  lampLevel(fx, md), golvet mot strobe LampGuard (uttoningen och minsta på-tiden är effekternas: effects/toning.ts), minsta tända nivå keepLit(fx), kulörtoningens ljus
+ *  lampLevel(fx, md), golvet mot strobe LampGuard (uttoningen och minsta på-tiden är heartbeat: kedjan/heartbeat.ts), minsta tända nivå keepLit(fx), kulörtoningens ljus
  *  sameLight(fx). Ingen gamma här - se output.ts.) */
 /** INLARNING EFTER START (ladan 09-24 23:05: 'de lyser nastan max nu' efter omstart - ankaret borjade i tystnad 13 dB och kröp mot musikens
  *  45 dB med tau 360 s uppat): forsta LIVE_START_FAST_S foljer ankaret uppat med tau/10. Forr 20 s. */
@@ -599,7 +600,6 @@ export class EffectEngine {
   private trebleEnv = 0; private airEnv = 0; private punchEnv = 0; private belowSince = 0;   // glitter-enveloper (ctx.trebleEnv/airEnv)
   private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // KULÖRTONING per lampa (visad kulör, förra ljuset)
   private xfMode: Mode | '' = ''; private xfFrom: EffectDef | undefined; private xfAt = 0; private rXw = 1;   // ÖVERTONING MELLAN EFFEKTER (se stegets kommentar vid EFFECT_MAP.get)
-  private lampFade = new EffectFade();   // STEG 2: effekternas uttoning + minsta pa-tid per lampa (effects/toning.ts)
   private blackOn = new Uint8Array(64); private blackAt = new Float64Array(64);   // uttryckligt svart per lampa (se SVART = SLÄCKT)
   // TERMISK BUDGET. En fast cooldown vet inte skillnad på en 0.5s-puff och en
   // 3s-puff — den räknar TIDEN MELLAN, inte ARBETET. Ibiza LSM1500PRO orkar
@@ -1277,7 +1277,7 @@ export class EffectEngine {
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
     const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
-    const ctx = this.ctx, bands = this.bandsBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; this.lampFade.tune(this.cfg, renderNow, dtSec); const hb = this.ljus.hb;   // golvet mot strobe (LampGuard) ligger i output (ritningen steg 6)
+    const ctx = this.ctx, bands = this.bandsBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; const hb = this.ljus.hb;   // uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7), golvet mot strobe = output (steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
     const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
@@ -1341,7 +1341,7 @@ export class EffectEngine {
       // (11-13: gäller inte när en STUND äger ljuset helt (w = 1, t.ex. labbet): ägaren "svart är avstängd ... lampan skall du ge 0% R,
       // 0% G, 0% B" - annars höll festens effekt under stunden kvar lampan på lägsta tända nivån.)
       if (m0 > 0 && k > 0 && this.rMw < 0.999 && !own) keepLit(fx, rgb);
-      // STEG 2 forts. - EFFEKTERNAS UTTONING + MINSTA PA-TID (effects/toning.ts): lampans ljusstyrka upp direkt, ner med tidskonstanten
+      // STEG 2 forts. - UTTONINGEN + MINSTA PA-TID (HEARTBEAT, kedjan/heartbeat.ts, efter effekten): lampans ljusstyrka upp direkt, ner med tidskonstanten
       // cfg.fadeMinS; kuloren foljer effekten direkt. Tiderna ar installningar i /setup. Darefter OUTPUTS GOLV MOT STROBE (output.ts LampGuard).
       // SVART = SLÄCKT (ägaren i ladan 11-13: "Effekten ber ju om en släckt lampa så motorn borde bara göra det?!", "lampan skall du ge
       // 0% R, 0% G, 0% B"). Mätt: uttoningen (0,25 s i lampans LJUS = ~0,6 s i DMX-värde) lät lampan ligga kvar på DMX 20 av 108 två slag
@@ -1350,12 +1350,13 @@ export class EffectEngine {
       const ask0 = this.rMw >= 0.999 ? this.moment.r(i) === 0 && this.moment.g(i) === 0 && this.moment.b(i) === 0 : own && this.rMw === 0 && m0 === 0 && !isAnchor;
       if (ask0 && (this.blackOn[i] === 1 || renderNow - this.blackAt[i] > 333)) {
         if (this.blackOn[i] === 0) { this.blackOn[i] = 1; this.blackAt[i] = renderNow; }
-        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; this.lampFade.cut(i); hb[i] = 0;   // output: golvet börjar om (LampGuard.cut)
+        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; hb[i] = 0;   // Nej-vägen: heartbeat och golvet börjar om (heartbeat.ts cut, LampGuard.cut)
       } else {
         if (!ask0) this.blackOn[i] = 0;
-        this.lampFade.step(i, fx, rgb, fastLight); hb[i] = 1;
+        hb[i] = 1;
       }
-      // OUTPUT (ritningen steg 6): golvet mot strobe och writeFixture görs i kedjan/output.ts på ljuset (rgb = this.lampRgb[i]).
+      // HEARTBEAT (ritningen steg 7, kedjan/heartbeat.ts: uttoningen + minsta på-tid) och OUTPUT (steg 6, kedjan/output.ts: golvet mot
+      // strobe, writeFixture) körs av motorn efter effekten, på ljuset (rgb = this.lampRgb[i]).
     }
     return wantFogFx;
   }
@@ -1792,7 +1793,7 @@ export class EffectEngine {
     const effect = EFFECT_MAP.get(effMode);
     // ÖVERTONING MELLAN EFFEKTER (dirigenten, fade-planen steg 4, ägaren 11-12: 'Lägg även till den'): när dirigenten byter effekt tonas
     // den gamla ut och den nya in i STEG 1 (effektens färg, före energin) över cfg.lookFadeMs. 0 = direkt byte som förr (standard,
-    // DMX-md5-identiskt). Drop/minidrop slår direkt: en smäll avbryter övertoningen. Effekternas uttoning (effects/toning.ts) gäller efteråt.
+    // DMX-md5-identiskt). Drop/minidrop slår direkt: en smäll avbryter övertoningen. Uttoningen (heartbeat, kedjan/heartbeat.ts) gäller efteråt.
     { const ms = this.cfg.mode === "smart" ? Math.max(0, Math.min(3000, this.cfg.lookFadeMs ?? 0)) : 0;
       if (effMode !== this.xfMode) { this.xfFrom = ms > 0 && this.xfMode !== '' ? EFFECT_MAP.get(this.xfMode) : undefined; this.xfAt = nowWall; this.xfMode = effMode; }
       if (this.xfFrom && (ms <= 0 || dropHit || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < this.miniBangUntil || nowWall < this.dropBangUntil || nowWall - this.xfAt >= ms)) this.xfFrom = undefined;
@@ -1897,7 +1898,7 @@ export class EffectEngine {
       this.secCeil += Math.max(-r, Math.min(r, tgt - this.secCeil));
     }
     // Kalibreringens tal till output (kedjan/output.ts calibrate). tak och ramp är ljusform: ut ur output i steg 10.
-    lj.n = count; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = _dtT;
+    lj.n = count; lj.snabb = fastLight; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = _dtT;
     lj.drop = this.dropColEnv * (1 - mw); lj.tak = this.secCeil + (1 - this.secCeil) * mw; lj.ramp = this.levelRamp + (1 - this.levelRamp) * mw;
 
     // RÖK: effekten lämnar rutans händelser, beslutet avgör (nyckelknippor i rok.ts) och lämnar det i ljuset; output (rökmaskinens

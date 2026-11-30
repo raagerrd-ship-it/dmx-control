@@ -45,11 +45,11 @@ const GAMMA = 1.6;
 const MAP_TOP = 0.95;
 /** MINSTA PÅ-TID (lampfysik, EN plats - DUBBLA KÄLLOR 6, 11-09; värdena orörda, DMX-md5-identiskt): tre hålltider mot diodflimmer.
  *  De är olika för att de håller olika saker - en gemensam tid ändrar ljuset:
- *   MIN_ON_MS 150: lampans nivå hålls innan uttoningen börjar (effects/toning.ts, ägaren 10-10) - korta blixtar blir en puls;
- *   CH_MIN_ON_MS 100: en tänd färgkanal hålls med sin senaste andel av lampans ljus (effects/toning.ts, ägaren 10-10);
+ *   MIN_ON_MS 150: lampans nivå hålls innan uttoningen börjar (kedjan/heartbeat.ts, ägaren 10-10) - korta blixtar blir en puls;
+ *   CH_MIN_ON_MS 100: en tänd färgkanal hålls med sin senaste andel av lampans ljus (kedjan/heartbeat.ts, ägaren 10-10);
  *   HOLD_MS 120: monokrom dimmer - sista värdet hålls över enstaka nollor (calibrate nedan).
  *  fastLight-effekter hoppar över de två första (effects/types.ts fastLight). */
-export const FADE_MIN_S = 0.25, MIN_ON_MS = 150, CH_MIN_ON_MS = 100;   // FADE_MIN_S = outputs golv mot strobe (LampGuard nedan) och effekternas snabbaste uttoning; de två hålltiderna är standardvärden för effects/toning.ts
+export const FADE_MIN_S = 0.25, MIN_ON_MS = 150, CH_MIN_ON_MS = 100;   // FADE_MIN_S = outputs golv mot strobe (LampGuard nedan) och effekternas snabbaste uttoning; de två hålltiderna är standardvärden för heartbeat (kedjan/heartbeat.ts)
 const HOLD_MS = 120;
 
 /** Kalibrering per lampa: cal.gamma (1..3) och cal.top (0,5..1); saknas/utanför = standard. */
@@ -113,8 +113,8 @@ interface Lamp {
 /** OUTPUTS GOLV MOT STROBE (ägaren 11-12: 'på lotus la vi bara in ett golv för toning som gör att det inte skall bli strobe. jag
  *  tänker samma i dmx output. Sen skall det ju ligga i effekterna'): lampan får inte slockna snabbare än FADE_MIN_S (ägaren 09-29:
  *  snabbare är förbjudet), vad effekten än gör. Ett rent golv, ingen toning. Golvet är brutet först när BÅDE lampans nivå (starkaste
- *  kanalen) OCH lampans ljus (kanalsumman efter lampans kurva) fallit snabbare än tidskonstanten: effekternas uttoning
- *  (effects/toning.ts) håller alltid minst ett av dem (nivån vid skarpt kulörbyte, ljuset vid kulörtoning), så golvet griper bara in
+ *  kanalen) OCH lampans ljus (kanalsumman efter lampans kurva) fallit snabbare än tidskonstanten: uttoningen
+ *  (heartbeat, kedjan/heartbeat.ts) håller alltid minst ett av dem (nivån vid skarpt kulörbyte, ljuset vid kulörtoning), så golvet griper bara in
  *  om en effekt bryter kontraktet. Då lyfts rutans kulör till golvets nivå (svart ruta: förra rutans kulör). */
 export class LampGuard {
   private lvl = new Float32Array(64); private light = new Float32Array(64); private prev = new Float32Array(192); private dt = 0.5;   // rutans längd (s): 0,5 = flyttal från start
