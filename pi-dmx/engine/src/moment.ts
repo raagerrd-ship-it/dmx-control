@@ -16,7 +16,7 @@
  * lampLevel gör andelen till rätt nivå på just den lampan (cal.gamma). Ingen gamma, tak eller tändpunkt här.
  */
 import type { EngineConfig, FixtureConfig } from "./config.js";
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import { Lab, type LabIn } from "./lab.js";
 import { Lab2 } from "./lab2.js";
 import { Lab3 } from "./lab3.js";

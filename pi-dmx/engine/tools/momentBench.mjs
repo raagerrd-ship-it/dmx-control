@@ -18,6 +18,7 @@ const path = args.find((a) => a.endsWith(".wav"));
 const startS = Number(opt("--start", 60)), maxS = Number(opt("--sek", 150));
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { BeatFeed } = await import("../dist/beatFeed.js");
 const { defaultConfig, fixtureRoles } = await import("../dist/config.js");
 const d = readFileSync(path); const nSamples = (d.length - 44) >> 1;
@@ -36,7 +37,7 @@ function run(momentOf) {
   for (const fx of cfg.fixtures) fx.cal = { on: 16 };
   const an = new Analyser(BeatFeed.analyserCfg(cfg)); an.setGainLock(true, 1);   // som index.ts (TVÅ RUTNÄT)
   const feed = new BeatFeed();
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = fx.address - 1; const at = (r) => { const i = roles.indexOf(r); return i < 0 ? -1 : base + i; }; return { r: at("r"), g: at("g"), b: at("b"), s: at("strobe"), on: fx.cal.on }; });
   const buf = new Float32Array(HOP); let lastRender = -1, prevMo = "fest";
   const R = [];
@@ -49,7 +50,7 @@ function run(momentOf) {
     if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
     lastRender = ms;
     if (mo.m !== prevMo) { cfg.moment = mo.m; prevMo = mo.m; }   // knapptryck bara vid byte (tårtan går tillbaka själv efter 20 s)
-    const u = eng.render(fr);
+    const u = rendera(fr);
     const v = lamps.map((l) => Math.max(u[l.r], u[l.g], u[l.b]));
     const strobe = lamps.some((l) => l.s >= 0 && u[l.s] > 0);
     const under = lamps.filter((l, k) => v[k] > 0 && v[k] < l.on + 1).length;

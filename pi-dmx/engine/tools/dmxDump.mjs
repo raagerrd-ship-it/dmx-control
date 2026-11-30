@@ -39,7 +39,7 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   hoppKick = false; const fr = hopp.analys(buf); hopp.koppla(fr);
   const kick = KICK && !!fr.kick; if (kick) { if (!hoppKick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
   if (!kick && ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
-  rendera(fr); const u = eng.universe; if (!u) continue; frames++;
+  const u = rendera(fr); if (!u) continue; frames++;
   lamps.forEach((chs, k) => { const b = Buffer.from(chs.map((c) => u[c])); H[k].update(b); for (const c of chs) lit[k] += u[c]; });
 }
 const cpu = process.threadCpuUsage(cpu0); an.__stopWorker?.();

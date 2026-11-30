@@ -21,6 +21,7 @@ const startS = nums[0] ?? 60, secs = nums[1] ?? 120;
 
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig, fixtureRoles } = await import("../dist/config.js");
 
 const d = readFileSync(f);
@@ -56,12 +57,12 @@ function run(mode) {
   for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
   cfg.mode = mode; cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true; cfg.energyDrivesMode = true;
   const t0 = frames[0].ms; Date.now = () => t0; performance.now = () => t0 - EPOCH;
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   const lvl = [];   // riggens ljus per ruta
   for (const { fr, ms } of frames) {
     Date.now = () => ms; performance.now = () => ms - EPOCH;
     if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence };
-    const u = eng.render(structuredClone(fr));
+    const u = rendera(structuredClone(fr));
     let s = 0;
     for (const L of lamps) s += Math.max(u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0) + (L.dim >= 0 ? (u[L.dim] ?? 0) : 0);
     lvl.push(s / lamps.length);

@@ -31,6 +31,7 @@ const startS = Number(opt("--start", 120)), maxS = Number(opt("--sek", 60));
 const SECS = opt("--sec", null) ? new Set(opt("--sec").split(",")) : null;
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { BeatFeed } = await import("../dist/beatFeed.js");
 const { defaultConfig, fixtureRoles } = await import("../dist/config.js");
 const { EFFECT_KEYS } = await import("../dist/effects/registry.js");
@@ -69,14 +70,14 @@ for (const look of LOOKS) {
   const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = (fx.address ?? 1) - 1; const at = (r) => { const i = roles.indexOf(r); return i < 0 ? -1 : base + i; }; return [at("r"), at("g"), at("b")]; });
   const N = lamps.length;
   Date.now = () => t00; performance.now = () => t00 - EPOCH;
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   // per använd ruta: v[N], hue[N], sat[N], beatPos (slag sedan ankaret, kontinuerligt), seg-id (för att bryta steg vid sektionsglapp)
   const R = [];
   let seg = 0, prevIn = false;
   for (const c of CACHE) {
     Date.now = () => c.ms; performance.now = () => c.ms - EPOCH;
     cfg.beat = c.beat ? { ...c.beat } : null; cfg.beatErr = c.beatErr;
-    eng.render(c.fr); const u = eng.universe;
+    const u = rendera(c.fr);
     const inSec = c.warm && u && (!SECS || SECS.has(c.fr.section));
     if (!inSec) { if (prevIn) seg++; prevIn = false; continue; }
     prevIn = true;

@@ -8,7 +8,7 @@
  * Kvällens läxor: aldrig kulörbyte på tänd lampa (byten bara på taktens/varvets gräns eller när lampan är mörk), ingen snabb flimmer
  * (högst ~2 pulser/lampa/s), basen tillbaka avbryter det lugna direkt. Inget vitt, ingen strobe.
  */
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import type { FixtureConfig } from "./config.js";
 import type { LabIn } from "./lab.js";
 

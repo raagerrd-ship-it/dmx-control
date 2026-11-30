@@ -4,7 +4,7 @@
  *  Dessutom: löparen har alltid en REN grundfärg som inte är grundens, och hålets lampa är exakt 0/0/0.   node tools/linjalenProv.mjs */
 const { Lab6 } = await import("../dist/lab6.js");
 const { linjalen } = await import("../dist/effects/linjalen.js");
-const { lampLevel } = await import("../dist/output.js");
+const { lampLevel } = await import("../dist/kedjan/output.js");
 const N = 8, BPM = 128, DT = 25, beatMs = 60000 / BPM;
 const fx = Array.from({ length: N }, () => ({ name: "x", address: 1, preset: "custom", roles: ["dim", "r", "g", "b"], cal: { off: 0, on: 16 } }));
 const lab = new Lab6(); lab.fx = fx; lab.force = "linjalen";

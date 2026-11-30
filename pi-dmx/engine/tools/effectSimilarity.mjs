@@ -20,6 +20,7 @@
 import { readFileSync, existsSync } from "node:fs";
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig } = await import("../dist/config.js");
 const { EFFECTS, TIER } = await import("../dist/effects/registry.js");
 const { setPalette, currentPalette, mixedSector } = await import("../dist/effects/palette.js");
@@ -31,7 +32,7 @@ const d = readFileSync(f); const n = (d.readUInt32LE(40) || d.length - 44) / 2; 
 // 1) EN korning genom analysator + dirigent i smart-lage; frys ctx:en per ruta.
 const cfg = JSON.parse(JSON.stringify(defaultConfig)); cfg.beatPulse = true; cfg.mode = "smart"; cfg.energyDrivesMode = true;
 const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.setGainLock(true, 1);
-const eng = new EffectEngine(cfg);
+const eng = new EffectEngine(cfg); const rendera = kedja(eng);
 const origLog = console.log; console.log = (...a) => { if (!String(a[0]).startsWith("[")) origLog(...a); };
 const buf = new Float32Array(HOP); const ms0 = 1700000000000; let lastRender = -1;
 const snaps = []; let wavePhase = 0, chasePos = 0, chaseDir = 1, lastChase = 0, dropCount = 0, lastDrop = 0;
@@ -44,7 +45,7 @@ for (let off = 0; off + HOP <= n && off < (startS + secs) * SR; off += HOP) {
   if (fr.kick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);   // som index.ts:394 (matfalla 36)
   if (fr.bpm > 0) { if (!cfg.beat || Math.abs(cfg.beat.bpm / fr.bpm - 1) > 0.03) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence }; else cfg.beat.confidence = fr.bpmConfidence; }   // stabilt ankare som motorns PLL
   if (ms - lastRender < 25) continue;
-  lastRender = ms; eng.render(fr);
+  lastRender = ms; rendera(fr);
   if (off / SR < startS) continue;
   const c = eng.ctx;   // dirigentens fyllda kontext (samma objekt varje ruta -> kopiera)
   const dt = prevMs ? (ms - prevMs) / 1000 : 0.025; prevMs = ms;

@@ -9,7 +9,7 @@
  *                frontlampan starkast
  * Bara rena kulörer (inget vitt), ingen strobe, högst en puls per lampa och slag; nedgången tas av motorns uttoning (aldrig snabbare).
  */
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import type { FixtureConfig } from "./config.js";
 
 export interface LabIn {

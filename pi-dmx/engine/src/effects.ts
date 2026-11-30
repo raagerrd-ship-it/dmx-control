@@ -1,21 +1,21 @@
 /**
- * Effect engine: consume Frames from the analyser, write a 512-byte DMX
- * universe.
+ * Effect engine: consume Frames from the analyser, leave the light (DmxLjus) to the motor. Since ritningen steg 6 (2026-11-30)
+ * output (kedjan/output.ts: golvet mot strobe, writeFixture, kalibreringen, rökmaskinen, testlägena, sändningen) makes the
+ * 512-byte DMX universe.
  *
  * Each fixture in cfg.fixtures gets rendered based on its index. Fixture
  * channel-layout is honored (RGB / RGBW / dimmer).
  *
  * LAMPKONTRAKTET (ägaren 2026-11-07): dirigenten (lookvalet, fit.ts), effekterna och motorns steg 1-2 (effektens nivå, kulörtoning,
  * energi, uttoning) bestämmer fritt hur ljuset ser ut i 0..1 per kanal och lampa. Ingen lampfysik här: kurva/gamma, tak, tändpunkt,
- * minsta tända nivå, ljusmatchning mellan kulörer och diodgrind finns bara i output.ts (efter cfg.fixtures[i].cal). Där motorn menar
- * ljus (energins DMX-procent, uttoningens tidskonstant) frågar den output.ts per lampa: lampLevel, lampFadeK, keepLit, sameLight.
+ * minsta tända nivå, ljusmatchning mellan kulörer och diodgrind finns bara i kedjan/output.ts (efter cfg.fixtures[i].cal). Där motorn menar
+ * ljus (energins DMX-procent, uttoningens tidskonstant) frågar den output per lampa: lampLevel, lampFadeK, keepLit, sameLight.
  */
 
 import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
-import { fixtureRoles } from "./config.js";
-import { FixtureOutput, keepLit, lampLevel, sameLight, LampGuard, type SpecialtyValues } from "./output.js";
-import { Rok } from "./rok.js";
+import { keepLit, lampLevel, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
+import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränser i output
 import { EffectFade } from "./effects/toning.js";   // minsta på-tiden = lampfysik (output.ts MINSTA PÅ-TID)
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
@@ -134,16 +134,26 @@ function doubleFields(o: object): void {
 import type { EffectDef } from "./effects/types.js";
 import type { EffectContext } from "./effects/types.js";
 
-/** Rökmaskinens tillstånd, för UI:t. */
-export interface FogStatus {
-  /** heating = uppvärmningsklockan går, ready = redo, spraying = puff pågår. */
-  state: "heating" | "ready" | "spraying";
-  warmLeftMs: number;   // kvar av uppvärmningen (0 när klar)
-  heat: number;         // termisk budget som är förbrukad, 0..1
-  sprayMs: number;      // ackumulerad röktid sedan service
-  bursts: number;       // antal puffar sedan service
-  /** Namnet på en armatur vars kanaler rök-adressen krockar med, annars null. */
-  conflict: string | null;
+/** LJUSET SOM EFFEKTEN LÄMNAR (ritningen steg 6, 2026-11-30): motorn för det vidare till heartbeat och output (kedjan/output.ts).
+ *  Samma objekt varje ruta (inget skräp per ruta); talfälten är decimaltal från start (doubleFields). */
+export class DmxLjus {
+  /** 0 = lamporna (showen), 1 = mörkt (läget blackout), 2 = testläge (output kör det: identifiera, kalibrering, stegtest, walk-test). */
+  lage = 0;
+  /** Antal lampor (cfg.fixtures.length). */
+  n = 0;
+  /** Färgen per lampa, 0..1 (effektmotorns egen array per lampa, lampRgb). */
+  rgb: [number, number, number][] = [];
+  /** Heartbeat per lampa: 1 = på, 0 = uttryckligt svart (Nej-vägen: lampan släcks nu, uttoningen och golvet börjar om). */
+  hb = new Uint8Array(64);
+  /** Specialkanalerna (hazer/uv/blinder/strobe/laser/co2). */
+  specialty: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
+  /** Rutans klocka: nu = performance.now(), vagg = Date.now(), dt = rutans längd (s), dtT = show-tidens steg (s, 0 första rutan). */
+  nu = 0.5; vagg = 0.5; dt = 0.5; dtT = 0.5;
+  /** Kalibreringens tal från effekten: drop = full drop öppnar lampans sista topp; tak = sektionens tak; ramp = rampen ovanför
+   *  släckgränsen. Taket och rampen är ljusform (ut ur output i steg 10). */
+  drop = 0.5; tak = 0.5; ramp = 0.5;
+  /** Rökbeslutet (rok.ts): knippor som vill röka, och knippor vars anledning finns (bit i = KNIPPOR[i]). */
+  rokVill = 0; rokNara = 0;
 }
 
 // HJÄRTSLAGETS FORM, SKALAD MED TEMPOT.
@@ -461,7 +471,8 @@ const drivesHas = (drives: readonly ChannelRole[] | undefined, r: ChannelRole) =
 const exactHas = (effect: { exact?: readonly ChannelRole[] } | undefined, r: ChannelRole) => !!effect?.exact?.includes(r);
 
 export class EffectEngine {
-  private universe = new Uint8Array(512);
+  /** Ljuset som render lämnar till motorn (samma objekt varje ruta). */
+  readonly ljus = new DmxLjus();
   /** Utjamnad tilltro till takten (0..1) — styr beatPulse-djupet. */
   /** Showens försprång i ms — läses ur config varje frame så ratten biter live. */
   /** Försprånget räknas mot rutnätet; effektklockan ligger GRID_EARLY_MS före vikningstoppen (beatClock.ts) -> lika mycket kortare. */
@@ -569,7 +580,7 @@ export class EffectEngine {
   private warmMs = 0;
   private bassBaseline = 0.35;   // bas-golv (tyst basnivå) för bas-punch
   private lastDropCount = 0;   // senast hanterade frame.dropCount → edge-säker drop-flank
-  private rok = new Rok();   // rökens nyckelknippor (rok.ts)
+  private rok = new Rok();   // rökbeslutets nyckelknippor (rok.ts); maskinens gränser i output (kedjan/output.ts RokMaskin)
   private lastDemoted = 0; private lastSpaced = 0; private lastStopCount = 0;   // analysatorns monotona räknare (a3: dropDemoted/dropSpaced/stopCount)
    private tickNow = false; private rNowP = 0; private rNowWall = 0; private rDt = 0; private rDtT = 0; private rBeatMs = 0; private rBeatEnv = 0; private rDTarget = 0; private rMd = 0; private rT = 0; private rAnchorHue = 0; private rDrive = 0; private rInputGate = 0;   // RUTANS TAL (se EN KLOCKA PER RUTA): fält i stället för argument - ett decimaltal som skickas till en metod packas in (GC-jakten 10-16)
   private anaDropAt = -1e12;   // analysatorns drop som blev minidrop (se REFRÄNGEN DIREKT EFTER EN MINIDROP-DROP)
@@ -590,7 +601,6 @@ export class EffectEngine {
   private xfMode: Mode | '' = ''; private xfFrom: EffectDef | undefined; private xfAt = 0; private rXw = 1;   // ÖVERTONING MELLAN EFFEKTER (se stegets kommentar vid EFFECT_MAP.get)
   private lampFade = new EffectFade();   // STEG 2: effekternas uttoning + minsta pa-tid per lampa (effects/toning.ts)
   private blackOn = new Uint8Array(64); private blackAt = new Float64Array(64);   // uttryckligt svart per lampa (se SVART = SLÄCKT)
-  private lampGuard = new LampGuard();   // outputs golv mot strobe (output.ts): griper bara in om en effekt faller snabbare an FADE_MIN_S
   // TERMISK BUDGET. En fast cooldown vet inte skillnad på en 0.5s-puff och en
   // 3s-puff — den räknar TIDEN MELLAN, inte ARBETET. Ibiza LSM1500PRO orkar
   // 40–50 s sammanhängande rök innan värmeblocket måste hämta igen, så vi för
@@ -654,8 +664,6 @@ export class EffectEngine {
                                                    // hör källan, inte att det är tyst.
   /** Output ballistics: per-channel soft ~25ms attack + exponential decay — the
    *  eye sees a fast rise and a soft fall (~0.1–0.4 s), whatever the modes do. */
-  /** Output-tjänsten äger ALL kunskap om hur lampor tar emot ljus. */
-  private out = new FixtureOutput();
   private smartCount = 0;
   private recentLooks: Mode[] = [];   // MIX_V2: de senast valda lookerna (nyhetsstraff)
   private pendingSecSwitch = false;
@@ -727,44 +735,11 @@ export class EffectEngine {
   /** Den effekt som faktiskt renderas just nu (smart-läget roterar this.smartMode). */
   getActiveMode(): Mode { return this.activeMode; }
 
-  /** Rökmaskinens tillstånd för UI:t. null = inte ansluten. */
-  getFogStatus(): FogStatus | null {
-    const fog = this.cfg.fog;
-    if (!fog?.enabled) return null;
-    const now = Date.now();
-    const warmLeftMs = fog.warmStartMs ? Math.max(0, (fog.warmupMs ?? 600000) - (now - fog.warmStartMs)) : 0, rs = this.rok.state(now);
-    // ADRESSKROCK. Rök-kanalen skrivs SIST i universumet (efter ballistiken, för
-    // att få instant på/av) → den VINNER över en armatur som delar adressen, och
-    // lampan slocknar utan förklaring. Vi flyttar den INTE automatiskt: ett tyst
-    // adressbyte är värre än problemet, för då stämmer inte DIP-switcharna längre.
-    // Vi säger till och låter ägaren välja.
-    let conflict: string | null = null;
-    for (const fx of this.cfg.fixtures) {
-      const top = fx.address + fixtureRoles(fx).length - 1;
-      if (fog.address >= fx.address && fog.address <= top) { conflict = fx.name; break; }
-    }
-    return {
-      conflict,
-      state: rs.spraying ? "spraying" : warmLeftMs > 0 ? "heating" : "ready",
-      warmLeftMs,
-      heat: rs.heat,
-      sprayMs: fog.sprayMs ?? 0,
-      bursts: fog.bursts ?? 0,
-    };
-  }
-
-  /** Nollställ drifträknarna efter underhåll (påfylld tank / rengöring). */
-  resetFogService() {
-    const fog = this.cfg.fog;
-    if (!fog) return;
-    fog.sprayMs = 0;
-    fog.bursts = 0;
-    fog.serviceAtMs = Date.now();
-  }
+  // (Rökmaskinens tillstånd för UI:t och servicenollningen ligger i output sedan ritningen steg 6: kedjan/output.ts DmxOutput.getFogStatus/resetFogService.)
   private lastRenderMs = performance.now();
   // (FULL DROP PÅ FLANKEN - flankStep - flyttad till analysatorn 11-09, a3: EN dropdetektor, frame.dropCount/dropDemoted/dropSpaced.)
 
-  constructor(private cfg: EngineConfig) { doubleFields(this); doubleFields(this.ctx); doubleFields(this.rok); }
+  constructor(readonly cfg: EngineConfig) { doubleFields(this); doubleFields(this.ctx); this.ljus.rgb = this.lampRgb; this.ljus.specialty = this.specBuf; doubleFields(this.ljus); }   // cfg läsbar för motorns block (kedjan/skal.ts)
 
   /** AKUSTISK TRÖGHET: varje bastransient (kick) knuffar show-tiden framåt.
    *  Anropas i 375 Hz-chunkhanteraren så inga slag missas (render kör 100 Hz).
@@ -1302,7 +1277,7 @@ export class EffectEngine {
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
     const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
-    const ctx = this.ctx, bands = this.bandsBuf, specialty = this.specBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; this.lampFade.tune(this.cfg, renderNow, dtSec); this.lampGuard.tune(dtSec);
+    const ctx = this.ctx, bands = this.bandsBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; this.lampFade.tune(this.cfg, renderNow, dtSec); const hb = this.ljus.hb;   // golvet mot strobe (LampGuard) ligger i output (ritningen steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
     const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
@@ -1375,79 +1350,17 @@ export class EffectEngine {
       const ask0 = this.rMw >= 0.999 ? this.moment.r(i) === 0 && this.moment.g(i) === 0 && this.moment.b(i) === 0 : own && this.rMw === 0 && m0 === 0 && !isAnchor;
       if (ask0 && (this.blackOn[i] === 1 || renderNow - this.blackAt[i] > 333)) {
         if (this.blackOn[i] === 0) { this.blackOn[i] = 1; this.blackAt[i] = renderNow; }
-        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; this.lampFade.cut(i); this.lampGuard.cut(i);
+        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; this.lampFade.cut(i); hb[i] = 0;   // output: golvet börjar om (LampGuard.cut)
       } else {
         if (!ask0) this.blackOn[i] = 0;
-        this.lampFade.step(i, fx, rgb, fastLight);
-        this.lampGuard.step(i, fx, rgb);
+        this.lampFade.step(i, fx, rgb, fastLight); hb[i] = 1;
       }
-      this.out.writeFixture(this.universe, fx, rgb, 1, 0, specialty);
+      // OUTPUT (ritningen steg 6): golvet mot strobe och writeFixture görs i kedjan/output.ts på ljuset (rgb = this.lampRgb[i]).
     }
     return wantFogFx;
   }
 
-  /** TESTLÄGEN (identifiera, kalibrering, stegtest, walk-test): förbi show/VU/kalibrering (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
-  private renderTestModes(): Uint8Array | null {
-    const id = this.cfg.identify;
-    if (id && id.index >= 0 && id.index < this.cfg.fixtures.length) {
-      this.out.writeFixture(this.universe, this.cfg.fixtures[id.index], [1, 1, 1], 1);
-      return this.universe;
-    }
-
-    // Kalibrerings-test: tvinga MÅL-lampan till ett RÅTT DMX-värde på ljuskanalerna
-    // (bypassar show, VU och cal-remap) så exakt tänd/släck-punkt kan hittas för
-    // hand. Övriga lampor släckta. Transient — sätts från /setup-slidern.
-    const ct = this.cfg.calTest;
-    if (ct && ct.index >= 0 && ct.index < this.cfg.fixtures.length) {
-      const cf = this.cfg.fixtures[ct.index];
-      const roles = fixtureRoles(cf);
-      const cbase = cf.address - 1;
-      const val = Math.max(0, Math.min(255, Math.round(ct.value)));
-      const chSel = ct.channel ?? "all";   // vilken färg testet driver (kalibrera per färg)
-      for (let i = 0; i < roles.length; i++) {
-        const role = roles[i];
-        if (role !== "r" && role !== "g" && role !== "b" && role !== "w" && role !== "dim") continue;
-        const ch = cbase + i;
-        if (ch < 0 || ch >= 512) continue;
-        // Driv bara vald färg (all = alla lika). dim = enfärgs-dimmer → alltid.
-        // full = FULLPUNKT: vitt (färgerna på 255) och DIM = reglaget; lampa utan DIM: färgerna = reglaget.
-        if (chSel === "full") this.universe[ch] = role === "dim" || !roles.includes("dim") ? val : 255;
-        else this.universe[ch] = (chSel === "all" || role === chSel || role === "dim") ? val : 0;
-      }
-      return this.universe;
-    }
-
-    // STEGTEST (ladan 10-01): alla lampor samtidigt, DIM = values[i], vald farg pa 255 (lampa utan DIM: fargen = values[i]).
-    // Raa DMX-varden forbi show/VU/kalibrering - for att mata lampornas ljuskurva med ogat.
-    const lt = this.cfg.levelTest;
-    if (lt && lt.values.length) {
-      this.universe.fill(0);
-      const chSel = lt.channel ?? "all";
-      for (let f = 0; f < this.cfg.fixtures.length; f++) {
-        const fx = this.cfg.fixtures[f]; const roles = fixtureRoles(fx); const base = fx.address - 1;
-        const v = Math.max(0, Math.min(255, Math.round(lt.values[Math.min(f, lt.values.length - 1)])));
-        const hasDim = roles.includes("dim");
-        for (let i = 0; i < roles.length; i++) {
-          const role = roles[i]; const ch = base + i; if (ch < 0 || ch >= 512) continue;
-          if (role === "dim") this.universe[ch] = v;
-          else if (role === "r" || role === "g" || role === "b" || role === "w") { const cv = lt.colorValues ? lt.colorValues[Math.min(f, lt.colorValues.length - 1)] : 255; this.universe[ch] = (chSel === "all" || role === chSel) ? (hasDim ? cv : v) : 0; }
-        }
-      }
-      return this.universe;
-    }
-
-    // Walk-test: tänd EN rå DMX-kanal på mål-fixturen till 255 (allt annat 0)
-    // så användaren kan avgöra vad kanalen gör och gissa 3/4/7-kanals-preset.
-    const wt = this.cfg.walkTest;
-    if (wt && wt.index >= 0 && wt.index < this.cfg.fixtures.length && wt.channel >= 0) {
-      const wf = this.cfg.fixtures[wt.index];
-      const ch = (wf.address - 1) + wt.channel;
-      if (ch >= 0 && ch < 512) this.universe[ch] = 255;
-      return this.universe;
-    }
-
-    return null;
-  }
+  // (TESTLÄGENA - identifiera, kalibrering, stegtest, walk-test - ligger i output sedan ritningen steg 6: kedjan/output.ts DmxOutput.testa.)
 
   /** DROPEN: flanken, spärrarna, efterkontrollen, drop-fönstret och svärtan (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private stepDrop(frame: Frame): boolean {
@@ -1512,7 +1425,7 @@ export class EffectEngine {
     }
   }
 
-  render(frame: Frame): Uint8Array {
+  render(frame: Frame): DmxLjus {
     // Fri-rullande "show-tid": normalt 1× realtid, men accelererar under en
     // uppbyggnad (buildUp från förra framen) så mönstren snabbar upp mot dropen.
     // Ackumulerad → kontinuerlig, inga hopp.
@@ -1566,13 +1479,13 @@ export class EffectEngine {
       beatEnv * 0.8,
     );
 
-    this.universe.fill(0);
-
-    if (this.cfg.mode === "blackout") return this.universe;
+    const lj = this.ljus;   // LJUSET till motorn (ritningen steg 6): output gör universumet
+    if (this.cfg.mode === "blackout") { lj.lage = 1; return lj; }
 
     // Identify override: light only the target fixture(s) at full white so the
-    // user can visually locate each fixture in the room. Bypasses audio/mode.
-    { const tm = this.renderTestModes(); if (tm) return tm; }
+    // user can visually locate each fixture in the room. Bypasses audio/mode. (Testlägena körs i output.)
+    if (testlage(this.cfg) !== 0) { lj.lage = 2; return lj; }
+    lj.lage = 0;
         // Normalize against the AGC target so "at target loudness" = full drive —
         // the AGC otherwise parks the level around ~0.5 and v never reaches 1.
         const audio = Math.min(1, (frame.level / Math.max(0.15, this.cfg.detection.autoGainTarget)) * (0.35 + this.cfg.sensitivity * 0.5));
@@ -1955,8 +1868,6 @@ export class EffectEngine {
     wantFogFx = this.renderLamps(effect, count, ordSel, useAnchor, fxToggle, fastLight, modE);
 
     if (E_NORM_S > 0) { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }   // STEG 1: effektens topp
-    // Bygg strobe-masken bara när fixtures ändras (inte varje frame).
-    this.out.build(this.cfg.fixtures);
     // MATNING (grindar inget): när nivån är LÅG, vad är det som ändå håller
     // ljuset uppe? Varje steg i kedjan loggas så orsaken kan pekas ut i stället
     // för att gissas. Strypt till var 1,5 s. Gjort utanför apply för att slippa
@@ -1985,17 +1896,20 @@ export class EffectEngine {
       const r = tgt > this.secCeil ? dtNow / 0.3 : dtNow / 2.0;                                  // upp snabbt, ner långsamt
       this.secCeil += Math.max(-r, Math.min(r, tgt - this.secCeil));
     }
-    { const o = this.out; o.calMaster = this.cfg.master ?? 1; o.calNow = nowP; o.calDrop = this.dropColEnv * (1 - mw); o.calCeil = this.secCeil + (1 - this.secCeil) * mw; o.calRamp = this.levelRamp + (1 - this.levelRamp) * mw; o.calibrate(this.universe, this.cfg.fixtures); }   // talen via fält (se output.ts)
+    // Kalibreringens tal till output (kedjan/output.ts calibrate). tak och ramp är ljusform: ut ur output i steg 10.
+    lj.n = count; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = _dtT;
+    lj.drop = this.dropColEnv * (1 - mw); lj.tak = this.secCeil + (1 - this.secCeil) * mw; lj.ramp = this.levelRamp + (1 - this.levelRamp) * mw;
 
-    // RÖK: motorn lämnar rutans händelser, röken avgör (nyckelknippor i rok.ts), output skriver kanalen.
+    // RÖK: effekten lämnar rutans händelser, beslutet avgör (nyckelknippor i rok.ts) och lämnar det i ljuset; output (rökmaskinens
+    // gränser, kedjan/output.ts RokMaskin) startar puffen och skriver kanalen.
     if (fog) {
       const knapp = !!this.cfg.fogTrigger || this.moment.puff;   // Rök nu + första dansens puff vid start (moment.ts)
       if (this.cfg.fogTrigger) this.cfg.fogTrigger = false;   // engångs-flagga
-      const r = this.rok; r.now = nowWall; r.dt = _dtT * 1000;
-      const spraying = r.step(fog, dropHitRaw, this.lastMiniWall === nowWall || this.nearAt === nowWall, frame.section ?? '', knapp, wantFogFx, mw > 0);   // minidrop = fireMini eller nästan-drop i denna ruta
-      if (fog.enabled) this.out.writeFog(this.universe, fog.address, spraying ? fog.level : 0);
+      const r = this.rok;
+      r.step(!!fog.onDrop, dropHitRaw, this.lastMiniWall === nowWall || this.nearAt === nowWall, frame.section ?? '', knapp, wantFogFx, mw > 0);   // minidrop = fireMini eller nästan-drop i denna ruta
+      lj.rokVill = r.vill; lj.rokNara = r.nara;
     }
-    return this.universe;
+    return lj;
   }
 }
 

@@ -25,6 +25,7 @@ if (!path) { console.error("ange en wav-fil"); process.exit(2); }
 
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig } = await import("../dist/config.js");
 const { EFFECT_KEYS } = await import("../dist/effects/registry.js");
 
@@ -46,7 +47,7 @@ const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig)));
 // Kor ladan pa mikrofon ar AGC:n alltsa AKTIV dar men inte har -> bankens intensitet/tier blir en annan rigg.
 // --agc kor som mikrofoningang.
 if (!flag("--agc")) an.setGainLock(true, 1);
-const eng = new EffectEngine(cfg);
+const eng = new EffectEngine(cfg); const rendera = kedja(eng);
 
 // Motorns egna rader fångas; [dirigent] är den enda som säger VARFÖR en look byttes.
 const dirigent = [], fires = [];
@@ -85,7 +86,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   if (ms - lastRender >= 25) {
     const dt = lastRender < 0 ? 0.025 : (ms - lastRender) / 1000;
     lastRender = ms;
-    eng.render(fr);
+    const u = rendera(fr);
     const look = eng.smartMode, te = eng.tierEma ?? 0;
     lvhHist.push(fr.sectionLevelVsHighDb ?? fr.levelVsHighDb); intHist.push(fr.intensity); tierEmaHist.push(te);
     const tier = te < 0.30 ? "lugn" : te < 0.63 ? "fart" : "full";   // bara för tidsandelen; motorn har hysteres
@@ -93,7 +94,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
     if (look !== lastLook) { if (lastLook !== null) lookRuns.push({ look: lastLook, t0: lookRuns.length ? lookRuns[lookRuns.length - 1].t1 : 0, t1: tS }); lastLook = look; }
     lookTime.set(look, (lookTime.get(look) ?? 0) + dt);
     // RIGGENS FAKTISKA LJUS per ruta - for att mata hur STOR en drop SYNS, inte bara att den fyrade.
-    const u = eng.universe, mc = eng.maxCh || 28; if (u) { let sum = 0; for (let i = 0; i < mc; i++) sum += u[i]; rig.push([tS, sum / mc]); }
+    const mc = eng.maxCh || 28; if (u) { let sum = 0; for (let i = 0; i < mc; i++) sum += u[i]; rig.push([tS, sum / mc]); }
   }
 }
 if (lastSec !== null) secRuns.push({ sec: lastSec, t0: lastT, t1: nHops * HOP / SR });

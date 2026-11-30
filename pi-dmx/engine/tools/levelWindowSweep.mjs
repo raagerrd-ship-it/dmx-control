@@ -20,6 +20,7 @@ const wins = String(opt("--win", "6,10,14")).split(",").map(Number);
 const secs = Number(opt("--sekunder", 1e9));
 const { Analyser } = await import(dist + "analyser.js");
 const { EffectEngine } = await import(dist + "effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(dist + "effects.js");   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig } = await import(dist + "config.js");
 const { EFFECT_KEYS } = await import(dist + "effects/registry.js");
 const d = readFileSync(wav); const n = (d.length - 44) >> 1; const SR = 48000, HOP = 128, EPOCH = 1700000000000;
@@ -34,7 +35,7 @@ for (const win of wins) {
   cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
   if (Number.isFinite(win)) cfg.levelWindowDb = win;
   const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.setGainLock(true, 1);
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   const h = createHash("md5"); let lastRender = -1, frames = 0, on = 0, clip = 0, sum = 0;
   for (let off = 0; off + HOP <= n && off / SR < secs; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
@@ -43,7 +44,7 @@ for (const win of wins) {
     const fr = an.process(buf);
     if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence };
     if (ms - lastRender >= 25) {
-      lastRender = ms; eng.render(fr);
+      lastRender = ms; rendera(fr);
       const sh = eng.liveShapeRaw; frames++; if (sh > 0) on++; if (sh >= 1) clip++; sum += sh; h.update(sh.toFixed(6));
     }
   }

@@ -27,6 +27,7 @@ const startS = nums[0] ?? 60, secs = nums[1] ?? 90;
 
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig, fixtureRoles } = await import("../dist/config.js");
 const { EFFECTS } = await import("../dist/effects/registry.js");
 
@@ -82,12 +83,12 @@ for (const e of EFFECTS) {
   // orsaken till att bade colorBench och spreadBench visade 0 for ALLA effekter.
   const t0 = frames[0].ms;
   Date.now = () => t0; performance.now = () => t0 - EPOCH;
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   let lit = 0, all3 = 0, one = 0, satSum = 0, chSpread = 0, lampSpread = 0, nRuta = 0;
   for (const { fr, ms } of frames) {
     Date.now = () => ms; performance.now = () => ms - EPOCH;
     if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence };
-    const u = eng.render(structuredClone(fr));   // egen kopia: render far mutera utan att smitta nasta effekt
+    const u = rendera(structuredClone(fr));   // egen kopia: render far mutera utan att smitta nasta effekt
     if (!u) continue;
     const lampVals = [];
     for (const L of lamps) {

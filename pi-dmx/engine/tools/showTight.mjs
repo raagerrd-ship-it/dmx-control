@@ -152,8 +152,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
 
   const dt = lastRender < 0 ? STEP_MS / 1000 : (ms - lastRender) / 1000;
   lastRender = ms;
-  rendera(fr);
-  const u = eng.universe;
+  const u = rendera(fr);
   if (!u) continue;
 
   // RIGGENS LJUS: per lampa den starkaste fargkanalen gange dimmern - det ogat ser.

@@ -78,7 +78,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
     if (kickEv) { if (!hoppKick) eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); kickN++; }
   }
   if (!kickEv && ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; rendera(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; const u = rendera(fr); if (!u) continue;
   if (SLAG) { if (eng.tickNow) { slagTick = ms; SLAG_T.push(+tS.toFixed(3), eng.lastBeatIdx); } const lk = eng.getActiveMode(); if (lk !== slagLook) { if (slagLook !== null) { const w = eng.switchWhy || '-'; SLAG_SW.push(+tS.toFixed(3), w); const k = SLAG.get(w) ?? { n: 0, tick: 0, one: 0, after: [], fras: new Array(16).fill(0) }; k.n++; k.fras[((eng.lastBeatIdx % 16) + 16) % 16]++; if (eng.tickNow) { k.tick++; if (eng.lastBeatIdx % 4 === 0) k.one++; } k.after.push(ms - slagTick); SLAG.set(w, k); } slagLook = lk; } }
   const lv = lamps.map((L) => Math.max(u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0) * (L.dim >= 0 ? u[L.dim] / 255 : 1));   // verkligt ljus = färg x dimmer
   if (TRACE) { const sa = fr.specAbs ?? {}; TRACE.push(tS, SEC[fr.section] ?? 5, lv[0] / 255, lv[1] / 255, lv[2] / 255, lv[3] / 255, REF_SK && sa.sub != null ? (20 * Math.log10(sa.sub + 1e-7) + 20 * Math.log10(sa.kick + 1e-7)) / 2 : fr.bodyDb ?? -90,

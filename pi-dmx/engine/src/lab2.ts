@@ -7,7 +7,7 @@
  *   KLANGFÄRG  (övrigt): färgen = ljudets klang (spektral tyngdpunkt: mörkt ljud röd -> ljust blått), ljuset rinner som en våg över raden
  * Basen tillbaka avbryter det lugna direkt; annars byter idé först efter 2 s. Inget vitt (en kulör per lampa), ingen strobe.
  */
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import type { FixtureConfig } from "./config.js";
 import type { LabIn } from "./lab.js";
 

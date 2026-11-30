@@ -51,7 +51,8 @@ await import("fastify"); mark("+fastify");
 await import("@fastify/static"); mark("+@fastify/static (send, glob...)");
 await import("@fastify/websocket"); mark("+@fastify/websocket (ws)");
 const A = await import(ENG + "dist/analyser.js"); mark("+dist/analyser.js (fft.js, tempoTracker, split, profile)");
-const E = await import(ENG + "dist/effects.js"); mark("+dist/effects.js (alla effekter)");
+const E = await import(ENG + "dist/effects.js"); const kedja = await (await import("../kedjanVag.mjs")).motorFabrik(ENG + "dist/effects.js");   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
+ mark("+dist/effects.js (alla effekter)");
 await import(ENG + "dist/server.js"); mark("+dist/server.js");
 const C = await import(ENG + "dist/config.js");
 // knobRing.js drar in spi-device (native, laddar inte pa PC) - hoppas over har, mats separat i importCost.mjs.
@@ -66,7 +67,7 @@ console.log = () => {}; console.warn = () => {};
 const w = (s) => process.stdout.write(s + "\n");
 const an = A.createAnalyser(JSON.parse(JSON.stringify(C.defaultConfig)));
 an.setGainLock(true, 1);
-const eng = new E.EffectEngine(cfg);
+const eng = new E.EffectEngine(cfg); const rendera = kedja(eng);
 await new Promise((r) => setTimeout(r, 300));   // workern startas asynkront
 mark(`Analyser(${an.__worker ? "fast+worker" : "en trad"}) + EffectEngine`);
 
@@ -89,7 +90,7 @@ for (let sec = 0; sec < SECS; sec++) {
     an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
     const fr = an.process(buf); hops++;
     if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence };
-    if (ms - lastRender >= RENDER_MS) { lastRender = ms; eng.render(fr); }
+    if (ms - lastRender >= RENDER_MS) { lastRender = ms; rendera(fr); }
   }
   rssPeak = Math.max(rssPeak, process.memoryUsage.rss());
   if (marks.includes(sec + 1)) {

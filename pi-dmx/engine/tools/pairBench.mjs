@@ -15,6 +15,7 @@ const LOOKS = opt("--look", "varannan,duel,twin,split,backbeat,gallop,pulse").sp
 
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { BeatFeed } = await import("../dist/beatFeed.js");   // taktmatningen som i motorn (matfalla 43)
 const { defaultConfig, fixtureRoles } = await import("../dist/config.js");
 
@@ -29,7 +30,7 @@ for (const look of LOOKS) {
   const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.setGainLock(true, 1);
   const feed = new BeatFeed();
   const t00 = EPOCH + startS * 1000; Date.now = () => t00; performance.now = () => t00 - EPOCH;
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   const buf = new Float32Array(HOP); const K = []; let dark = 0, n = 0, lastRender = -1, locked = 0;
   const end = Math.min(nSamples, Math.floor((startS + maxS) * SR));
   for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP) {
@@ -38,7 +39,7 @@ for (const look of LOOKS) {
     const fr = an.process(buf);
     feed.update(fr, cfg, an);   // TAKTMATNINGEN SOM LIVE (beatFeed.ts, matfalla 43; forr anchorMs = fr.beatAnchorMs varje hop)
     if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-    lastRender = ms; eng.render(fr); const u = eng.universe; if (!u) continue;
+    lastRender = ms; const u = rendera(fr); if (!u) continue;
     if (off / SR - startS < 20) continue;   // uppvarmning (takten laser)
     const v = lamps.map(([r, g, b]) => Math.max(u[r] ?? 0, u[g] ?? 0, u[b] ?? 0));
     const mx = Math.max(...v), mn = Math.min(...v);

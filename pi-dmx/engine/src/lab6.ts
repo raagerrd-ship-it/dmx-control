@@ -11,7 +11,7 @@
  * Läxorna från labb 1-5 gäller: händelser i takt, kulörbyte bara på ettan eller på mörk lampa, inget mot takten, basen avbryter det lugna.
  * Lamporna antas stå i nummerordning i en rad (1 längst till vänster); vänster kör = första halvan.
  */
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import type { FixtureConfig } from "./config.js";
 import type { LabIn } from "./lab.js";
 

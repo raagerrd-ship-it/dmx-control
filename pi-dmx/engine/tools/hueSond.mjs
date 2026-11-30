@@ -1,6 +1,6 @@
 /**
  * HUE-SOND (natt 2026-10-15, uppdrag 10-14 kväll: 'mät skarpa kulörhopp på tända lampor och hur ofta toningen faller till skarpt').
- * Samma koppel som konsertReplay (--delad-cfg, --step 5 = live). Per renderruta och lampa: kulör ur eng.universe (färg x dimmer);
+ * Samma koppel som konsertReplay (--delad-cfg, --step 5 = live). Per renderruta och lampa: kulör ur universumet (rendera) (färg x dimmer);
  * HOPP = lampan tänd (>= 30 % och mättad) i båda rutorna och kulören flyttar > 1/12 varv på en ruta. Toningens egna utfall räknas
  * genom att linda hueGlide: 'glid' (rgb omskriven), 'skarp-flagga' (drop/mini/fastLight), 'skarp-ljus' (glidkulören skulle ändra
  * ljuset -> skarpt, se SAMMA LJUS), 'ny' (lampan tändes/omättad). Bara byten > 1/12 räknas i utfallen.
@@ -61,7 +61,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   an.setVirtualClock(args.includes("--epok-fel") ? ms : ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; rendera(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; const u = rendera(fr); if (!u) continue;
   const lv = lamps.map((L) => { const k = L.dim >= 0 ? u[L.dim] / 255 : 1; return [u[L.r] * k, u[L.g] * k, u[L.b] * k]; });
   for (let i = 0; i < 4; i++) {
     const h = hue(lv[i]), p = prevH[i];
