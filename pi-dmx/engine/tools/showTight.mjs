@@ -117,7 +117,8 @@ if (process.env.KR_TOG === '0' || process.env.KR_TOG === '1') { const v = proces
 // Motorns rader fangas sa de inte sloar ner korningen; [dirigent] ar enda raden som sager nagot om VARFOR.
 const dirigent = [];
 const origLog = console.log;
-console.log = (...a) => { const s = a.join(" "); if (s.startsWith("[dirigent]")) dirigent.push(s); };
+const DIR_ALLA = process.argv.includes("--dirigent-alla");   // natt 11-30: ALLA [dirigent]-rader med tid (s) först - tools/natt/latgransbyte.py läser dem
+console.log = (...a) => { const s = a.join(" "); if (s.startsWith("[dirigent]")) dirigent.push(DIR_ALLA ? tNow.toFixed(1) + " " + s : s); };
 
 const buf = new Float32Array(HOP);
 const LAMP = [];   // per renderruta: varje lampas ljus (starkaste kanalen x dimmer, 0..1)
@@ -357,7 +358,7 @@ say(`  alla tre dioderna  ${p1(res.snygg.alla3)} av tanda lamprutor   exakt en k
 say(`  mattnad (median)   ${f2(res.snygg.matt)}      spridning mellan lampor ${f0(res.snygg.lampspr)} DMX-steg`);
 say(`  lookar             ${res.snygg.lookar} distinkta, median ${f0(res.snygg.lookMedianS)} s, langsta stund ${f0(res.snygg.lookLangstaS)} s`);
 say(`  riggens ljus       p10 ${f2(res.snygg.litP10)}  p50 ${f2(res.snygg.litP50)}  p90 ${f2(res.snygg.litP90)}   slackt ${p1(res.snygg.morkt)} av tiden`);
-if (dirigent.length) { say(`\n-- dirigenten (${dirigent.length} rader, 12 forsta) --`); for (const s of dirigent.slice(0, 12)) say("   " + s); }
+if (dirigent.length) { say(`\n-- dirigenten (${dirigent.length} rader, ${DIR_ALLA ? "alla" : "12 forsta"}) --`); for (const s of DIR_ALLA ? dirigent : dirigent.slice(0, 12)) say("   " + s); }
 say(`\nTAJT = kick->ljus lagt, kickTraff hogt, r hogt, musikByten hogt. SNYGGT = alla3 lagt, mattnad och lampspr hoga,`);
 say(`flera lookar utan langa stillastaende stunder, och ett ljusspann som anvands. Jamfor natt mot natt, aldrig i absoluta tal.`);
 

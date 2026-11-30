@@ -15,6 +15,16 @@ DMX-sidan kan ändra sådant som bara ligger i DMX-profilen (src/analyserProfile
 
 ---
 
+## ÖPPET 2026-11-30 Efter en låtgräns mitt i en vers står sektionen still i 47-113 s (193818) - INGEN delad fil ändrad (låg prio, inget facit)
+Vad: på HEAD cbb80620 ger analysatorn i lang-20261114T193818.wav sektionen low från 474,2 s till 594,4 s (120 s, låtgränsen 481,3 s mitt i)
+och low från 785,1 s till 839,7 s (låtgränsen 793,3 s) utan ett enda sektionsbyte. Efter båda gränserna börjar sektionsnumret om (nästa byte
+"nr 1"), så låtgränsen syns, men nya låtens första 113 s / 46 s blir EN del. I övriga 25 låtgränser på de sex filerna kommer en ny sektion
+inom 30 s. Jag har inget facit för 193818 (ej markerad) - en 113 s lång vers/intro är möjlig men ovanlig. Var: analyserSection.ts (sektionsbytet
+efter låtgränsens omstart). Material: tools/ladan-2026-11-14/lang-20261114T193818.wav 470-600 s och 780-845 s (dirigentrader med tid:
+.arena/natt1130/dir-193818.txt, tools/_showTightDir.mjs). Önskat: lyssna/markera 481-594 s; finns en gräns där som detektorn missar, säg
+var. DMX tar själva följden i dirigenten (prov CARRY_FRAS 11-30: förra låtens look släpps efter 16 s även utan sektionsbyte).
+Status:
+
 ## ÖPPET 2026-11-28 Nästan-dropen fyller: frame.nearDropDb > 0 i långa stråk, DMX:s refraktärtid 4 s är det enda som glesar - INGEN delad fil ändrad
 Vad: på HEAD ea84d55c (ladan16) ger analysatorns nearDropDb 452 nästan-drop på de sex långinspelningarna (4563 s = en per 10 s), 221 av dem
 med 4,0-4,6 s mellanrum = de kommer så fort DMX:s NEAR_REFRACT_MS (4 s) släpper. Per fil (antal / >= 20 dB / i följd / landningar via NASTAN):

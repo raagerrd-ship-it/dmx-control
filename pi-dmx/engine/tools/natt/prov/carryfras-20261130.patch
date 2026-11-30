@@ -1,0 +1,37 @@
+diff --git a/pi-dmx/engine/src/effects.ts b/pi-dmx/engine/src/effects.ts
+index 770c9bea..bfe1f32d 100644
+--- a/pi-dmx/engine/src/effects.ts
++++ b/pi-dmx/engine/src/effects.ts
+@@ -421,6 +421,10 @@ const B_PART_DIM = 0.7, B_PART_AT = 0.5;
+  *  topp medan dropens lyft pågår; DMX_MINI_LIFT_FLOOR = minidropens lyft som golv (1 = som i dag). Fönstrets rattar
+  *  (DMX_B_LO_S/B_MIN_DB/B_WIN_S/B_SUBW/DROP_WIN_S) är borta: mätningen ligger i analysatorn (frame.bassEnergy). */
+ const envN = (k: string, d: number): number => { const v = process.env[k]; return v === undefined || v === '' ? d : Number(v); };
++/** CARRY_FRAS (prov 11-30, opt-in DMX_CARRY_FRAS_S, 0 = av = som förr): låtgränsens burna look (se softenRange) släpps också när den burits
++ *  så här många s in i nya låten utan sektionsbyte - då blir det sektionsgräns och nästa fras/slag väljer ur nya låtens manus. 193818 481 s:
++ *  sektionen stod low 113 s efter gränsen och förra låtens 'chase' spelade hela tiden. */
++const CARRY_FRAS_MS = envN('DMX_CARRY_FRAS_S', 0) * 1000;
+ const PB_CURVE = envN('DMX_B_CURVE', B_CURVE);
+ /** LJUSETS SPANN (arenan basenergi 11-11, fusionen): analysatorn mäter basens nivå över BASS_SPAN_DB (36 dB) under taket; ljuset använder
+  *  de översta B_SPAN_DB. 24 = bäst i bänken och på kontrollmängden (+3,4 / +3,3) men riggen mörknar i baslösa partier (megamix släckt
+@@ -624,10 +628,11 @@ export class EffectEngine {
+     // LÅTGRÄNS MITT I SEKTIONEN (arena tvavagar a6, 11-08): gränsen kommer ~9 s efter skarven (bakdaterad) och mitt i en sektion. Den
+     // pågående sektionens look bärs tills sektionen byts - då väljer nya låtens manus (förra låtens look straffas som förr). Förr bytte
+     // looken direkt på gränsen: ett bryskt byte mitt i frasen, och med fler (rätta) gränser drog lotteriet ljuset uppåt (megamix +21 %).
+-    this.carryKey = carryLook ? carryKey : '';
++    this.carryKey = carryLook ? carryKey : ''; this.carryAt = this.rNowWall;   // CARRY_FRAS
+     if (carryLook) this.manus.set(carryKey, carryLook);
+   }   // (rullande nivarangen borttagen 10-08 - den matade bara DIM-taket)
+   private carryKey = '';   // sektionstypen vars look bärs över låtgränsen (se softenRange)
++  private carryAt = 0;   // CARRY_FRAS: när looken började bäras
+ 
+ 
+ 
+@@ -1067,6 +1072,8 @@ export class EffectEngine {
+         // CARRY_SLAPP (ägaren 11-29): låtgränsens burna look släpps när sektionen LÄMNAR den burna typen, även utan lookbyte. Förr släpptes
+         // den bara i switchLook: gick nya låten high -> intro -> build utan byte bar refrängen förra låtens look tyst (200719 'tryckvag' 164 s).
+         if (liveSecChanged && this.carryKey && liveSec !== this.carryKey) { this.manus.delete(this.carryKey); this.carryKey = ''; }
++        if (CARRY_FRAS_MS > 0 && this.carryKey && !liveSecChanged && nowWall - this.carryAt >= CARRY_FRAS_MS && nowWall >= this.landAbsorbUntil) {   // CARRY_FRAS
++          console.log(`[dirigent] burna looken slapps efter ${((nowWall - this.carryAt) / 1000).toFixed(0)} s i nya laten (${this.carryKey})`); this.manus.delete(this.carryKey); this.carryKey = ''; this.pendingSecSwitch = true; }
+         if (liveSecChanged) this.pendingSecSwitch = nowWall >= this.landAbsorbUntil;   // LANDNINGEN: detektorns sena byte efter landningen är redan gjort
+         const memSection = liveSecChanged && nowWall >= this.landAbsorbUntil;   // (latminnets sektionsgrans mem* borttagen 11-09 - sattes aldrig)
+         const phraseMs = this.cfg.beat && this.cfg.beat.bpm > 0 ? 16 * 60000 / this.cfg.beat.bpm : 0;

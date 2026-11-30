@@ -1,3 +1,27 @@
+NATTEN 2026-11-30 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat och återställt; HEAD cbb80620 = ladan17 + CARRY_SLAPP e096484e + analysatorn 11-29):
+UPPDRAG: inga nya. KLART 2026-11-30: NÄSTA 11-29 (a) CARRY_SLAPP är kod (e096484e, huvudsessionen på ägarens ord). KLART 2026-11-30: NÄSTA 11-29 (c)
+  mätt (tools/natt/latgransbyte.py + showTight --dirigent-alla): 5 av 27 låtgränser utan lookbyte inom 30 s, varav 2 = filslut; riktiga: 193818 481,3
+  (114 s - sektionen står low 474-594 s, förra låtens "chase" spelar), 193818 793,3 (48 s, low 785-840) och 200719 485,2 (34,7 s: intro/build).
+  Med CARRY_SLAPP: 200719 297,7 gick 139 -> 19 s. Intro/build-spåret är alltså inte huvudfelet längre; sektion som står still efter gränsen är det.
+BASLINJE tools/natt/ren-2026-11-30/ (fryst HEAD i .arena/natt1130/bas; renjmf.py ren-2026-11-29 ren-2026-11-30): tight ändras bara i 193818/200719
+  (= CARRY_SLAPP, som provet 11-29: 200719 längsta look 164 -> 120, lampspr 193818 72 -> 66) + 160345 kickTraff 0,315 -> 0,317 (basnoterna i analysatorn
+  6aaa4c17 räknas per hopp i stället för per ruta - INTE exakt lika, men liten). kick->ljus 141/112/125/139/117/112 (medel 125 -> 124).
+  VERKTYGSFEL RÄTTAT: concertBench hade mätfälla 48 kvar (setVirtualClock(EPOCH + t)) - sedan 6aaa4c17 gav det fel basnotsålder och konsertmåtten
+  rasade (193818 alla tända 0,61 -> 0,16). Rättat; ALLA äldre konsertmått (före 11-30) är mätta med fel analysatorklocka. Ny referens:
+  kulörbyten/min 10,8/11,3/12,2/7,2/7,3/6,8, byte på fras 0,28/0,27/0,30/0,14/0,15/0,18, alla tända 0,60/0,63/0,59/0,58/0,56/0,48,
+  vers->refräng 0,29/0,13/-0,04/0,33/0,28/0,11 (171840 refrängen MÖRKARE än versen). e096484e mot HEAD med rättat verktyg: nästan lika (kulörbyten -0,2..-0,5).
+BRISTER: (1) 193818: efter låtgränsen 481 s står sektionen low 113 s -> förra låtens look hela tiden (FYND till analysatorn, låg prio, inget facit);
+  (2) 171840 vers->refräng -0,04 (ny referens); (3) 200719 vers->refräng 0,11 och lugn 0,18 ~ fart 0,21.
+IDÉ, FÖRKASTAD: CARRY_FRAS (opt-in DMX_CARRY_FRAS_S=16, patch tools/natt/prov/carryfras-20261130.patch): burna looken släpps 16 s in i nya låten även
+  utan sektionsbyte (sektionsgräns -> nästa fras/slag). Av-läget 6/6 json-identiskt. Låtgränser utan byte 5 -> 2 av 27 (bara 200719 485 + filslut),
+  193818 längsta look 121 -> 98 s, kick->ljus 193818 117 -> 104, byten +1..+3; 160345 energiR15 0,24 -> 0,17 (andra looker efter 430 s = lookvalet).
+  DOMAREN v3 9 frön hela filerna (.arena/natt1130): övning +0,24, kontroll -1,71, ingen DISK = neutral (bruset ~±5-7). Samma läge som CARRY_SLAPP:
+  ett logikfel som domaren knappt ser - ägarens öga avgör. Prov i ladan kräver patchen (ingen flagga i koden).
+TAJTHET: kick->ljus medel 125 -> 124 ms; uppgången orörd.
+FYND: ÖPPET 2026-11-30 sektionen står still 47-113 s efter låtgränsen i 193818 - INGEN delad fil ändrad.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till CARRY_FRAS: lägg in patchen som kod (16 s); (b) ingen arena utan ARENA-uppdrag; (c) 171840
+  vers->refräng -0,04 med rättade concertBench: ta reda på vilka looker refrängen spelar där (lookniva.py) innan något ändras.
+
 NATTEN 2026-11-29 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat och återställt; HEAD 308d4a22 = ladan17 = live):
 UPPDRAG: inga nya. KLART 2026-11-29: NÄSTA 11-28 (b) mätt om på ladan17: 200719 nästan-drop 125 -> 36 (i följd 62 -> 5), ingen NASTAN-landning
   slukar refrängen längre - men 200719 273-437 s spelar nu "tryckvag" 164 s (längsta look 135 -> 164). (a) FULL_HEL är kod sedan d1857122. (c)/(d) följt.
