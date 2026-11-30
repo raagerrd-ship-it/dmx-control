@@ -41,6 +41,7 @@ const an = createAnalyser(acfg, "inline"); an.setGainLock(true, 1);   // delad s
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(FXD + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 console.log = () => {};
 const SEC = { intro: 0, low: 1, build: 2, high: 3, break: 4 };
 const COLS = ["t", "sec", "l0", "l1", "l2", "l3", "md", "secCeil", "ceil", "eBass", "liftLeft", "miniLeft", "dropCount", "bpm", "kick", "drv", "bangLeft", "eSm", "preDrop"];
@@ -57,7 +58,7 @@ for (let off = 0; off + HOP <= end; off += HOP) {
   if (LIVE_KICK && fr.kick) { kickEv = true; eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); }
   if (fr.kick) kickPend = 1;
   if (!kickEv && ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; eng.render(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; rendera(fr); const u = eng.universe; if (!u) continue;
   const o = eng.out;
   const ceil = (o.calCeil * 0.95 + (o.calCeil - o.calCeil * 0.95) * Math.max(0, Math.min(1, o.calDrop))) * o.calMaster;
   const liftEnd = eng.dropLiftUntil + 3000, miniEnd = eng.miniLiftUntil + 1500;

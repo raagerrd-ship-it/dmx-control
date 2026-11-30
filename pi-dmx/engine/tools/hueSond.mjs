@@ -30,6 +30,7 @@ const an = new Analyser(args.includes("--delad-cfg") ? BeatFeed.analyserCfg(cfg)
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => LOG.push([+tNow.toFixed(2), 'LATGRANS']) });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 const hue = (c) => { const [r, g, b] = c, v = Math.max(r, g, b), mn = Math.min(r, g, b); if (v < 0.3 * 255 || v - mn < 0.5 * v) return null; const d = v - mn;
   let h = r === v ? (g - b) / d : g === v ? 2 + (b - r) / d : 4 + (r - g) / d; return ((h / 6) % 1 + 1) % 1; };
 const prevH = [null, null, null, null]; let nLit = 0, hops = 0; const hopT = [];
@@ -60,7 +61,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   an.setVirtualClock(args.includes("--epok-fel") ? ms : ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; eng.render(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; rendera(fr); const u = eng.universe; if (!u) continue;
   const lv = lamps.map((L) => { const k = L.dim >= 0 ? u[L.dim] / 255 : 1; return [u[L.r] * k, u[L.g] * k, u[L.b] * k]; });
   for (let i = 0; i < 4; i++) {
     const h = hue(lv[i]), p = prevH[i];

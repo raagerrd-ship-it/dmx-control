@@ -103,6 +103,7 @@ const t00 = EPOCH + startS * 1000;
 Date.now = () => t00; performance.now = () => t00 - EPOCH;
 if (process.env.DYN_HIST) globalThis.__chHist = [];
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(new URL("../dist/effects.js", import.meta.url).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 console.log = () => {};
 
 const E_CURVE = Math.max(0.3, Math.min(10, Number(process.env.DMX_E_CURVE ?? 10)));   // = motorns standard sedan 10-10
@@ -124,7 +125,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
   if (fr.kick) { kickPending = true; KICKT.push(ms - EPOCH); }
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms;
-  eng.render(fr);
+  rendera(fr);
   const u = eng.universe; if (!u) continue;
   let lit = 0;
   lamps.forEach((L, k) => {

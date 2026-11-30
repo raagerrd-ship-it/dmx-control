@@ -28,6 +28,7 @@ const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.clock = n
 const hopp = new Hopp(an, cfg, { softenRange: () => eng.softenRange(), noteTrack: () => {} });
 Date.now = () => EPOCH; performance.now = () => 0;
 const eng = new EffectEngine(cfg);
+const rendera = await (await import("./kedjanVag.mjs")).motorVag(DIST + "effects.js", eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 let tNow = 0; const LINES = [];
 console.log = (...a) => { const s = a.join(" "); if (/^\[(dropfire|dropedge|dropcalm|dirigent)\]/.test(s)) LINES.push([+tNow.toFixed(3), s.slice(0, 260)]); };
 const buf = new Float32Array(HOP);
@@ -46,7 +47,7 @@ for (let off = 0; off + HOP <= nSamples; off += HOP) {
   if ((fr.section ?? '') !== prevSec) { prevSec = fr.section ?? ''; EV.sec.push([+tS.toFixed(2), prevSec]); }
   hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; eng.render(fr);
+  lastRender = ms; rendera(fr);
   if (eng.dropBangUntil !== lastBang) { lastBang = eng.dropBangUntil; if (lastBang > 0) EV.show.push(+tS.toFixed(3)); }
   if (eng.miniBangUntil !== lastMiniBang) { lastMiniBang = eng.miniBangUntil; if (lastMiniBang > 0) EV.miniLook.push(+tS.toFixed(3)); }
   if ((eng.liftCount ?? 0) !== lastLift) { lastLift = eng.liftCount ?? 0; EV.lift.push(+tS.toFixed(3)); }
