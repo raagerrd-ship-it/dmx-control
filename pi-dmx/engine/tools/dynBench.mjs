@@ -125,13 +125,12 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
   if (fr.kick) { kickPending = true; KICKT.push(ms - EPOCH); }
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms;
-  rendera(fr);
-  const u = eng.universe; if (!u) continue;
+  const u = rendera(fr); if (!u) continue;
   let lit = 0;
   lamps.forEach((L, k) => {
     const v = L.ch.map((c) => u[c] ?? 0), dim = L.dim >= 0 ? (u[L.dim] ?? 0) / 255 : 1;
     const l = Math.max(...v) / 255 * dim; LAMP[k].push(l); lit += l;
-    for (let c = 0; c < 3; c++) { CH[k][c].push(v[c]); INTENT[k][c].push(eng.out?.intent ? eng.out.intent[L.ch[c]] : 1); }
+    for (let c = 0; c < 3; c++) { CH[k][c].push(v[c]); INTENT[k][c].push((rendera.output?.fix ?? eng.out)?.intent ? (rendera.output?.fix ?? eng.out).intent[L.ch[c]] : 1); }
   });
   LOOK.push(eng.smartMode); BPMS.push(fr.bpm ?? 0); CONF.push(fr.bpmConfidence ?? 0); T.push(tS * 1000); LIT.push(lit / lamps.length);
   DB.push(20 * Math.log10(Math.max(1e-5, fr.levelVU ?? fr.level)));

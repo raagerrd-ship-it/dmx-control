@@ -20,6 +20,7 @@ const SECS = Number(opt("--secs", 240)), SKIP = Number(opt("--skip", 0));
 const SPLIT = opt("--split", "none"); process.env.DMX_ANALYSER_SPLIT = SPLIT === "none" ? "" : SPLIT;
 const FX = flag("--fx");
 const A = await import(ENG + "dist/analyser.js"), E = await import(ENG + "dist/effects.js"), C = await import(ENG + "dist/config.js");
+const kedja = await (await import("../kedjanVag.mjs")).motorFabrik(ENG + "dist/effects.js");   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { EFFECT_KEYS } = await import(ENG + "dist/effects/registry.js");
 const cfg = JSON.parse(JSON.stringify(C.defaultConfig));
 cfg.mode = "smart"; cfg.energyDrivesMode = true; cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true; cfg.fft.hop = 128;
@@ -27,7 +28,7 @@ cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 console.log = () => {}; console.warn = () => {};
 const w = (s) => process.stdout.write(s + "\n");
 const an = A.createAnalyser(JSON.parse(JSON.stringify(C.defaultConfig))); an.setGainLock(true, 1);
-const eng = FX ? new E.EffectEngine(cfg) : null;
+const eng = FX ? new E.EffectEngine(cfg) : null; const rendera = eng ? kedja(eng) : null;
 await new Promise((r) => setTimeout(r, 200));
 const fd = fs.openSync(WAV, "r"); const SR = 48000, HOP = 128, EPOCH = 1700000000000;
 const chunk = Buffer.alloc(SR * 2), buf = new Float32Array(HOP);
@@ -41,7 +42,7 @@ for (let sec = 0; sec < SECS; sec++) {
     const ms = EPOCH + (SKIP + sec) * 1000 + (off / SR) * 1000;
     an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
     const fr = an.process(buf); hops++;
-    if (eng) { if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence }; if (ms - lastRender >= 10) { lastRender = ms; eng.render(fr); } }
+    if (eng) { if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence }; if (ms - lastRender >= 10) { lastRender = ms; rendera(fr); } }
   }
 }
 process.stderr.write(`=== CHURN END ===\n`);

@@ -6,7 +6,7 @@
  *  Tiderna är inställningar i /setup ('justerbara, så vi kan trimma in dom'). Uttoningen går aldrig under FADE_MIN_S: det är outputs
  *  golv (output.ts LampGuard), och ratten går bara mot långsammare. Tillstånd per lampa (64 lampor). */
 import type { FixtureConfig } from "../config.js";
-import { lampFadeK, sameLight, FADE_MIN_S, MIN_ON_MS, CH_MIN_ON_MS } from "../output.js";
+import { lampFadeK, sameLight, FADE_MIN_S, MIN_ON_MS, CH_MIN_ON_MS } from "../kedjan/output.js";
 
 const tal = (v: unknown, d: number, lo: number, hi: number): number => (typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : d);
 export class EffectFade {

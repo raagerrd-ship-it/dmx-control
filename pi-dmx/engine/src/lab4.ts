@@ -7,7 +7,7 @@
  * Kvällens läxor: kulörbyte på tänd lampa bara på taktens etta, allt på slagen (ingen polyrytm), explosion/urladdning bara efter en build,
  * basen tillbaka avbryter det lugna direkt. Inget vitt, ingen strobe.
  */
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import type { FixtureConfig } from "./config.js";
 import type { LabIn } from "./lab.js";
 

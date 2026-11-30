@@ -31,7 +31,7 @@ analyser_shared.check(os.path.normpath(os.path.join(HERE, '..', 'src')), os.path
 if not files_arg:
     # alla toppniva-js + underkatalogerna effects/ och heartbeat/ (2026-09-23: heartbeat/ ar ny - se mkdir -p nedan)
     files_arg = [f for f in os.listdir(LOCAL) if f.endswith('.js')]
-    for sub in ('effects', 'heartbeat', 'recorder'):
+    for sub in ('effects', 'heartbeat', 'recorder', 'kedjan'):   # kedjan/ (ritningen steg 5-6, 11-30): motorn, input, skalen och output
         if os.path.isdir(os.path.join(LOCAL, sub)): files_arg += [sub + '/' + f for f in os.listdir(os.path.join(LOCAL, sub)) if f.endswith('.js')]
 # GEMENSAM ANALYSATOR (2026-09-24): vagra INNAN nagot rors pa Pi:n om analysatorn/inspelaren skiljer sig fran den
 # gemensamma (md5-manifestet i src/, och lotus-kopian om den ar utcheckad bredvid). Se analyser_shared.py.

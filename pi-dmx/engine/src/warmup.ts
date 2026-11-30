@@ -18,6 +18,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { Analyser } from "./analyser.js";
 import { EffectEngine } from "./effects.js";
+import { DmxInput } from "./kedjan/input.js";
+import { DmxOutput } from "./kedjan/output.js";
+import { byggMotor } from "./kedjan/skal.js";
+import type { Frame } from "./analyser.js";
 import type { EngineConfig } from "./config.js";
 
 export interface WarmUpResult { hops: number; ms: number; secs: number }
@@ -39,6 +43,9 @@ export function warmUpInBackground(cfg: EngineConfig, path: string, done: (r: Wa
   const an = new Analyser(scratchCfg);     // roll 'all' (ingen worker): hela process()-vagen i huvudtraden
   an.setGainLock(true, 1);
   const fx = new EffectEngine(scratchCfg);
+  // HELA KEDJAN (ritningen steg 6): skrapmotorn kör samma motor som index.ts, så output (kedjan/output.ts) också värms; sändningen är tom.
+  let senaste: Frame | null = null;
+  const motor = byggMotor(new DmxInput(() => senaste), fx, new DmxOutput(scratchCfg, { send: () => {} }, () => 0, () => {}));
   const buf = new Float32Array(HOP);
   const t0 = performance.now();
   let hops = 0, nextRenderMs = 0, off = 0;
@@ -51,7 +58,7 @@ export function warmUpInBackground(cfg: EngineConfig, path: string, done: (r: Wa
         an.setVirtualClock(ms);
         const f = an.process(buf);
         hops++; off += HOP;
-        if (ms >= nextRenderMs) { nextRenderMs += 10; fx.render(f); }   // 100 Hz som live
+        if (ms >= nextRenderMs) { nextRenderMs += 10; senaste = f; motor.tick(); }   // 100 Hz som live
       } while (off + HOP <= n && performance.now() - tSlice < BUDGET_MS);
     } catch (e) {
       // Ett kast pa skrapinstansen far ALDRIG doda motorn (ingen uncaughtException-hanterare; vakthunden skulle loopa).

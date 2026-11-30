@@ -2,6 +2,7 @@
  *  hysteresen (15 BPM) ska hålla halveringen kvar hela vägen ner till 120.
  *  Mäter pulstoppar per minut på DMX-utgången med virtuell klocka. */
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig } = await import("../dist/config.js");
 
 const frame = {
@@ -22,7 +23,7 @@ function run(seq, secPerStep) {
   const cfg = JSON.parse(JSON.stringify(defaultConfig));
   cfg.beatPulse = true;
   cfg.mode = "mono";
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   const out = [];
   let ms = 1700000000000;
   const STEP = 5;
@@ -33,7 +34,7 @@ function run(seq, secPerStep) {
     for (let k = 0; k < (secPerStep * 1000) / STEP; k++, ms += STEP) {
       Date.now = () => ms;
       performance.now = () => ms - 1700000000000;
-      const u = eng.render({ ...frame, bpm, intensity });
+      const u = rendera({ ...frame, bpm, intensity });
       let v = 0;
       for (let i = 0; i < u.length; i++) v += u[i];
       samples.push(v);

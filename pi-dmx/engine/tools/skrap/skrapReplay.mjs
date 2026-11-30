@@ -38,6 +38,6 @@ for (let off = 0; off + HOP <= nHop * VARV; off += HOP) {
   an.setVirtualClock(ms - EPOCH);
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; rendera(fr); const u = eng.universe; if (u) sum += u[0];
+  lastRender = ms; const u = rendera(fr); if (u) sum += u[0];
 }
 process.stdout.write(`skrapReplay klar (${(nHop * VARV / SR).toFixed(0)} s, kontrollsumma ${sum})\n`);

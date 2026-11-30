@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 const { Analyser } = await import("../dist/analyser.js");
 const { EffectEngine } = await import("../dist/effects.js");
+const kedja = await (await import("./kedjanVag.mjs")).motorFabrik(new URL("../dist/effects.js", import.meta.url).href);   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const { defaultConfig } = await import("../dist/config.js");
 const { EFFECTS } = await import("../dist/effects/registry.js");
 
@@ -37,12 +38,12 @@ const rows = [];
 for (const e of EFFECTS) {
   const cfg = JSON.parse(JSON.stringify(defaultConfig));
   cfg.mode = e.key; cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true; cfg.energyDrivesMode = true;
-  const eng = new EffectEngine(cfg);
+  const eng = new EffectEngine(cfg); const rendera = kedja(eng);
   let spread = 0, nn = 0, onOff = 0, lit = 0;
   for (const { fr, ms } of frames) {
     Date.now = () => ms; performance.now = () => ms - EPOCH;
     if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence };
-    const u = eng.render(fr);
+    const u = rendera(fr);
     // Lampans ljus = storsta ljusbarande kanalen i dess kanalblock. Max tacker bade rgb7 (R,G,B,DIM) och ladans
     // custom-ordning (DIM,R,G,B) utan att behova veta vilken preset som galler.
     const v = cfg.fixtures.map((fx) => { const a = (fx.address ?? 1) - 1; let m = 0; for (let k = 0; k < 4; k++) { const x = u[a + k] ?? 0; if (x > m) m = x; } return m; });

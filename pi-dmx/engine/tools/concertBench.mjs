@@ -55,7 +55,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if ((fr.dropCount ?? 0) !== lastDrop) { lastDrop = fr.dropCount ?? 0; DROPS.push(tS); }
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; const prevLook = eng.getActiveMode(); rendera(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; const prevLook = eng.getActiveMode(); const u = rendera(fr); if (!u) continue;
   if (eng.getActiveMode() !== prevLook && eng.switchWhy === 'build') BUILDSW.push(tS);
   const v = lamps.map((L) => [u[L.r] ?? 0, u[L.g] ?? 0, u[L.b] ?? 0]);
   const lv = v.map(([r, g, b]) => Math.max(r, g, b)), mx = Math.max(...lv);

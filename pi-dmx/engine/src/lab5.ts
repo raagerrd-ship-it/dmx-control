@@ -8,7 +8,7 @@
  *   STJÄRNFALL  (lugnt / okänd takt): ett stjärnfall per takt (2,5 s utan takt) sveper över raden, varannan gång åt andra hållet
  * Kvällens läxor: händelser i takt (inte drift), kulörbyte bara på ettan eller på mörk lampa, inget mot takten, basen avbryter det lugna.
  */
-import { lampLevel } from "./output.js";
+import { lampLevel } from "./kedjan/output.js";
 import type { FixtureConfig } from "./config.js";
 import type { LabIn } from "./lab.js";
 

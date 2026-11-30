@@ -19,13 +19,14 @@ const INTERVAL = Number(process.env.INTERVAL ?? 4096);
 process.env.DMX_ANALYSER_SPLIT = "";
 const A = await import(ENG + "dist/analyser.js"), E = await import(ENG + "dist/effects.js"), C = await import(ENG + "dist/config.js");
 const { EFFECT_KEYS } = await import(ENG + "dist/effects/registry.js");
+const kedja = await (await import("../kedjanVag.mjs")).motorFabrik(ENG + "dist/effects.js");   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
 const cfg = JSON.parse(JSON.stringify(C.defaultConfig));
 cfg.mode = "smart"; cfg.energyDrivesMode = true; cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true; cfg.fft.hop = 128;
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 console.log = () => {}; console.warn = () => {};
 const w = (s) => process.stdout.write(s + "\n");
 const an = new A.Analyser(JSON.parse(JSON.stringify(C.defaultConfig))); an.setGainLock(true, 1);
-const eng = FX ? new E.EffectEngine(cfg) : null;
+const eng = FX ? new E.EffectEngine(cfg) : null; const rendera = eng ? kedja(eng) : null;
 const fd = fs.openSync(WAV, "r"); const SR = 48000, HOP = 128, EPOCH = 1700000000000;
 const chunk = Buffer.alloc(SR * 2), buf = new Float32Array(HOP);
 let pos = 44, lastRender = -1e9, hops = 0;
@@ -39,7 +40,7 @@ function runSecs(n) {
       vms = EPOCH + (pos - 44 - chunk.length) / (SR * 2) * 1000 + (off / SR) * 1000;
       an.setVirtualClock(vms);
       const fr = an.process(buf); hops++;
-      if (eng) { if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || vms, bpm: fr.bpm, confidence: fr.bpmConfidence }; if (vms - lastRender >= 10) { lastRender = vms; eng.render(fr); } }
+      if (eng) { if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || vms, bpm: fr.bpm, confidence: fr.bpmConfidence }; if (vms - lastRender >= 10) { lastRender = vms; rendera(fr); } }
     }
   }
   return true;

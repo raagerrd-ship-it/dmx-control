@@ -35,7 +35,7 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   if (process.env.DUMP_MOMENTS) cfg.moment = MOM[Math.floor((ms - EPOCH) / 15000) % MOM.length];
-  rendera(fr); const u = eng.universe; if (!u) continue; frames++;
+  const u = rendera(fr); if (!u) continue; frames++;
   lamps.forEach((chs, k) => { const b = Buffer.from(chs.map((c) => u[c])); H[k].update(b); for (const c of chs) lit[k] += u[c]; });
 }
 const cpu = process.threadCpuUsage(cpu0); an.__stopWorker?.();

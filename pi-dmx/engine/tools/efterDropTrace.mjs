@@ -58,7 +58,7 @@ for (let off = 0; off + HOP <= end; off += HOP) {
   if (LIVE_KICK && fr.kick) { kickEv = true; eng.registerKick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6); }
   if (fr.kick) kickPend = 1;
   if (!kickEv && ms - lastRender < STEP_MS && lastRender >= 0) continue;
-  lastRender = ms; rendera(fr); const u = eng.universe; if (!u) continue;
+  lastRender = ms; const u = rendera(fr); if (!u) continue;
   const o = eng.out;
   const ceil = (o.calCeil * 0.95 + (o.calCeil - o.calCeil * 0.95) * Math.max(0, Math.min(1, o.calDrop))) * o.calMaster;
   const liftEnd = eng.dropLiftUntil + 3000, miniEnd = eng.miniLiftUntil + 1500;
