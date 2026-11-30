@@ -51,6 +51,7 @@ const SEC_CEIL = 0.65, SEC_CEIL_BUILD = 0.85;
 import { hsvToRgb, hsv as hsvFx } from "./effects/color.js";
 import { slotSize } from "./effects/rig.js";
 import { MomentLayer } from "./moment.js";
+import { RaData } from "./effects/radata.js";   // rå data i effektdelen (ritningen steg 9): audio, basgolvet, punch, banden, gravitationen, glittret
 const ZERO3: [number, number, number] = [0, 0, 0];
 /** TALFÄLTEN SOM DECIMALTAL FRÅN START (10-16, GC-jakten): ett fält som startar som heltal (`= 0`) och senare får ett decimaltal byter
  *  objektets form (V8 'map') - då kastas all optimerad kod som läser objektet ('wrong map'-deopt) och det hände fält för fält, minut för
@@ -308,7 +309,6 @@ export class EffectEngine {
   private get showLead(): number { return (this.cfg.showLeadMs ?? SHOW_LEAD_DEFAULT) - GRID_EARLY_MS; }
   private beatTrust = 0;
   // SKRAPJAKTEN 10-01: objekt/arrayer som render() fyller i stallet for att skapa nya varje ruta (200 Hz). Lases bara synkront.
-  private bandsBuf: number[] = [0.5, 0.5, 0.5, 0.5, 0.5];
   private specBuf: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   /** EDGE-SÄKER KICK. frame.kick är en enframs-boolean på analysatorns 375 Hz
    *  medan render kör 100 Hz → en direkt läsning missar ~73 % av kickarna.
@@ -392,8 +392,8 @@ export class EffectEngine {
     }
     return rgb;
   }
-  private warmMs = 0;
-  private bassBaseline = 0.35;   // bas-golv (tyst basnivå) för bas-punch
+  /** RÅ DATA I EFFEKTDELEN (effects/radata.ts, ritningen steg 9): audio, basgolvet och punchen, banden, gravitationen, glittret. */
+  private rd = new RaData();
   private rok = new Rok();   // rökbeslutets nyckelknippor (rok.ts); maskinens gränser i output (kedjan/output.ts RokMaskin)
    private tickNow = false; private rNowP = 0; private rNowWall = 0; private rDt = 0; private rDtT = 0; private rBeatMs = 0; private rBeatEnv = 0; private rMd = 0; private rT = 0; private rAnchorHue = 0; private rDrive = 0; private rInputGate = 0;   // RUTANS TAL (se EN KLOCKA PER RUTA): fält i stället för argument - ett decimaltal som skickas till en metod packas in (GC-jakten 10-16)
   private secCeil = 1; private histAt = -1e12; private rampLvl = 0; private levelRamp = 1; buildProg = 0;   // BUILD SOM HÅLLER OCH LANDAR
@@ -401,7 +401,7 @@ export class EffectEngine {
   private dropEnv = 0;           // drop-envelope: full attack → håll → mjuk fade
   private dropColEnv = 0;        // BARA full drop: dropfarg + vit karna (minidrop/nastan-drop lyfter bara ljusstyrkan)
   eSimple = 0; private eBass = 0; private bLo = 0; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se B_CURVE); spreadM0 = BASGANG
-  private trebleEnv = 0; private airEnv = 0; private punchEnv = 0; private belowSince = 0;   // glitter-enveloper (ctx.trebleEnv/airEnv)
+  private belowSince = 0;   // tystnadsgrindens klocka (glitter-enveloperna och punchen ligger i effektdelen, effects/radata.ts)
   private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // KULÖRTONING per lampa (visad kulör, förra ljuset)
   private xfMode: Mode | '' = ''; private xfFrom: EffectDef | undefined; private xfAt = 0; private rXw = 1;   // ÖVERTONING MELLAN EFFEKTER (se stegets kommentar vid EFFECT_MAP.get)
   private blackOn = new Uint8Array(64); private blackAt = new Float64Array(64);   // uttryckligt svart per lampa (se SVART = SLÄCKT)
@@ -427,9 +427,7 @@ export class EffectEngine {
 
 
 
-  private gravLevel = 0;         // gravitations-VU: nivå som faller med gravitation
-  private gravVel = 0;           // dess hastighet
-  private gravPeak = 0;          // peak-håll (sjunker långsamt)
+  // (GRAVITATIONS-VU:n - gravLevel, gravVel, gravPeak - ligger i effektdelen sedan ritningen steg 9, effects/radata.ts.)
   /** Silence gate: fade the whole rig to black when no music plays. */
   private inputLowSince = 0;     // väggklocka: sedan när nivån legat under gränsen
   private inputOff = false;      // ingången bedöms avstängd → riggen mörk
@@ -618,7 +616,7 @@ export class EffectEngine {
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
     const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
-    const ctx = this.ctx, bands = this.bandsBuf, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
+    const ctx = this.ctx, bands = this.rd.band, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
     const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
@@ -758,9 +756,7 @@ export class EffectEngine {
     // user can visually locate each fixture in the room. Bypasses audio/mode. (Testlägena körs i output.)
     if (testlage(this.cfg) !== 0) { lj.lage = 2; return lj; }
     lj.lage = 0;
-        // Normalize against the AGC target so "at target loudness" = full drive —
-        // the AGC otherwise parks the level around ~0.5 and v never reaches 1.
-        const audio = Math.min(1, (frame.level / Math.max(0.15, this.cfg.detection.autoGainTarget)) * (0.35 + this.cfg.sensitivity * 0.5));
+        // (audio - frame.level mot AGC-målet - räknas i effektdelen sedan ritningen steg 9, effects/radata.ts; stegas efter tystnadsgrinden nedan.)
         // beatPulse: mjuk, kontinuerlig puls på BPM-rutnätet (PLL:en riktar fasen
         // mot faktiska slag). Kontinuerlig — funkar även när kick-detektorn är
         // gles (komprimerad signal fyrar sällan), till skillnad från ren kick-puls.
@@ -795,45 +791,8 @@ export class EffectEngine {
         // också av grid-/drop-grindarna (> 0.5) som ska fortsätta kräva riktig tillit.
         // (Taktpulsen till lamporna - beatMulNow, transient-/stigningspuls, djup, peak-hold - borttagen 2026-10-10: TRE STEG FOR LJUSET.
         //  Effekterna har sin egen puls (c.heart, ctx.beatPulse/heartPulse); tilliten ovan laser dirigentens grindar.)
-    // BAS-PUNCH: en hård/utdragen basstöt (drop) saknar transient, och på en
-    // komprimerad signal svänger bas-energin lite. Så spåra ett bas-GOLV = den
-    // TYSTA basnivån (sjunker mot tystnad på ~0.4s, stiger mkt långsamt ~5s). En
-    // drop ligger då tydligt ÖVER golvet → punch som HÅLLER tills golvet hinner ikapp.
-    // LÅTSTART: bas-golvet har spårat TYSTNADEN (~0). Utan detta skulle bassPunch
-    // pinnas på max i ~5s när låten drar igång (golvet kryper ikapp på 0.004) →
-    // md-boost plattar hela introt till ett ljust svep. Under warmup
-    // (~första 3s aktiv musik) låter vi golvet snabb-komma-ikapp så punchen bara
-    // fyrar på VERKLIGA basstötar över den etablerade nivån, inte på hela introt.
-    const bassRise = this.warmMs < 3000 ? 0.05 : 0.004;
-    if (frame.energy < this.bassBaseline) this.bassBaseline += (frame.energy - this.bassBaseline) * 0.05;
-    else this.bassBaseline += (frame.energy - this.bassBaseline) * bassRise;
-    // "Goa slaget": den utjämnade bas-svallen (över baslinjen) OCH — för LÅG LATENS —
-    // det SNABBA kick-anslaget från 512-detektionen (fyrar direkt vid lastKickBoost,
-    // ~15ms tidigare än det utjämnade bandet + onset.kick från dubbel-FFT:n som extra
-    // säkring). Max av dem → punchen sitter på slaget.
-    // LÅST: hjärtslaget ägs av beatPulse (beatEnv) — EN ren puls på slaget.
-    // Den per-slag-bloom som kickfixen väckte la sig som en ANDRA blixt bredvid
-    // (grid vs kick ur fas → dubbel; efter grid-retiming ett snabbt flimmer <75 ms
-    // eftersom beatTick inte sammanfaller EXAKT med beatEnv-toppen) och gjorde
-    // hjärtslaget otydligt. Så: ingen per-slag-bloom när låst — bloomen är kvar
-    // för DROPS (sustained-svallet + dropEnv). Olåst: kicken är enda taktcuen,
-    // behåll bloomen på den. (Ägaren live 2026-09-02: flimmer + otydligt slag.)
+    // (BAS-PUNCHEN - basgolvet bassBaseline, dunk-ratio, per-slag-punchen - räknas i effektdelen sedan ritningen steg 9, effects/radata.ts.)
     const beatOk = this.beatTrust > 0.5;   // EN tillitsgrind per ruta: punchen, chase-steget och drops-effekten
-    const punchLocked = beatOk;
-    const kickHitFast = Math.max(0, 1 - (nowP - this.lastKickBoost) / 180);
-    // DUNK-RATIO (Gemini): anslag/energi i låg-enden — hög = knivskarp kick, låg =
-    // smetig ihållande basnot. Grinda den UTJÄMNADE bas-svallen mjukt av den så bara
-    // riktiga transienter driver punch (de snabba kick-delarna fyrar ändå).
-    const dunkRatio = (frame.onset.kick + frame.onset.sub) / (frame.spec.kick + frame.spec.sub + 0.01);
-    const sustained = Math.max(0, (frame.energy - this.bassBaseline - 0.05) * 4) * Math.min(1, dunkRatio / 0.4);
-    // Ogrindad onset.kick fyrar på den RÅA kicken → skulle återinföra dubbeln när
-    // låst. Då äger grid-timade kickHitFast slaget; olåst behålls onset som säkring.
-    // PER-SLAG-PUNCH bara när OLÅST (då kicken är enda taktcuen). Låst → 0, så
-    // beatPulse äger slaget rent. `sustained` (bas-svallet) ligger kvar i båda
-    // fallen → DROPS bloomar fortfarande.
-    const perBeatPunch = punchLocked ? 0 : Math.max(kickHitFast * 0.9, frame.onset.kick * 0.85);
-    const bassPunch = Math.max(0, Math.min(1, Math.max(sustained, perBeatPunch)));
-    // Uniform bas-punch borttagen ur master — effekterna äger sitt slag via ctx.punch.
     // Effekt-drive (silence-gate + beat-puls). Ljus-taket (cfg.master) läggs SIST
     // i cal-remappen istället — som ett äkta output-tak [onCh..tak], inte en
     // innehålls-skalning som gamma/kalibrering annars komprimerar bort.
@@ -937,8 +896,12 @@ export class EffectEngine {
       if (this.belowSince === 0) this.belowSince = nowP;
       if (nowP - this.belowSince >= holdMs) this.silenceGate = 0;
     }
-    // Warmup-räknare för baslinjen: ackumulera medan aktiv, nollställ vid tystnad.
-    if (this.silenceGate > 0.5) this.warmMs += dtSec * 1000; else this.warmMs = 0;
+    // RÅ DATA I EFFEKTDELEN (ritningen steg 9, effects/radata.ts): audio, basgolvet och punchen, banden, gravitationen, glittret och
+    // basgolvets uppvärmning (sist, efter tystnadsgrinden som förr). Samma ordning och samma tal som när de låg här i render.
+    const rd = this.rd;
+    rd.kickAt = this.lastKickBoost; rd.kickEnv = kickEnv; rd.beatOk = beatOk; rd.grind = this.silenceGate;
+    rd.steg(info, this.cfg);
+    const audio = rd.audio;
     if (effMode === "wave") this.wavePhase += dtSec * (1.6 + audio * 4);
 
     // Drops: each beat/kick fires the next lamp in a fresh pure color.
@@ -1026,29 +989,7 @@ export class EffectEngine {
     }
     const tempoDeep = Math.max(0, Math.min(1, (beatMs - 340) / 260));   // 0 snabbt .. 1 långsamt
     const punchFloor = 0.5 - tempoDeep * 0.42;                            // 0.5 (snabbt) .. 0.08 (långsamt)
-    // Per-lampa frekvensband (driver aurora/twin + fixture.bands).
-    // NU ur dubbel-FFT:ns separerade, per-band-AGC-spektrum i stället för det grova
-    // 512-trebandet → renare, mer musikaliskt per-lampa-svar som alltid nyttjar range.
-    const s = frame.spec;
-    const bands = this.bandsBuf;
-    bands[0] = Math.max(s.kick, s.bass);                                       // "bass": låg-end (kick+bas)
-    bands[1] = Math.max(s.lowMid, s.mid);                                      // "mid": röst/synth/virvel
-    bands[2] = Math.max(s.treble, s.air);                                      // "treble": hi-hats/cymbaler/luft
-    bands[3] = Math.min(1, Math.max(s.kick, frame.onset.kick) * 0.6 + kickEnv * 0.6);  // "kick": transient
-    bands[4] = Math.max(0, (0.5 - audio) * 2) * 0.6;                           // "low": lugn glöd när tyst, ur vägen när högt
-    // DRUM-KIT onset-envelopes: nu FÄRDIGBERÄKNADE i analysern PÅ HOP-TAKT (375Hz)
-    // → varje anslag fångas, aldrig missat mellan två render-frames. Effekten är en
-    // ren konsument. (Flyttat hit; tau 60/110/150ms bevarade i analyser.ts.)
-    // GRAVITATIONS-VU: ljudet knuffar nivån UPP; sen faller den med gravitation.
-    // En separat peak-prick håller senaste toppen och sjunker långsamt.
-    // Knuffas UPP av låg-enden (kick-anslag + bas), inte av bred-bandsnivån →
-    // varje kick är en fysisk knuff uppåt, sen faller den. Litet audio-golv så
-    // sustained höga partier håller den delvis uppe.
-    const gPush = Math.max(frame.onset.kick, frame.spec.sub, frame.spec.bass * 0.9, audio * 0.4);
-    if (gPush > this.gravLevel) { this.gravLevel = gPush; this.gravVel = 0; }   // knuff upp
-    else { this.gravVel -= 2.8 * dtSec; this.gravLevel = Math.max(0, this.gravLevel + this.gravVel * dtSec); }
-    if (this.gravLevel > this.gravPeak) this.gravPeak = this.gravLevel;
-    else this.gravPeak = Math.max(0, this.gravPeak - 0.45 * dtSec);   // peak sjunker långsamt
+    // (BANDEN per lampa och GRAVITATIONS-VU:n räknas i effektdelen sedan ritningen steg 9, effects/radata.ts, stegad ovan.)
     // Effekternas önskemål om specialenheter, samlade över lamporna.
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     const effect = EFFECT_MAP.get(effMode);
@@ -1063,18 +1004,12 @@ export class EffectEngine {
     ctx.cfg = this.cfg; ctx.frame = frame; ctx.t = t; ctx.count = count;
     ctx.section = frame.section || 'intro'; ctx.sectionAgeMs = frame.sectionAgeMs || 0; ctx.sectionIndex = frame.sectionIndex || 0;
     ctx.sectionEntry = Math.max(0, 1 - (frame.sectionAgeMs || 1e9) / 400); ctx.sectionTier = frame.sectionTier ?? 1; ctx.expectHighInMs = frame.expectHighInMs ?? -1; ctx.levelVsHighDb = frame.sectionLevelVsHighDb ?? 0; ctx.repeatSim = frame.repeatSim || 0;
-    // PUNCH MED AVKLINGNING (2026-10-10): bassPunch spikade ruta for ruta och gav fladder rakt in i ljuset (chase 39 -> 4 utan den).
-    // Upp direkt, ~120 ms avklingning - dunken behaller sin skarpa uppgang men blir EN puls i stallet for ett flimmer.
-    this.punchEnv = Math.max(bassPunch, this.punchEnv * Math.exp(-dtSec / 0.12));
-    ctx.audio = audio; ctx.kickEnv = kickEnv; ctx.punch = this.punchEnv;
+    // RÅ DATA (effektdelen, effects/radata.ts): punchen med avklingning, gravitationen och glitter-enveloperna till effekterna.
+    ctx.audio = audio; ctx.kickEnv = kickEnv; ctx.punch = rd.punch;
     ctx.bassBody = this.eBass;   // BASGANG: basgången till effekterna (types.ts bassBody)
-    ctx.dropEnv = this.dropEnv; ctx.gravLevel = this.gravLevel;
-    ctx.gravPeak = this.gravPeak; ctx.drum = frame.drum;
-    {   // GLITTER-ENVELOPER (se types.ts trebleEnv/airEnv): upp direkt, ~120 ms avklingning
-      const gk = Math.exp(-dtSec / 0.12), o = frame.onset;
-      this.trebleEnv = Math.max(o?.treble ?? 0, this.trebleEnv * gk); this.airEnv = Math.max(o?.air ?? 0, this.airEnv * gk);
-      ctx.trebleEnv = this.trebleEnv; ctx.airEnv = this.airEnv;
-    }
+    ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
+    ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
+    ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
     ctx.beatIdx = beatIdx; ctx.hueIdx = Math.floor(beatIdx / 16) * 16; ctx.beatFrac = beatFracFx; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
     // TVAGRUPPERING: vaxlar per look (smartCount) och var 32:e slag - "skiftar ibland mellan varannan och inre/yttre".
     ctx.grouping = (((v.lookNr + (beatIdx >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
