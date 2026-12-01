@@ -752,7 +752,7 @@ export class EffectEngine {
     const friction = Math.exp(-_dtT / 0.16);            // tröghet τ≈160 ms
     this.showVel = Math.min(5, this.showVel * friction + info.kickPuff * 2.0);   // kickarna sedan förra rutan (INPUT)
     // upp till 2.5× snabbare vid full uppbyggnad + kick-ryck ovanpå
-    this.showTime += _dtT * (1 + this.buildProg * 1.5 + this.showVel);
+    this.showTime += _dtT * (beatLocked(frame) ? frame.bpm / 120 : 1) * (1 + this.buildProg * 1.5 + this.showVel);   // ritningen steg 13d (12-01): show-tiden i analysatorns tempo
     const t = this.showTime;
     if (kickHit) this.lastKickBoost = nowP;
 
@@ -875,7 +875,7 @@ export class EffectEngine {
     // 320 ms → chase free-rullade på ~187 BPM och stegade ~2× per takt, aldrig i
     // takt. Nu: när takten är trovärdig stegar vi PÅ slaget och auto-steget är
     // bara ett skyddsnät långsammare än det långsammaste slaget (667 ms @90 BPM).
-    const autoAdvanceMs = beatOk ? 1200 : 320;
+    const autoAdvanceMs = 1200;   // ritningen steg 13c (12-01): skyddsnätet 1,2 s även utan takt (förr 320 ms = ett eget tempo)
     const advance = beatOk ? beatTick : kickHit;
     if (count > 0 && (advance || now - this.lastChaseAdvance > autoAdvanceMs)) {
       this.lastChaseAdvance = now;
