@@ -29,10 +29,14 @@ done
 tid() { node tools/refaktor/piBench.mjs $REF/analyser.js $NY/analyser.js $W/lang-20261113T160345.wav 4 | tail -1 | sed 's/.*(\(-\{0,1\}[0-9.]*\) %).*/\1/'; }
 over() { case $1 in ''|*[!0-9.-]*) return 0;; esac; awk "BEGIN{exit !($1 > 3)}"; }
 p=$(tid); echo "tid ny mot ref: $p %"; over "$p" && { p=$(tid); echo "tid omkörning: $p %"; over "$p" && { echo "TID FEL"; ok=0; }; }
-# 6. DEOPT: FEL över ref + 1, vid utslag en omkörning. --single-threaded: utan den brusar räkningen 141–147 (och 1838–2713 under last).
+# 6. DEOPT: FEL över referensen + 1, vid utslag en omkörning. --single-threaded: utan den brusar räkningen 141–147 (och 1838–2713 under last).
+# Referensen = det högsta av REF-byggets räkning och DREF. DREF 118 (ägaren 12-01: "ja 118"): ritningen steg 9-14 + effektramen gav
+# 105 -> 118, alla engångs-bailouts under uppvärmningen på nya kodvägar (status.md SLUT DMX); gränsen är 119.
+DREF=118
 dc() { node --trace-deopt --single-threaded tools/dmxDump.mjs "$PWD/$1" $W/lang-20261113T160345.wav 150 2>/dev/null | grep -c 'bailout (kind: deopt'; }
-d0=$(dc $REF); d1=$(dc $NY); echo "deopt $d0 -> $d1"
-[ "$d0" -gt 0 ] && [ "$d1" -le $((d0 + 1)) ] || { d0=$(dc $REF); d1=$(dc $NY); echo "deopt omkörning $d0 -> $d1"; [ "$d0" -gt 0 ] && [ "$d1" -le $((d0 + 1)) ] || { echo "DEOPT FEL"; ok=0; }; }
+dg() { [ "$1" -gt 0 ] && [ "$2" -le $(( ($1 > DREF ? $1 : DREF) + 1 )) ]; }
+d0=$(dc $REF); d1=$(dc $NY); echo "deopt $d0 -> $d1 (referens $(( d0 > DREF ? d0 : DREF )))"
+dg "$d0" "$d1" || { d0=$(dc $REF); d1=$(dc $NY); echo "deopt omkörning $d0 -> $d1"; dg "$d0" "$d1" || { echo "DEOPT FEL"; ok=0; }; }
 # 7. LOTUS: samma bygge med lotus profilfil (kopior under .arena/flytten/lotus). --style lotus odelat och inline (analysatorn matar klockan själv), Date.now = ljudklockan.
 L=.arena/flytten/lotus; LP=../../../lotus-light-link/pi/src/audio-analyser/analyserProfile.ts
 lp() { rm -rf "$2"; mkdir -p "$L"; cp -r "$1" "$2"; npx tsc $LP --outDir "$2" --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck --types node && grep -q "envPrefix: 'LOTUS_'" "$2/analyserProfile.js" || { echo "LOTUSBYGGE FEL $2"; ok=0; }; }
