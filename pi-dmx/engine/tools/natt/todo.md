@@ -1,3 +1,14 @@
+REGLER FÖR BÄNKNING (ägaren 2026-12-01, gäller VARJE natt, läs före allt annat). Bakgrund: natten 12-01 lade ~2 h ljusdomare (9 frön, övning +
+  kontroll, bas + prov) på en ändring i EN effekt (PUMP_VILA) och fick -0,03 = ingenting. Pump spelar bara några procent av tiden, så domaren på hela
+  filerna späds ut till noll. Ägaren: "är det slutavstämning för enbart en effekt?? som har tagit kanske 2 timmar totalt? känns inte helt bra".
+  1. ÄNDRING I EN EFFEKT: mät bara på avsnitten där effekten spelar (dirigentens val ur konsertReplay/showTight --dirigent-alla, t.ex. sektionlook.py).
+     Hela ljusdomaren (ljusskak/bank.py --hela, flera frön) körs bara om avsnittsmåttet visar en tydlig skillnad. Annars: skriv provet i idébanken
+     som "ägarens öga i ladan" och gå vidare.
+  2. SNABB SÅLLNING FÖRST: ett frö på övningsfilerna. Ser det ut som brus (inom ±7 på övningen) stannar provet där; kontrollmängden och fler frön
+     bara för det som klarar sållningen.
+  3. BÄNKARNA STOPPAR 07:00: ingen bänk får starta efter 07:00, och en bänk som kör 07:00 avbryts (spara det som hunnits, skriv var den stannade).
+     Datorn ska vara fri på dagen (huvudsessionens avstämningar och lotus-mätningar fick vänta 09:20-10:43 den 12-01).
+
 NATTEN 2026-12-01 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat; HEAD 0e25be2f = ritningen steg 3-9 ovanpå cbb80620):
 UPPDRAG: inga nya. KLART 2026-12-01: NÄSTA 11-30 (c) mätt (nytt tools/natt/sektionlook.py + concertBench --rader ut.json, opt-in, konsert-json
   oförändrad): 171840 refrängen spelar kickregn 85 s (0,43), varannan 63 s (0,356), mellanslag 24 s (0,36); versen pump 57 s (0,463, 166-183 s 0,646).
