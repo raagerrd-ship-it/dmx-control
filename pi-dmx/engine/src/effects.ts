@@ -62,6 +62,7 @@ export function doubleFields(o: object): void {   // (används också av dirigen
   for (const k of Object.keys(r)) { const v = r[k]; if (typeof v === 'number') { r[k] = 0.5; r[k] = v; } }
 }   // ingen effekt: svart (kopieras, muteras aldrig)
 import type { EffectDef } from "./effects/types.js";
+import { EffektRam } from "./kedjan/effektram.js";   // ÖVERGÅNGEN MELLAN EFFEKTER: effektramen, samma fil som lotus (ritningen steg 14)
 import type { EffectContext } from "./effects/types.js";
 
 /** LJUSET SOM EFFEKTEN LÄMNAR (ritningen steg 6, 2026-11-30): motorn för det vidare till heartbeat och output (kedjan/output.ts).
@@ -403,7 +404,7 @@ export class EffectEngine {
   eSimple = 0; private eBass = 0; private bLo = 0; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se B_CURVE); spreadM0 = BASGANG
   private belowSince = 0;   // tystnadsgrindens klocka (glitter-enveloperna och punchen ligger i effektdelen, effects/radata.ts)
   private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // KULÖRTONING per lampa (visad kulör, förra ljuset)
-  private xfMode: Mode | '' = ''; private xfFrom: EffectDef | undefined; private xfAt = 0; private rXw = 1;   // ÖVERTONING MELLAN EFFEKTER (se stegets kommentar vid EFFECT_MAP.get)
+  private readonly ram = new EffektRam<Mode>(undefined, 0.001);   // ÖVERTONING MELLAN EFFEKTER: effektramen (se stegets kommentar vid EFFECT_MAP.get); en utgående look under 0,1 % släpps
   private blackOn = new Uint8Array(64); private blackAt = new Float64Array(64);   // uttryckligt svart per lampa (se SVART = SLÄCKT)
   // TERMISK BUDGET. En fast cooldown vet inte skillnad på en 0.5s-puff och en
   // 3s-puff — den räknar TIDEN MELLAN, inte ARBETET. Ibiza LSM1500PRO orkar
@@ -616,7 +617,7 @@ export class EffectEngine {
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
     const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
-    const ctx = this.ctx, bands = this.rd.band, xFrom = this.xfFrom, xw = this.rXw, xu = 1 - xw; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
+    const ctx = this.ctx, bands = this.rd.band, xs = this.ram.poster, xFrom = xs.length > 1, xw = this.ram.nu ? this.ram.nu.w : 1; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
     const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
@@ -637,12 +638,13 @@ export class EffectEngine {
           ctx.group = ctx.grouping === 'innerouter' ? ((count < 3 ? i % 2 === 1 : (sl === 0 || sl === ns - 1)) ? 1 : 0) : i % 2; }
         if (fx?.bands?.length) { let mb = -Infinity; for (let k = 0; k < fx.bands.length; k++) mb = Math.max(mb, bands[BAND_IDX[fx.bands[k]]]); ctx.band = mb; }   // = Math.max(...fx.bands.map(...)) utan spread/closure
         else ctx.band = bands[i % bands.length];
-        let xo0 = 0, xo1 = 0, xo2 = 0; if (xFrom) { const xo = xFrom.render(ctx); xo0 = xo[0]; xo1 = xo[1]; xo2 = xo[2]; }   // ÖVERTONING: den gamla effektens färg (dess önskemål nollas nedan)
+        let xo0 = 0, xo1 = 0, xo2 = 0;   // ÖVERTONING: de utgående looksens färg, viktad (deras önskemål nollas nedan)
+        if (xFrom) for (let k = 0; k < xs.length; k++) { const q = xs[k], d = q === this.ram.nu ? undefined : EFFECT_MAP.get(q.effekt); if (d) { const xo = d.render(ctx); xo0 += xo[0] * q.w; xo1 += xo[1] * q.w; xo2 += xo[2] * q.w; } }
         ctx.want.strobe = undefined; ctx.want.blinder = undefined;
         ctx.want.uv = undefined; ctx.want.laser = undefined; ctx.want.fog = undefined;
         ctx.want.hazer = undefined; ctx.want.co2 = undefined; ctx.want.energy = undefined;
         rgb = effect ? this.lampColor(i, effect.render(ctx)) : this.lampColor(i, ZERO3);   // (se lampColor)
-        if (xFrom) { rgb[0] = rgb[0] * xw + xo0 * xu; rgb[1] = rgb[1] * xw + xo1 * xu; rgb[2] = rgb[2] * xw + xo2 * xu; }
+        if (xFrom) { rgb[0] = rgb[0] * xw + xo0; rgb[1] = rgb[1] * xw + xo1; rgb[2] = rgb[2] * xw + xo2; }
         if (!own) rgb = this.effektNiva(rgb, ctx, fxToggle);   // STEG 1 forts.: effektens niva och drop-looken (se effektNiva)
         // EFFEKTENS ÖNSKEMÅL. Den vet sin egen dramaturgi bäst; motorn avgör om det
         // blir av (fixturen måste ha rollen, och rök går genom hårdvaruskyddet).
@@ -994,12 +996,12 @@ export class EffectEngine {
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     const effect = EFFECT_MAP.get(effMode);
     // ÖVERTONING MELLAN EFFEKTER (dirigenten, fade-planen steg 4, ägaren 11-12: 'Lägg även till den'): när dirigenten byter effekt tonas
-    // den gamla ut och den nya in i STEG 1 (effektens färg, före energin) över cfg.lookFadeMs. 0 = direkt byte som förr (standard,
-    // DMX-md5-identiskt). Drop/minidrop slår direkt: en smäll avbryter övertoningen. Uttoningen (heartbeat, kedjan/heartbeat.ts) gäller efteråt.
-    { const ms = this.cfg.mode === "smart" ? Math.max(0, Math.min(3000, this.cfg.lookFadeMs ?? 0)) : 0;
-      if (effMode !== this.xfMode) { this.xfFrom = ms > 0 && this.xfMode !== '' ? EFFECT_MAP.get(this.xfMode) : undefined; this.xfAt = nowWall; this.xfMode = effMode; }
-      if (this.xfFrom && (ms <= 0 || dropHit || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < v.miniBangUntil || nowWall < v.dropBangUntil || nowWall - this.xfAt >= ms)) this.xfFrom = undefined;
-      this.rXw = this.xfFrom ? (nowWall - this.xfAt) / ms : 1; }
+    // den gamla ut och den nya in i STEG 1 (effektens färg, före energin) över cfg.lookFadeMs. 0 = direkt byte som förr (standard).
+    // EFFEKTRAMEN (kedjan/effektram.ts, samma fil som lotus, ritningen steg 14, 12-01): lotus kurva (exponentiell glidning, lookFadeMs =
+    // intoningstiden) i stället för den linjära övertoningen. Drop/minidrop slår direkt: smällen avbryter övertoningen. Uttoningen
+    // (heartbeat, kedjan/heartbeat.ts) gäller efteråt. Blandningen (färg per lampa ur looksen) är DMX:s egen, i renderLamps.
+    this.ram.steg(effMode, dtSec * 1000, this.cfg.mode === "smart" ? Math.max(0, Math.min(3000, this.cfg.lookFadeMs ?? 0)) : 0,
+      dropHit || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < v.miniBangUntil || nowWall < v.dropBangUntil);
     const ctx = this.ctx;
     ctx.cfg = this.cfg; ctx.frame = frame; ctx.t = t; ctx.count = count;
     ctx.section = frame.section || 'intro'; ctx.sectionAgeMs = frame.sectionAgeMs || 0; ctx.sectionIndex = frame.sectionIndex || 0;
