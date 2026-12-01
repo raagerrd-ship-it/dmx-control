@@ -32,10 +32,13 @@ ENGINE = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from ladan import SHOW_ENV   # ladans sanning: det som faktiskt kor i riggen (utover kodens standard)
 
-MIXAR = [('pop', 'tools/pop_ladan.wav'), ('megamix', 'tools/megamix_ladan.wav')]
+# 12-01: de gamla inspelningarna (pop_ladan, megamix_ladan, ladan-2026-10-xx, frozen6) ar ARKIVERADE sedan 11-13 (agaren: klippta,
+# 'arkivera/ta bort dom ... sa vi inte rakar anvanda dom'). Mixarna ar nu ovningsfilerna fran 11-13 (samma som bank.py WAVS);
+# kontrollfilerna 11-14 ror natten inte. Scoreboardens kolumner pop/mega/1021 = l160345/l151659/l171840 fran och med 2026-12-01.
+MIXAR = [('pop', 'tools/ladan-2026-11-13/lang-20261113T160345.wav'), ('megamix', 'tools/ladan-2026-11-13/lang-20261113T151659.wav')]
 # AGARENS MATT (natt 10-22, uppdrag 10-21): ljus mot LJUDETS basanslag (ljusLag.py, inte frame.kick som ar brus - fynd 10-19) och
 # sektionsetiketten mot ljudets nivaskiften + fladder (sektionLag.mjs). Mixarna + kvallens inspelning 10-21 (ratt aux-niva).
-ARLIGA = MIXAR + [('lang1021', 'tools/ladan-2026-10-21/lang-20261021T203952.wav')]
+ARLIGA = MIXAR + [('lang1021', 'tools/ladan-2026-11-13/lang-20261113T171840.wav')]
 
 
 def run_ljuslag(wav, env):
@@ -49,6 +52,7 @@ def run_tempomix(env):
     # TEMPOMIXEN (2026-10-30): korpusklippen skarvade till en mix med katalogfacit - rätt tempo andel av tiden, lås efter låtbyte, hopp inom låt
     import tempfile
     fd, js = tempfile.mkstemp(suffix='.json'); os.close(fd)
+    if not os.path.isdir(os.path.join(ENGINE, 'tools', 'frozen6')): return {'fel': 'frozen6 arkiverad 11-13 (agaren) - ingen tempomix'}
     r = subprocess.run(['node', 'tools/tempoMix.mjs', 'tools/frozen6', '--all', '--n', '400', '--json', js], cwd=ENGINE, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
     try:
         t = json.load(io.open(js, encoding='utf-8'))['T']
@@ -77,13 +81,14 @@ def run_sektionlag(wavs, env):
 # KVALLEN I ETT SVEP (natt 10-25, matfalla 53): bankarna kor varje lang-fil med ny motor -> kvallens minne (lookPlayMs, seenLooks,
 # recentLooks, prevSongLook) nollas per fil. Rod trad mats darfor pa 10-11-kvallens 23 lang skarvade till EN wav (141 min, ra PCM
 # efter 44-byteshuvudet, mono 48k) genom konsertReplay som live (--step 5 --delad-cfg --live-kick) + rodTrad.mjs.
-KVALL_DIR = 'tools/ladan-2026-10-11'
+KVALL_DIR = 'tools/ladan-2026-11-13'   # 12-01: ovningsfilerna (10-11-kvallen arkiverad 11-13); 172432 som den lagade kopian (helt filhuvud)
 KVALL_WAV = KVALL_DIR + '/kvall-svep.wav'
+KVALL_FILER = ['lang-20261113T151659.wav', 'lang-20261113T160345.wav', 'lang-20261113T171840.wav', 'lang-20261113T172432-lagad.wav']
 
 
 def kvall_wav():
     import glob, struct
-    fs = sorted(glob.glob(os.path.join(ENGINE, KVALL_DIR, 'lang-*.wav')))
+    fs = [os.path.join(ENGINE, KVALL_DIR, n) for n in KVALL_FILER if os.path.exists(os.path.join(ENGINE, KVALL_DIR, n))]
     ut = os.path.join(ENGINE, KVALL_WAV)
     if not fs: return None
     n = sum(os.path.getsize(f) - 44 for f in fs)
