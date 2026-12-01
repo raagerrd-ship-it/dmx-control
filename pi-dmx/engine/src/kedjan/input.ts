@@ -11,8 +11,11 @@
  *   dtT       show-tidens steg: 0 så länge förra rutans nu var 0 (första rutan), annars dt
  *   kicks     kickräknaren (monoton): kopplingen (hopp.ts) anropar kick() på varje frame.kick i full 375 Hz, så ingen kick missas
  *   kickPuff  kickarnas styrka sedan förra rutan (summan, högst 1,5 per kick), som show-tidens knuff
+ *   lampor    LAMPANS KALIBRERING (ritningen steg 10, 12-01): cfg.fixtures och master, som effekten lägger sin ljusform med (sektionens
+ *             tak och rampen i lampans DMX-steg, effects.ts LJUSFORMEN). cfg sätts av motorn (skal.ts byggMotor)
  */
 import type { Frame } from "../analyser.js";
+import type { EngineConfig, FixtureConfig } from "../config.js";
 import type { InputBlock } from "./motor.js";
 
 export interface DmxInfo {
@@ -22,15 +25,19 @@ export interface DmxInfo {
   nu: number; vagg: number; dt: number; dtT: number;
   /** Kicken: räknaren (monoton) och styrkorna sedan förra rutan. */
   kicks: number; kickPuff: number;
+  /** Lampans kalibrering: lamporna (cfg.fixtures) och master (cfg.master, standard 1). */
+  lampor: FixtureConfig[]; master: number;
 }
 
 export class DmxInput implements InputBlock<DmxInfo> {
   /** Samma objekt varje tick (inget skräp per tick). Talfälten är decimaltal från start (formen, GC-jakten 10-16). */
-  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5 };
+  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], master: 0.5 };
   private lastNu = performance.now();   // förra rutans nu (första rutan: när blocket skapades)
   private lastShow = 0.5;               // förra rutans nu för show-tiden (0 = ingen ruta än)
   private kicks = 0;
   private puff = 0.5;
+  /** Systemets inställningar (lampornas kalibrering): sätts av motorn (skal.ts byggMotor). */
+  cfg: EngineConfig | null = null;
   /** senaste = analysatorns senaste frame, null innan något ljud har kommit. */
   constructor(private readonly senaste: () => Frame | null) { this.lastShow = 0; this.puff = 0; this.info.kickPuff = 0; }
   /** KICKEN (kopplingen, hopp.ts, per hopp): strength ~0.4..1.0 (skalas av basens styrka). */
@@ -51,6 +58,7 @@ export class DmxInput implements InputBlock<DmxInfo> {
     i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
     this.lastShow = nu;
     i.kicks = this.kicks; i.kickPuff = this.puff; this.puff = 0;
+    const cfg = this.cfg; if (cfg) { i.lampor = cfg.fixtures; i.master = cfg.master ?? 1; }
     return i;
   }
 }

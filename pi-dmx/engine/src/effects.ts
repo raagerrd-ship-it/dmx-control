@@ -14,7 +14,7 @@
 
 import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
-import { lampLevel, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
+import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
 import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränser i output
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
@@ -96,9 +96,9 @@ export class DmxLjus {
   specialty: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   /** Rutans klocka: nu = performance.now(), vagg = Date.now(), dt = rutans längd (s), dtT = show-tidens steg (s, 0 första rutan). */
   nu = 0.5; vagg = 0.5; dt = 0.5; dtT = 0.5;
-  /** Kalibreringens tal från effekten: drop = full drop öppnar lampans sista topp; tak = sektionens tak; ramp = rampen ovanför
-   *  släckgränsen. Taket och rampen är ljusform (ut ur output i steg 10). */
-  drop = 0.5; tak = 0.5; ramp = 0.5;
+  /** Kalibreringens tal från effekten: drop = full drop öppnar lampans sista topp. (Sektionens tak och rampen lägger effekten själv
+   *  på färgen sedan ritningen steg 10: LJUSFORMEN.) */
+  drop = 0.5;
   /** Rökbeslutet (rok.ts): knippor som vill röka, och knippor vars anledning finns (bit i = KNIPPOR[i]). */
   rokVill = 0; rokNara = 0;
 }
@@ -614,6 +614,36 @@ export class EffectEngine {
     this.rMd = md;
   }
 
+  /** LJUSFORMEN (ritningen steg 10, 2026-12-01): SEKTIONENS TAK (tak) och RAMPEN OVANFÖR SLÄCKGRÄNSEN (ramp) på lampornas färg, i
+   *  lampans DMX-steg med lampans kalibrering ur informationen (info.lampor/master; output.ts lampTakDmx, lampOnDmx, lampShare,
+   *  lampLevel). Samma räkning som output calibrate gjorde förr: lampans tak med sektionens tak (TC), rampen från starkaste kanalens
+   *  tändpunkt+1 (lampTop); varje kanals rå (r - 1) skalas med (lampTop - A) / (T0 - A) (A = kanalens tändpunkt+1, T0 = lampans eget
+   *  tak, det output nu mappar mot), så output ger samma DMX-steg. Okalibrerad lampa: rå x ramp, högst TC. Skillnaden mot förr: heartbeat
+   *  (energin, uttoningen, keepLit) och golvet mot strobe ligger efter, och rå avrundas inte här. Bara när tak eller ramp < 1. */
+  private ljusform(info: DmxInfo, count: number, tak: number, ramp: number, drop: number): void {
+    const lampor = info.lampor, master = info.master, rgb = this.lampRgb;
+    for (let i = 0; i < count; i++) {
+      const fx = lampor[i], c = rgb[i];
+      const k = c[0] > c[1] ? (c[0] > c[2] ? 0 : 2) : (c[1] > c[2] ? 1 : 2);   // starkaste kanalen
+      if (!(c[k] > 0)) continue;
+      const T0 = Math.round(lampTakDmx(fx, master, drop, 1)), TC = Math.round(lampTakDmx(fx, master, drop, tak));
+      const mxOn = lampOnDmx(fx, k);
+      if (mxOn < 0) {   // okalibrerad lampa: förr min(rå x ramp, TC), output ger nu min(rå, T0)
+        const f = ramp < 1 ? ramp : 1, cap = TC / 255;
+        for (let j = 0; j < 3; j++) if (c[j] > 0) { const sh = lampShare(fx, c[j]) * f; c[j] = lampLevel(fx, sh < cap ? sh : cap); }
+        continue;
+      }
+      const lampTop = ramp >= 1 || TC <= mxOn + 1 ? TC : mxOn + 1 + Math.round((TC - mxOn - 1) * ramp);
+      for (let j = 0; j < 3; j++) {
+        if (!(c[j] > 0)) continue;
+        const A = lampOnDmx(fx, j) + 1, r = 255 * lampShare(fx, c[j]);
+        if (T0 <= A || r < 0.5) continue;   // rå 0 = släckt kanal (noll är noll)
+        const q = lampTop > A ? (lampTop - A) / (T0 - A) : 0;
+        c[j] = lampLevel(fx, (1 + q * (r - 1)) / 255);
+      }
+    }
+  }
+
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
     const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
@@ -801,7 +831,7 @@ export class EffectEngine {
     // HJÄRTSLAGET LIGGER NUMERA SIST, efter ballistiken — se nedan. Låg det här
     // smetades det ut av utgångens decay (0,42 s), som är mycket långsammare än
     // pulsens egen (121 ms): ljuset hölls kvar mellan slagen och slaget kändes knappt.
-    const drive = this.silenceGate;   // rampen ovanför släckgränsen sänker TAKET i utgången (calRamp), inte pixlarna - se RAMPEN OVANFÖR SLÄCKGRÄNSEN
+    const drive = this.silenceGate;   // rampen ovanför släckgränsen sänker lampans TAK (ljusform, förr i utgången calRamp), inte mönstret - se RAMPEN OVANFÖR SLÄCKGRÄNSEN
     // Synlig punch: en hård basstöt (eller drop-flash) BLOOMAR färgen till full
     // styrka — inte bara ljusare master (som är osynligt när effekten redan lyser).
     // DROP: analysatorn AVGÖR om det är en drop (frame.dropCount är MONOTON). Vi
@@ -888,7 +918,7 @@ export class EffectEngine {
     // relativ - knappt hörbar musik gav fullt ljus. Nu: ljuset skalas från 0 vid släckgränsen till fullt vid LEVEL_RAMP x släckgränsen,
     // på en nivå som följer upp direkt och ner mjukt (LEVEL_RAMP_FALL_S) så korta luckor inte dimmar. Ladans musik: level median 0,19.
     // 11-01 RAMPEN SÄNKER TAKET, INTE PIXLARNA: som pixelfaktor (0,02-0,05 strax över gränsen) avrundades effektens pixlar till 0/1 och
-    // lamporna studsade släckt <-> tändpunkt+1 = flimmer vid tänkläget. Nu går den till utgången (calRamp): lampans tak glider från
+    // lamporna studsade släckt <-> tändpunkt+1 = flimmer vid tänkläget. Nu går den till LJUSFORMEN (förr utgången calRamp): lampans tak glider från
     // tändpunkt+1 vid gränsen till fullt vid LEVEL_RAMP x gränsen; lägsta steget och effektens mönster rörs inte.
     { const lv = frame.level; this.rampLvl = lv > this.rampLvl ? lv : this.rampLvl + (lv - this.rampLvl) * Math.min(1, dtSec / LEVEL_RAMP_FALL_S);
       const x = (this.rampLvl - silenceLevel) / Math.max(1e-4, (LEVEL_RAMP - 1) * silenceLevel); this.levelRamp = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
@@ -1095,9 +1125,13 @@ export class EffectEngine {
       const r = tgt > this.secCeil ? dtNow / 0.3 : dtNow / 2.0;                                  // upp snabbt, ner långsamt
       this.secCeil += Math.max(-r, Math.min(r, tgt - this.secCeil));
     }
-    // Kalibreringens tal till output (kedjan/output.ts calibrate). tak och ramp är ljusform: ut ur output i steg 10.
+    // Kalibreringens tal till output (kedjan/output.ts calibrate): bara dropen.
     lj.n = count; lj.snabb = fastLight; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = _dtT;
-    lj.drop = this.dropColEnv * (1 - mw); lj.tak = this.secCeil + (1 - this.secCeil) * mw; lj.ramp = this.levelRamp + (1 - this.levelRamp) * mw;
+    lj.drop = this.dropColEnv * (1 - mw);
+    // LJUSFORMEN (ritningen steg 10, 2026-12-01): sektionens tak och rampen ovanför släckgränsen läggs på här, förr i output calibrate
+    // (ägaren 11-30: "I output skall ju lampornas kalibrering ligga (bara mappning mot vad lamporna klarar)"). Se ljusform nedan.
+    { const tak = this.secCeil + (1 - this.secCeil) * mw, ramp = this.levelRamp + (1 - this.levelRamp) * mw;
+      if (tak < 1 || ramp < 1) this.ljusform(info, count, tak, ramp, lj.drop); }
 
     // RÖK: effekten lämnar rutans händelser, beslutet avgör (nyckelknippor i rok.ts) och lämnar det i ljuset; output (rökmaskinens
     // gränser, kedjan/output.ts RokMaskin) startar puffen och skriver kanalen.
