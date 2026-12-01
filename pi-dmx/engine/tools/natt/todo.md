@@ -1,3 +1,22 @@
+NATTEN 2026-12-01 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat; HEAD 0e25be2f = ritningen steg 3-9 ovanpå cbb80620):
+UPPDRAG: inga nya. KLART 2026-12-01: NÄSTA 11-30 (c) mätt (nytt tools/natt/sektionlook.py + concertBench --rader ut.json, opt-in, konsert-json
+  oförändrad): 171840 refrängen spelar kickregn 85 s (0,43), varannan 63 s (0,356), mellanslag 24 s (0,36); versen pump 57 s (0,463, 166-183 s 0,646).
+  Pump spelar vers bara i 171840 (151659: 25 s i refräng). Refrängen är alltså mörkare för att pump i versen är ljusare än refrängens glesa looker.
+  (a) CARRY_FRAS: inget ord från ägaren - väntar. (b) ingen arena.
+BASLINJE tools/natt/ren-2026-12-01/ (fryst HEAD i .arena/natt1201/bas): 12/12 json bit-identiska med ren-2026-11-30 - ritningen steg 3-9 (även
+  c25e3446) ändrar inte ljuset. kick->ljus 141/112/125/139/117/112 (medel 124). natt.py FÖRÅLDRAD (mixarna/frozen6 arkiverade 11-13) - gav tomma rader,
+  raden återställd; använd ren-katalogerna.
+BRISTER: (1) 193818 sektionen står still efter låtgränsen (fynd 11-30, kvar); (2) 171840 vers->refräng -0,04 = pump i versen ljusare än refrängens looker;
+  (3) 200719 vers->refräng 0,11.
+IDÉ, FÖRKASTAD: PUMP_VILA (opt-in DMX_PUMP_VILA=2, patch tools/natt/prov/pumpvila-20261201.patch): två motstående lampor vilar per takt i pump.
+  Av-läget 4/4 json-identiskt. 171840 pump 0,463 -> 0,427, vers->refräng -0,04 -> -0,02, energiR15 0,367 -> 0,383, kickTraff -0,001; 151659 knappt.
+  DOMAREN v3 9 frön hela filerna (.arena/natt1201): övning -0,03, kontroll +0,00, ingen DISK = neutral (pump bara 57 s i en fil).
+TAJTHET: kick->ljus medel 124 ms oförändrat; uppgången orörd.
+FYND: inget nytt. 11-30-fyndet utan lotusstatus. Huvudsessionens steg 12/14/15 i delade filer är inte nattens (ej avstämda).
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till CARRY_FRAS: lägg in patchen som kod; (b) ingen arena utan ARENA-uppdrag; (c) efter huvudsessionens
+  slutavstämning av steg 12/14/15: kör baslinjen igen och jämför bit för bit mot ren-2026-12-01 (renjmf.py); (d) 171840 vers->refräng: refrängens
+  looker är glesa - mät om refrängen kan få en tätare look ur manuset (sektionlook.py) innan något ändras.
+
 NATTEN 2026-11-30 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat och återställt; HEAD cbb80620 = ladan17 + CARRY_SLAPP e096484e + analysatorn 11-29):
 UPPDRAG: inga nya. KLART 2026-11-30: NÄSTA 11-29 (a) CARRY_SLAPP är kod (e096484e, huvudsessionen på ägarens ord). KLART 2026-11-30: NÄSTA 11-29 (c)
   mätt (tools/natt/latgransbyte.py + showTight --dirigent-alla): 5 av 27 låtgränser utan lookbyte inom 30 s, varav 2 = filslut; riktiga: 193818 481,3
