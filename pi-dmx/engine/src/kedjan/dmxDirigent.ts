@@ -23,8 +23,8 @@
  * kvar två saker ur effektens takträknare för att ljuset ska vara exakt detsamma: en helt-takts-förskjutning (frasK) när låset kommer
  * tillbaka, och att den utan takt stegar på kickarna. Det är "takträknaren på kickar" i planens steg 13 (ägarens beslut, ljuset ändras).
  *
- * KVAR SOM FÖRR (avvikelser från ritningen, egna steg i planen): tierEma (dirigentens utjämning av frame.intensity, steg 11a) och
- * paletten ur frame.centroid (steg 11b).
+ * RITNINGEN STEG 11 (2026-12-01): den hållna sektionsenergin (förr dirigentens tierEma) räknas i analysatorn (frame.intensityHold, 11a)
+ * och paletten väljs ur låtens klangprofil frame.profile.bright i stället för ögonblickets frame.centroid (11b).
  * DEN DELADE DIRIGENTEN (ritningen steg 14, 2026-11-30): nyckelknipporna körs av kedjan/dirigent.ts (samma fil som lotus): den håller
  * nycklarna, väntnyckeln SLAG och väljer första knippan som öppnar (steg ett, skälet); switchLook väljer sedan looken ur DMX:s lista
  * (steg två, byt). Den här filen var kedjan/dirigent.ts till steg 14.
@@ -229,7 +229,6 @@ const MANUS_REL = 0.5;
 // prövas lookerna sektionen redan haft i låten innan en ny väljs - refrängen full -> lugn -> full får tillbaka sin första look
 // (lang-191741: gallop -> duel -> kaskad -> rave blir gallop/kaskad). Manusets looker prövas utan ögonblickskraven (punch/beat i
 // rutan vid bytet - looken klarade dem när låten valde den; gallop föll på beat < 0,35 mitt i refrängen). Av = bit-identiskt.
-const SECTION_HIGH_SNAP = 0.75, SECTION_LOW_SNAP = 0.35;   // tierEma-snap vid high/break-grans
 const TIER_LO = 0.22, TIER_HI = 0.55;   // se DMX_TIER_LO/HI i render
 
 /** DIRIGENTENS VAL (ritningen steg 8): det motorn för till effekten. Samma objekt varje ruta; talfälten är decimaltal från start. */
@@ -265,7 +264,9 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** "smart" mode: which effect the feel-chooser currently delegates to. */
   private smartMode: Mode = "wave";
   private buildSince = -1; private buildEntered = false; private lookPlayMs = new Map<Mode, Float64Array>();   // ALLA_LOOKER (speltid per look i en cell: ett decimaltal som Map-värde packades in vid varje set, per ruta - 10-18)
-  private tierEma = 0.5;   // ihallande intensitet for tier-val (se render)
+  private rFrame: Frame | null = null;   // rutans frame (tierEma nedan)
+  /** Den hållna sektionsenergin (analysatorns frame.intensityHold, ritningen steg 11a) - för verktygen (showBench, showTight). */
+  get tierEma(): number { return this.rFrame ? this.rFrame.intensityHold : 0.5; }
   private smartDwellUntil = 0;
   private lastDropCount = 0;   // senast hanterade frame.dropCount → edge-säker drop-flank
   private lastDemoted = 0; private lastSpaced = 0; private lastStopCount = 0;   // analysatorns monotona räknare (a3: dropDemoted/dropSpaced/stopCount)
@@ -338,7 +339,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** EN RUTA (motorn: före effekten). Ordningen = den som låg i EffectEngine.render (se filhuvudet). */
   valj(info: DmxInfo): DmxVal {
     const frame = info.frame!, v = this.val, nowWall = info.vagg;
-    this.rNowP = info.nu; this.rNowWall = nowWall; this.rDtT = info.dtT;
+    this.rNowP = info.nu; this.rNowWall = nowWall; this.rDtT = info.dtT; this.rFrame = frame;
     // KICKEN: en kick sedan förra rutan (som effektens kickHit; konsumeras varje ruta, även i blackout/testläge).
     const kickHit = info.kicks !== this.lastKickSeen;
     this.lastKickSeen = info.kicks;
@@ -384,9 +385,10 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     let best = top[0].m, bt = Infinity; for (const x of top) { const t = this.lookPlayMs.get(x.m)?.[0] ?? 0; if (t < bt) { bt = t; best = x.m; } } return best;
   }
 
-  /** Välj ny palett vid frasbyte, biasad av klangen (centroid). */
-  private pickPalette(centroid: number) {
-    const wantWarm = centroid < 0.42, wantCool = centroid > 0.60;
+  /** Välj ny palett vid frasbyte, biasad av låtens klang (analysatorns klangprofil frame.profile.bright, ritningen steg 11b; förr
+   *  ögonblickets centroid < 0,42 / > 0,60). Gränserna 0,56 / 0,78 ger samma andel varmt/kallt som förr (81 % / 1 %, ladan 11-13). */
+  private pickPalette(bright: number) {
+    const wantWarm = bright < 0.56, wantCool = bright > 0.78;
     let cands = PALETTES.map((_, i) => i).filter((i) => {
       const t = PALETTES[i].temp;
       if (wantWarm) return t === "warm" || t === "neutral";
@@ -611,29 +613,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       // pa hela laten. Det ar precis den skillnaden som gor att showen kan MOTA
       // en refrang i stallet for att komma efter den.
       // Realtidsvagen ar orord for okanda latar och som fallback.
-      const iNow = this.cfg.energyDrivesMode
-        ? frame.intensity
-        : 0.5;
-      const iTau = iNow > this.tierEma ? 5.0 : 2.0;
-      this.tierEma += (iNow - this.tierEma) * Math.min(1, _dtT / iTau);
-      // EN DROP AR BEVISET pa att energin kommit — vanta inte pa medelvardet.
-      // `intensity` mater den fras som just TAGIT SLUT, alltsa breakdownen. Utan
-      // det har snappet tror dirigenten att musiken ar LUGN i exakt det ogonblick
-      // kvallens storsta ogonblick slar till, och valjer en lugn effekt.
-      // UPPMATT pa agarens material: vid drops lag tierEma pa 0.09-0.47 i sju av
-      // sjutton fall (dvs "lugn"), och tiern hann ikapp forst efter 3.5 s median
-      // — plus MIN_HOLD 8 s innan effekten fick bytas. Showen kom alltsa ikapp
-      // ett tiotal sekunder EFTER dropen.
-      if (dropHit && this.tierEma < 0.75) this.tierEma = 0.75;
-      // SEKTIONEN AR BEVISET (DMX_SECTION_SWITCH, 2026-09-21): analysatorns 'high' = topp-tredjedelen av latens EGEN energi
-      // (rank-lage), sa vid en high-grans vet dirigenten redan att refrangen ar har - gasa direkt (som vid drop), vanta inte
-      // pa 5 s-medelvardet + hallstid. 'break'/'low' vid gransen: slapp ner direkt (musiken slapper -> showen foljer).
-      if ((frame.sectionAgeMs ?? 1e9) < 1500) {
-        // KRASEN (ladan 19:55: 'gasade pa i lugnt parti'): bara nar analysatorns egen energitier ocksa sager topp (sectionTier 2).
-        if ((frame.section === 'high' && (frame.sectionTier ?? 0) >= 2) && this.tierEma < SECTION_HIGH_SNAP) this.tierEma = SECTION_HIGH_SNAP;
-        else if ((frame.section === 'break' || frame.section === 'low') && this.tierEma > SECTION_LOW_SNAP) this.tierEma = SECTION_LOW_SNAP;
-      }
-      const intensity = this.cfg.energyDrivesMode ? this.tierEma : 0.5;
+      // (Utjämningen, drop-snappet och sektionssnappet ligger i analysatorn sedan ritningen steg 11a: frame.intensityHold.)
+      const intensity = this.cfg.energyDrivesMode ? frame.intensityHold : 0.5;
         // Three tiers by intensity + tempo; user checkboxes (cfg.rotation) pick
         // which modes are in play. Full Fart kräver BÅDE hög energi och högt BPM.
         const LUGN = TIER.lugn;
@@ -865,14 +846,14 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       if (secKey !== '') {
         // LÅTMANUS: EN kulorfamilj per lat - valjs (efter klangen) vid latens forsta sektion och galler tills en verklig latgrans
         // (softenRange). Kuloren roterar inom familjen per fras (HUE_PHRASE). (Sektionspaletten - en palett per sektionstyp - ersatt 10-12.)
-        if (this.songPal < 0) { this.pickPalette(frame.centroid); this.songPal = this.paletteIdx; }
+        if (this.songPal < 0) { this.pickPalette(frame.profile.bright); this.songPal = this.paletteIdx; }
         this.paletteIdx = this.songPal;
       } else if (frame.bpm === 0) this.phraseBeat = 0;            // tyst/ej låst → nollställ frasen
       // Räkna bara takter när BPM är PÅLITLIGT (confidence) → palettbytena
       // hamnar på riktiga fraser, inte på ett hoppigt/osäkert tempo.
       else if (beatTick && frame.bpmConfidence > 0.35 && ++this.phraseBeat >= this.phraseBeats) {
         this.phraseBeat = 0;
-        this.pickPalette(frame.centroid);
+        this.pickPalette(frame.profile.bright);
       }
       this.val.palett = PALETTES[this.paletteIdx].sectors;   // effekten sätter paletten (setPalette) före effekterna
     } else {
