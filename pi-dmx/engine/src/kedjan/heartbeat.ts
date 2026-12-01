@@ -12,8 +12,8 @@
  * "Nej"-vägen: effektens energi per lampa (ljus.e = modulate.energy / want.energy) 0 = ingen energi (bara släckgränsen och
  * ingången). Uttryckligt svart (ljus.svart) = lampan släcks nu och uttoningen börjar om från noll.
  *
- * ENERGIN RÄKNAS INTE HÄR ÄN: md och basens kropp (B_LO_S, E_TOP, E_RELEASE_MS, kurva, golv, lyft) räknas i effects.ts stepEnergy,
- * före effekterna, för tio effekter och stunderna läser basens kropp (c.bassBody) och uv-kanalen md i samma ruta. Räknat här (efter
+ * ENERGIN RÄKNAS INTE HÄR ÄN: md och energins puls (kärnan kedjan/hjartslag.ts, samma fil som lotus, + partiet, golvet och lyftet)
+ * räknas i effects.ts stepEnergy, före effekterna, för tio effekter och stunderna läser basens kropp (c.bassBody) och uv-kanalen md i samma ruta. Räknat här (efter
  * effekten) skulle de få förra rutans värde och ljuset ändras. Här läggs energin PÅ.
  *
  * KVAR I UTTONINGEN, INTE I OUTPUT (diod- och lampfysik, men inte bit-identiskt flyttbart ur uttoningen): MINSTA PÅ-TID (cfg.minOnMs),
