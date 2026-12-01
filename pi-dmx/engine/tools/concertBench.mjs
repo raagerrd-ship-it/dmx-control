@@ -11,7 +11,8 @@
  *   lampAntalR         korrelation antal tanda lampor (> 30 % DMX) mot frame.intensity                - konsert: positiv (1 -> 2 -> 4)
  *   versRefrang        riggens ljus i sektion high minus i low/intro (0..1)                          - konsert: tydligt positiv
  *   aterseende         andel aterkommande sektioner (samma etikett i samma lat) som far SAMMA palett  - konsert: hog (igenkanning)
- *   node tools/concertBench.mjs <wav> [--json ut.json] [--sek S] [--start S] [--norm DBFS]
+ *   node tools/concertBench.mjs <wav> [--json ut.json] [--sek S] [--start S] [--norm DBFS] [--rader ut.json]
+ *   --rader skriver rutorna (t, sec, song, look, light) - tools/natt/sektionlook.py delar ljuset per look och sektion
  */
 import { ladanCfg } from "./benchCfg.mjs";   // bänkens config = ladans (8 lampor, släckgräns, lead) - natt 11-14
 import { readFileSync, writeFileSync } from "node:fs";
@@ -100,3 +101,4 @@ const res = {
 };
 process.stdout.write(JSON.stringify(res) + "\n");
 if (opt("--json", null)) writeFileSync(opt("--json"), JSON.stringify(res, null, 1));
+if (opt("--rader", null)) writeFileSync(opt("--rader"), JSON.stringify(R.map((r) => [r.t, r.sec, r.song, r.look, +r.light.toFixed(4)])));
