@@ -12,12 +12,16 @@
 
 export interface AnalyserProfile {
   envPrefix: 'LOTUS_' | 'DMX_';
+  /** LÅTGRÄNSEN UR LJUDET (ritningen steg 12, 2026-11-30): analysatorns gränsdetektor (boundaryDetector.ts) och dess låtbytes-hint.
+   *  Ladan har bara ljudet; lotus får låtgränsen från Sonos (hintTrackChange) och kör ingen detektor. Ingen env-ratt. */
+  latgransUrLjudet: boolean;
   sys: Record<string, string>;
   bare: Record<string, string>;
 }
 
 export const PROFILE: AnalyserProfile = {
   envPrefix: 'DMX_',
+  latgransUrLjudet: true,   // ritningen steg 12: förr i motorns koppling (hopp.ts), nu i analysatorn
   sys: {
     KICK_COOLDOWN: '0',          // tempoanpassad (0,6 slag, minst 170 ms); lotus: 170
     KICK_EFLOOR: '0.006',        // lotus: 0.06
