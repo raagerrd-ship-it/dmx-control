@@ -920,7 +920,8 @@ export class EffectEngine {
     // 11-01 RAMPEN SÄNKER TAKET, INTE PIXLARNA: som pixelfaktor (0,02-0,05 strax över gränsen) avrundades effektens pixlar till 0/1 och
     // lamporna studsade släckt <-> tändpunkt+1 = flimmer vid tänkläget. Nu går den till LJUSFORMEN (förr utgången calRamp): lampans tak glider från
     // tändpunkt+1 vid gränsen till fullt vid LEVEL_RAMP x gränsen; lägsta steget och effektens mönster rörs inte.
-    { const lv = frame.level; this.rampLvl = lv > this.rampLvl ? lv : this.rampLvl + (lv - this.rampLvl) * Math.min(1, dtSec / LEVEL_RAMP_FALL_S);
+    // RITNINGEN STEG 11d (2026-12-01): nivån är analysatorns VU-nivå (frame.levelVU, ~200 ms utjämnad), inte den råa frame.level.
+    { const lv = frame.levelVU; this.rampLvl = lv > this.rampLvl ? lv : this.rampLvl + (lv - this.rampLvl) * Math.min(1, dtSec / LEVEL_RAMP_FALL_S);
       const x = (this.rampLvl - silenceLevel) / Math.max(1e-4, (LEVEL_RAMP - 1) * silenceLevel); this.levelRamp = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
     if (!frame.silent) { this.silenceGate = 1; this.belowSince = 0; }   // tystnaden avgörs i analysatorn (frame.silent); gränsen nedan skalar bara rampen
     else {
@@ -1086,7 +1087,7 @@ export class EffectEngine {
     specialty.co2     = drivesHas(drives, "co2")     ? clamp255(Math.max(this.dropEnv > 0.85 ? 255 : 0, wantCo2 * 255)) : 0;
 
     // BRÖLLOPSLÄGET (moment.ts): middag/tal/första dansen/tårtan blandas in i steg 1 med vikten mw - ingen strobe/blinder/hazer i en stund.
-    const mw = this.moment.step(this.cfg, frame.level, nowWall, dtSec, count, this.ctx) ? this.moment.w : 0; this.rMw = mw;
+    const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, this.ctx) ? this.moment.w : 0; this.rMw = mw;   // middagens volym ur analysatorns VU-nivå (ritningen steg 11d)
     if (mw > 0) { specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
     const inputGate = this.inputOff ? 0 : 1;   // ingangen avstangd -> morkt (del av steg 2)
     this.fxPeakNow = 0;

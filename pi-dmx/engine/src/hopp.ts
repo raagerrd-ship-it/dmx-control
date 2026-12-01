@@ -45,6 +45,8 @@ export class Hopp {
     analyser.publishClock(cfg);
     // KICKEN (ritningen steg 2, 11-30, ordagrant ur index.ts): mata bastransienten till motorns INPUT i full 375 Hz så inga slag
     // missas -> show-tiden får en knuff, starkare ju tyngre basen är. Renderingen på kicken (KICK-BYPASS) gör ramen (index.ts).
-    if (frame.kick) this.motor.registerKick?.(0.4 + Math.min(1, frame.energy * 1.4) * 0.6);
+    // KICKENS STYRKA ur analysatorns basenergi (ritningen steg 11c, 2026-12-01; förr frame.energy x 1,4): x 0,36 ger samma medelstyrka
+    // (0,24) på ladans inspelningar 11-13.
+    if (frame.kick) this.motor.registerKick?.(0.4 + Math.min(1, frame.bassEnergy * 0.36) * 0.6);
   }
 }
