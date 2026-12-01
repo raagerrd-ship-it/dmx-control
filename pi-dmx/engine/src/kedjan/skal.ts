@@ -9,7 +9,7 @@
 import type { DmxLjus, EffectEngine } from "../effects.js";
 import type { DmxInfo, DmxInput } from "./input.js";
 import type { DmxOutput } from "./output.js";
-import { DmxDirigent, DmxVal } from "./dirigent.js";
+import { DmxDirigent, DmxVal } from "./dmxDirigent.js";
 import { DmxHeartbeat } from "./heartbeat.js";
 import { Motor, type EffektUt } from "./motor.js";
 

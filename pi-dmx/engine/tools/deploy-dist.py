@@ -37,6 +37,10 @@ if not files_arg:
 # gemensamma (md5-manifestet i src/, och lotus-kopian om den ar utcheckad bredvid). Se analyser_shared.py.
 sys.path.insert(0, HERE); import analyser_shared
 analyser_shared.check(os.path.join(HERE, '..', 'src'), os.path.join(HERE, '..', '..', '..', '..', 'lotus-light-link', 'pi', 'src', 'audio-analyser'), LOCAL)
+# GEMENSAM KEDJA (ritningen steg 14, 2026-11-30): samma spärr för kedjans delade filer (motor.ts, dirigent.ts; manifestet
+# src/kedjan/KEDJAN_SHARED.md5, och lotus-kopian om den är utcheckad bredvid). Se kedjan_shared.py.
+import kedjan_shared
+kedjan_shared.check(os.path.join(HERE, '..', 'src', 'kedjan'), os.path.join(HERE, '..', '..', '..', '..', 'lotus-light-link', 'pi', 'src', 'kedjan'), os.path.join(LOCAL, 'kedjan'))
 c = paramiko.SSHClient(); c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 if KEY: c.connect(HOST, username='pi', key_filename=KEY, timeout=15, look_for_keys=False, allow_agent=False)
 else: c.connect(HOST, username='pi', password=PW, timeout=15, look_for_keys=False, allow_agent=False)

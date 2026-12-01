@@ -21,7 +21,7 @@ import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
 import { EFFECT_MAP, modulateOf } from "./effects/registry.js";
 import { setPalette, currentPalette, mixedSector } from "./effects/palette.js";
 import type { DmxInfo } from "./kedjan/input.js";       // rutans information (INPUT): frame, klockan, kicken
-import type { DmxVal } from "./kedjan/dirigent.js";    // dirigentens val (ritningen steg 8): looken, paletten, drop- och minidropfönstren
+import type { DmxVal } from "./kedjan/dmxDirigent.js";    // dirigentens val (ritningen steg 8): looken, paletten, drop- och minidropfönstren
 /** KONSERTLÄGET (DMX_CONCERT=1, ägaren i ladan 2026-10-11: "konsert-mode skall ju vara show, inte lite lätt pulserande i samma färg på alla
  *  lampor" + "får vi till det så är det det enda mode vi skall ha"): EN brytare = hela konsertpaketet (sektionspalett, frasbyten, lamptrappa,
  *  kulör per fras, full öppnar 0,6) + dirigenten väljer ALDRIG en enhetlig effekt (UNIFORM: alla fyra lamporna lika, mätt med

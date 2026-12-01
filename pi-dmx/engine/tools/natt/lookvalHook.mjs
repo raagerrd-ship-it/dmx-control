@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 const DIST = new URL("../../dist/", import.meta.url).href;
 // Ritningen steg 8: lookvalet ligger i dirigenten (kedjan/dirigent.js DmxDirigent); äldre byggen har det i EffectEngine.
-const Klass = await import(DIST + "kedjan/dirigent.js").then((m) => m.DmxDirigent, () => null) ?? (await import(DIST + "effects.js")).EffectEngine;
+const Klass = await import(DIST + "kedjan/dmxDirigent.js").then((m) => m.DmxDirigent, () => null) ?? await import(DIST + "kedjan/dirigent.js").then((m) => m.DmxDirigent, () => null) ?? (await import(DIST + "effects.js")).EffectEngine;
 const orig = Klass.prototype.switchLook; const rows = [];
 Klass.prototype.switchLook = function (frame, bpm, tierS, tierName, bassClear, allaBuild, buildEntry, buildExit, dropSwitch, liveSec, ...rest) {
   const before = this.smartMode; const r = orig.call(this, frame, bpm, tierS, tierName, bassClear, allaBuild, buildEntry, buildExit, dropSwitch, liveSec, ...rest);
