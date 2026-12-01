@@ -78,8 +78,9 @@ export interface EffectContext {
   bassline: number; bassNoteIdx: number; bassNoteAge: number;
   /** Kick-/beat-envelope (0..1). */
   kickEnv: number;
-  /** BASGÅNGEN SJÄLV (arenan puls1 2026-11-07): energilagrets baskropp (eBass = analysatorns frame.bassEnergy, i dropläget bassEnergyShort, mätt från pulsens dal, efter E_TOP och uttoning: 0 = basens senaste dal,
-   *  1 = toppen). Med DMX_BASGANG=1 tar de mest spelade effekterna slagets STYRKA härifrån och rutnätet bara VEM som tänds. */
+  /** BASGÅNGEN SJÄLV (arenan puls1 2026-11-07): energilagrets PULS 0..1 (sedan 12-01 kärnan kedjan/hjartslag.ts, samma tal som bär md:
+   *  analysatorns frame.bassEnergy, i dropläget bassEnergyShort, mot sitt eget spann i kvadrat, bara i ett anslag, skalad med hörbarheten,
+   *  fall E_RELEASE_MS: 0 = ingen puls, 1 = fullt slag). De mest spelade effekterna tar slagets STYRKA härifrån och rutnätet bara VEM som tänds. */
   bassBody: number;
   /** GLITTER-ENVELOPER (2026-10-10): diskant- (hi-hat/cymbal) och luftanslaget (frame.onset.treble/air) med direkt uppgang och
    *  ~120 ms avklingning. Rått onset ar en spik per hop (25-50 ms) och gav fladder rakt in i ljuset (wave/chase stod for 145 av 167
