@@ -824,7 +824,7 @@ export class EffectEngine {
         // (Taktpulsen till lamporna - beatMulNow, transient-/stigningspuls, djup, peak-hold - borttagen 2026-10-10: TRE STEG FOR LJUSET.
         //  Effekterna har sin egen puls (c.heart, ctx.beatPulse/heartPulse); tilliten ovan laser dirigentens grindar.)
     // (BAS-PUNCHEN - basgolvet bassBaseline, dunk-ratio, per-slag-punchen - räknas i effektdelen sedan ritningen steg 9, effects/radata.ts.)
-    const beatOk = this.beatTrust > 0.5;   // EN tillitsgrind per ruta: punchen, chase-steget och drops-effekten
+    const beatOk = hasBeat;   // EN TAKTGRIND (ritningen steg 13a, 12-01): analysatorns lås (beatClock hasBeat), förr tillit > 0,5 - punchen, chase-steget och drops-effekten
     // Effekt-drive (silence-gate + beat-puls). Ljus-taket (cfg.master) läggs SIST
     // i cal-remappen istället — som ett äkta output-tak [onCh..tak], inte en
     // innehålls-skalning som gamma/kalibrering annars komprimerar bort.
@@ -993,7 +993,7 @@ export class EffectEngine {
     // (snap/rave/party/ripple/…) fortsätter dansa på trummorna även när BPM-låset
     // tappas, i st.f. att frysa på beatIdx=0. Alla effekter använder beatIdx
     // MODULÄRT (färg/grupp/position) → ren drop-in.
-    let beatHit = beatTick || (!hasBeat && kickHit);   // DISKRET flank: takten gick just fram (grid-slag, annars verklig kick)
+    let beatHit = beatTick;   // DISKRET flank: rutnätets slag (ritningen steg 13b, 12-01: utan takt inga slag - förr kickarna, ett andra tempo)
     let beatFracFx = beatFrac;
     if (hasBeat) {
       // EN TAKTRÄKNARE (r0 entempo, a7 + monoton spärr): ctx.beatIdx = RUTNÄTETS index (taktmodellens etta når de 17 `beatIdx % 4`-effekterna),
@@ -1006,7 +1006,7 @@ export class EffectEngine {
       if (!this.gridCounting) this.gridK = this.beatCounter === 0 ? 0 : 4 * Math.ceil((this.beatCounter - want) / 4);
       if (!this.gridCounting || want + this.gridK > this.beatCounter) this.beatCounter = want + this.gridK;
       this.gridCounting = true;
-    } else { this.gridCounting = false; if (beatHit) this.beatCounter++; }   // ingen takt: reservläget stegar på verkliga kickar
+    } else this.gridCounting = false;   // ingen takt: räknaren står (steg 13b; förr stegade den på kickarna)
     const beatIdx = this.beatCounter;
     // beatPulse: grid-puls när låst, annars den VERKLIGA kick-envelopen → pulsar
     // ALLTID på musiken. (Utan detta gav beatFrac=0 → beatPulse=1 konstant = ingen
