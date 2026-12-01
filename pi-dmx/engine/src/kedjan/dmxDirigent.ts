@@ -5,7 +5,6 @@
  * dirigenten FÖRE effekten och för valet (DmxVal) vidare till effekten. Effekten formar ljuset av valet; dirigenten rör inget ljus.
  *
  * Ordningen i en ruta (som den låg i render):
- *   KICKEN        en kick sedan förra rutan (info.kicks) - bara för frasräknaren utan takt (se FRAS)
  *   TAKTEN        analysatorns rutnät med dirigentens försprång (showLead): slaget gick fram (SLAG), varje ruta, även i blackout/testläge
  *   (blackout/testläge: inget mer, som förr - effekten visar mörkt eller testläget)
  *   DROPEN        stepDrop: analysatorns drop/minidrop-räknare -> dropens fönster, lyftet, spärrad drop = minidrop
@@ -258,7 +257,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** TAKTEN FÖR SLAG OCH FRAS (se filhuvudet): slagIdx/slagNu = rutnätets index och om det just gick fram (bara framåt; backar ankaret
    *  följer indexet med utan slag). frasRaknare = rutnätets index + frasK (helt-takts-förskjutning, multipel av 4, sätts när låset
    *  kommer); utan takt stegar den på kickarna. */
-  private lastKickSeen = 0; private slagNu = false; private slagIdx = -1; private frasRaknare = 0; private frasGrid = false; private frasK = 0;
+  private slagNu = false; private slagIdx = -1; private frasRaknare = 0; private frasGrid = false; private frasK = 0;
   private lastBassClearForSwitch = false;  // tydlig basgang vid senaste look-bytet (CLEAR_BASS)
   private seenLooks = new Set<Mode>();     // MIX_V2 (6): effekter som valts sedan start
   /** "smart" mode: which effect the feel-chooser currently delegates to. */
@@ -340,9 +339,6 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   valj(info: DmxInfo): DmxVal {
     const frame = info.frame!, v = this.val, nowWall = info.vagg;
     this.rNowP = info.nu; this.rNowWall = nowWall; this.rDtT = info.dtT; this.rFrame = frame;
-    // KICKEN: en kick sedan förra rutan (som effektens kickHit; konsumeras varje ruta, även i blackout/testläge).
-    const kickHit = info.kicks !== this.lastKickSeen;
-    this.lastKickSeen = info.kicks;
     // TAKTEN (SLAG): analysatorns rutnät med försprånget, samma formel som effektens stepBeatClock - bara framåt (BARA FRAMÅT, effects.ts).
     let slag = false;
     if (beatLocked(frame)) {
@@ -367,13 +363,12 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     this.stepPalette(frame, slag);
     { const dtMs = info.dt * 1000; let cell = this.lookPlayMs.get(this.smartMode); if (!cell) this.lookPlayMs.set(this.smartMode, cell = new Float64Array(1)); cell[0] += dtMs; }   // SPELTIDEN (pickLook: minst spelad)
     // FRASRÄKNAREN (FRAS läser den nästa ruta): samma formel som effektens takträknare (EN TAKTRÄKNARE r0/a1r, effects.ts).
-    const beatHit = slag || (!hasBeat && kickHit);
     if (hasBeat) {
       const want = this.slagIdx;
       if (!this.frasGrid) this.frasK = this.frasRaknare === 0 ? 0 : 4 * Math.ceil((this.frasRaknare - want) / 4);
       if (!this.frasGrid || want + this.frasK > this.frasRaknare) this.frasRaknare = want + this.frasK;
       this.frasGrid = true;
-    } else { this.frasGrid = false; if (beatHit) this.frasRaknare++; }   // ingen takt: stegar på kickarna (planens steg 13)
+    } else this.frasGrid = false;   // ingen takt: räknaren står (ritningen steg 13b; förr stegade den på kickarna)
     v.drop = dropHit; v.mini = this.lastMiniWall === nowWall || this.nearAt === nowWall;   // minidrop = fireMini eller nästan-drop i denna ruta
     v.dropBangUntil = this.dropBangUntil; v.dropLiftUntil = this.dropLiftUntil; v.miniBangUntil = this.miniBangUntil; v.miniLiftUntil = this.miniLiftUntil;
     v.lookNr = this.smartCount;
@@ -707,7 +702,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         k[DK.DEL] = liveSec !== '' && liveSec !== 'build';
         k[DK.BUILD] = inBuild;
         k[DK.HALLEN_2S] = held > 2000;
-        k[DK.FRAS] = !hasBeat || this.beatTrust < 0.5 || (liveSec !== '' && secBars > 0) || this.frasRaknare % 16 === 0 || held > MIN_HOLD + phraseMs;   // LÅTMANUS: sektionens raster (slaget tar tajmningen), annars frasen; utan säker takt öppen
+        k[DK.FRAS] = !hasBeat ||   // EN TAKTGRIND (steg 13a): förr också tillit < 0,5
+           (liveSec !== '' && secBars > 0) || this.frasRaknare % 16 === 0 || held > MIN_HOLD + phraseMs;   // LÅTMANUS: sektionens raster (slaget tar tajmningen), annars frasen; utan säker takt öppen
         k[DK.EJ_LUCKA] = nowWall >= this.gapUntil;                                // I LUCKAN: uppbyggnadens spärr (GAP_HOLD_MS 4 s, släpps av drop/minidrop)
         k[DK.EJ_BUILDLAS] = !(this.buildLookAt > 0 && BUILD_LOOKS.includes(this.smartMode) && nowWall - this.buildLookAt < 30000);   // BUILD SOM HÅLLER: build-looken får 30 s
         k[DK.BUILD_NY] = this.buildSince >= 0 && !this.buildEntered && now - this.buildSince >= 500;   // ALLA_LOOKER (a): uppbyggnaden hållit 0,5 s, ett byte per uppbyggnad
@@ -730,7 +726,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         k[DK.EJ_NYSS] = held > SAMMA_MS;                                         // inget byte de senaste 0,3 s (samma händelse: ett byte, inte två)
         k[DK.EJ_INTRO] = liveSec !== 'intro';                                     // delen är inte analysatorns intro (lugnt parti mitt i låten)
         // SLAG (BYTE PÅ SLAGET, SWITCH_ON): sista nyckeln, väntnyckeln i den delade dirigenten. Väntan börjar när resten av en slagknippa hålls; öppen på ettan, utan säker takt, eller efter SWITCH_ON x 1,25 slag.
-        this.slagV = !(hasBeat && bpm > 0 && this.beatTrust >= 0.5) || (this.slagNu && this.slagIdx % SWITCH_ON === 0);
+        this.slagV = !(hasBeat && bpm > 0) ||   // EN TAKTGRIND (steg 13a): förr också tillit >= 0,5
+           (this.slagNu && this.slagIdx % SWITCH_ON === 0);
         this.slagMaxMs = SWITCH_ON * 1.25 * 60000 / bpm;
         // Fakta till steg två (byt), läses bara inne i dir.valj.
         this.bFrame = frame; this.bBpm = bpm; this.bTier = tier; this.bTierName = tierName; this.bBassClear = bassClear;
@@ -851,7 +848,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       } else if (frame.bpm === 0) this.phraseBeat = 0;            // tyst/ej låst → nollställ frasen
       // Räkna bara takter när BPM är PÅLITLIGT (confidence) → palettbytena
       // hamnar på riktiga fraser, inte på ett hoppigt/osäkert tempo.
-      else if (beatTick && frame.bpmConfidence > 0.35 && ++this.phraseBeat >= this.phraseBeats) {
+      else if (beatTick && beatLocked(frame) && ++this.phraseBeat >= this.phraseBeats) {   // EN TAKTGRIND (steg 13a): förr konfidens > 0,35
         this.phraseBeat = 0;
         this.pickPalette(frame.profile.bright);
       }
