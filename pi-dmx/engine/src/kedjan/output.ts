@@ -5,7 +5,7 @@
  * Flyttat ordagrant ur effects.ts render (förr src/output.ts + anropen inifrån effektmotorn + dmx.send i index.ts):
  *   GOLV MOT STROBE  LampGuard per lampa (svart lampa = börjar om från noll)
  *   SKRIV LAMPAN     writeFixture: färg -> lampans kanaler genom lampans kurva
- *   KALIBRERINGEN    calibrate: tändpunkt+1 .. lampans tak, dimmern konstant (+ sektionstak och ramp: ljusform, ut i steg 10)
+ *   KALIBRERINGEN    calibrate: tändpunkt+1 .. lampans tak, dimmern konstant (sektionstaket och rampen är effektens sedan steg 10)
  *   RÖKMASKINEN      RokMaskin: maskinens gränser (längsta puff, paus, hunger-pausen, ledig, värmebudget, uppvärmning, på/av) och
  *                    rökkanalen. BESLUTET om när det ska röka (knipporna) ligger i rok.ts och kommer hit i ljuset (rokVill/rokNara).
  *   TESTLÄGEN        identifiera, kalibrering, stegtest, walk-test (rå DMX förbi showen)
@@ -75,6 +75,22 @@ export function lampLevel(fx: FixtureConfig | undefined, share: number): number 
 export function lampFadeK(fx: FixtureConfig | undefined, dtSec: number, tauS: number): number {
   return Math.exp(-dtSec / (tauS / invOf(fx)));
 }
+/** LAMPANS TAK OCH TÄNDPUNKT I DMX-STEG (ritningen steg 10, 2026-12-01): det calibrate mappar mot, så att effekten kan lägga sin
+ *  ljusform (sektionens tak, rampen ovanför släckgränsen) i lampans DMX-steg (effects.ts LJUSFORMEN). Bara kalibreringen.
+ *  lampTakDmx: lampans tak (cal.top x master; en full drop öppnar resten upp till 100 %), oavrundat, för andelen tak av lampans topp
+ *  (1 = lampans eget tak, det calibrate använder). lampOnDmx: färgkanalens tändpunkt (k 0..2 = r/g/b), -1 = okalibrerad lampa. */
+export function lampTakDmx(fx: FixtureConfig | undefined, master: number, drop: number, tak: number): number {
+  const top = (255 * master + 0.5) | 0, tc = top * tak, m = lampTopOf(fx), d = Math.max(0, Math.min(1, drop));
+  return tc * m + (tc - tc * m) * d;
+}
+export function lampOnDmx(fx: FixtureConfig | undefined, k: number): number {
+  const c = fx?.cal;
+  return c ? onOf(c, K_R + k, c.on || 0) : -1;
+}
+/** Lampans andel ljus för effektens nivå (lampLevel omvänd). */
+export function lampShare(fx: FixtureConfig | undefined, level: number): number {
+  return Math.pow(level, lampGamma(fx));
+}
 /** Håll en tänd lampa synlig: under lampans minsta tända nivå (första DMX-steget -> tändpunkt+1, ägarens 1 %) lyfts alla kanaler
  *  med samma faktor (kulören bevaras). */
 export function keepLit(fx: FixtureConfig | undefined, rgb: [number, number, number]): void {
@@ -105,7 +121,6 @@ interface Lamp {
   hasDim: boolean;
   hasW: boolean;
   lut: Uint8Array;   // lampans gamma (cal.gamma)
-  mapTop: number;    // lampans tak (cal.top)
   chs: number[];     // kanaler calibrate rör, med roll i kinds
   kinds: number[];
 }
@@ -171,7 +186,7 @@ export class FixtureOutput {
         const kind = dimCal[ch] ? K_DIM : !cal[ch] ? 0 : ro === "r" ? K_R : ro === "g" ? K_G : ro === "b" ? K_B : ro === "w" ? K_W : K_MONO;
         if (kind) { chs.push(ch); kinds.push(kind); }
       }
-      const lamp: Lamp = { base, roles, hasColor: roles.some(isColor), hasDim: roles.includes("dim"), hasW: roles.includes("w"), lut: lutFor(lampGamma(fx)), mapTop: lampTopOf(fx), chs, kinds };
+      const lamp: Lamp = { base, roles, hasColor: roles.some(isColor), hasDim: roles.includes("dim"), hasW: roles.includes("w"), lut: lutFor(lampGamma(fx)), chs, kinds };
       this.lamps.push(lamp);
       if (!this.byBase.has(base)) this.byBase.set(base, lamp);
     }
@@ -180,39 +195,27 @@ export class FixtureOutput {
   /** Kalibreringens tal via fält, inte argument (10-18: decimaltal som argument packades in varje ruta). Sätts av motorn direkt före
    *  anropet; startvärdena är decimaltal så fälten har decimalform från början. */
   calMaster = 0.5; calNow = 0.5; calDrop = 0.5;
-  /** Sektionens tak och rampen ovanför släckgränsen: ljusform, ut ur output i steg 10 (ritningen; här ordagrant tills dess). */
-  calCeil = 0.5; calRamp = 0.5;
 
   /** SISTA STEGET FÖRE UTGÅNG - EN mappning per kanal: 0 = släckt, 1..255 -> kanalens tändpunkt+1 .. lampans tak
-   *  (cal.top x sektionens tak calCeil x master; en full drop calDrop öppnar resten upp till 100 %). VARJE färgkanal mappas för sig
-   *  (ägaren 11-07: 'varför inte köra varje kanal lika strikt R/G/B?') så ingen bikanal hamnar i diodens dödzon. RAMPEN (calRamp,
-   *  effects.ts RAMPEN OVANFÖR SLÄCKGRÄNSEN) låter taket glida från starkaste kanalens tändpunkt+1 upp till taket. Dimmern på en
-   *  färglampa står konstant på fullpunkten (cal.full x master). */
+   *  (cal.top x master, lampTakDmx; en full drop calDrop öppnar resten upp till 100 %). VARJE färgkanal mappas för sig
+   *  (ägaren 11-07: 'varför inte köra varje kanal lika strikt R/G/B?') så ingen bikanal hamnar i diodens dödzon. Dimmern på en
+   *  färglampa står konstant på fullpunkten (cal.full x master). Sektionens tak och rampen ovanför släckgränsen är effektens (ritningen
+   *  steg 10, effects.ts LJUSFORMEN): ägaren 11-30 "I output skall ju lampornas kalibrering ligga (bara mappning mot vad lamporna klarar)". */
   calibrate(universe: Uint8Array, fixtures: FixtureConfig[]): void {
-    const master = this.calMaster, nowMs = this.calNow, ramp = this.calRamp;   // ramp: ljusform, ut ur output i steg 10
-    const top = (255 * master + 0.5) | 0, tc = top * this.calCeil, d = Math.max(0, Math.min(1, this.calDrop));   // calCeil (sektionens tak): ljusform, ut ur output i steg 10
+    const master = this.calMaster, nowMs = this.calNow, drop = this.calDrop;
+    const top = (255 * master + 0.5) | 0;
     for (let f = 0; f < fixtures.length; f++) {
-      const c = fixtures[f].cal, L = this.lamps[f], chs = L.chs, kinds = L.kinds;
+      const fx = fixtures[f], c = fx.cal, L = this.lamps[f], chs = L.chs, kinds = L.kinds;
       const on = c ? (c.on || 0) : 0;
-      const colTop = Math.round(tc * L.mapTop + (tc - tc * L.mapTop) * d);
+      const lampTop = Math.round(lampTakDmx(fx, master, drop, 1));
       const dimTop = c && c.full && c.full < 255 ? Math.round(c.full * master) : top;
-      let lampTop = colTop;
-      if (c) {   // rampen räknas från lampans starkaste kanals tändpunkt (lägsta steget rörs inte) - ljusform, ut ur output i steg 10
-        let mxRaw = 0, mxOn = on;
-        for (let k = 0; k < chs.length; k++) {
-          const kind = kinds[k];
-          if (kind >= K_R && kind <= K_W && universe[chs[k]] > mxRaw) { mxRaw = universe[chs[k]]; mxOn = onOf(c, kind, on); }
-        }
-        lampTop = ramp >= 1 || colTop <= mxOn + 1 ? colTop : mxOn + 1 + Math.round((colTop - mxOn - 1) * ramp);
-      }
       for (let k = 0; k < chs.length; k++) {
         const ch = chs[k], kind = kinds[k], raw = universe[ch];
         if (kind === K_DIM) { universe[ch] = dimTop; continue; }
         if (kind === K_MONO) {   // monokrom dimmer: samma mappning med lampans tändpunkt, sista värdet hålls HOLD_MS över enstaka nollor
           let out: number;
           if (raw > 0) {
-            const mTop = ramp >= 1 || colTop <= on + 1 ? colTop : on + 1 + Math.round((colTop - on - 1) * ramp);
-            out = Math.min(mTop, on + 1 + Math.round((mTop - on - 1) * (raw - 1) / 254));
+            out = Math.min(lampTop, on + 1 + Math.round((lampTop - on - 1) * (raw - 1) / 254));
             this.holdVal[ch] = out; this.holdUntil[ch] = nowMs + HOLD_MS;
           } else out = nowMs < this.holdUntil[ch] ? this.holdVal[ch] : 0;
           universe[ch] = out;
@@ -221,7 +224,7 @@ export class FixtureOutput {
         if (raw === 0) continue;   // färg: noll är noll, ingen hållning
         let v: number;
         if (c) { const onC = onOf(c, kind, on); v = Math.round(onC + 1 + (lampTop - onC - 1) * (raw - 1) / 254); }
-        else v = Math.round(raw * (ramp < 1 ? ramp : 1));   // okalibrerad lampa: ingen tändpunkt, rampen skalar färgen rakt
+        else v = raw;   // okalibrerad lampa: ingen tändpunkt
         universe[ch] = v > lampTop ? lampTop : v;
       }
     }
@@ -413,8 +416,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       }
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
-      // KALIBRERINGEN sist (talen via fält). Taket och rampen är effektens ljusform (ut i steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; fix.calCeil = ljus.tak; fix.calRamp = ljus.ramp; fix.calibrate(u, cfg.fixtures);
+      // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
+      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; fix.calibrate(u, cfg.fixtures);
       // RÖKEN: beslutet kom i ljuset (rok.ts), maskinens gränser här, sist i universumet (vinner över en lampa på samma adress).
       const fog = cfg.fog;
       if (fog) {
