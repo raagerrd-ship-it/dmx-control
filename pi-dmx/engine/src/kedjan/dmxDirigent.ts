@@ -643,6 +643,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // som 85 och fångas av spärren, medan hardstyle 150 ligger tryggt över. Att
         // spärra högre än 100 hade dödat hardstyle helt, så bandet stannar där.
         if (bpm > 0 && bpm < 100 && tier === FULLFART) tier = FART;
+        if (info.stund === 1 && tier === FULLFART) tier = FART;   // FÖRFEST (12-02, moment.ts): festens show, men aldrig full fart
         const tierName = tier === LUGN ? "lugn" : tier === FART ? "fart" : "full";
         // EFFEKT-ORKESTRERING. En effekt ska hinna LÄSAS av publiken innan nästa
         // kommer — därför byter vi bara på MENINGSFULLA händelser, och alltid med

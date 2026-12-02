@@ -599,9 +599,11 @@ export async function startServer(
           } else if (msg.type === "setUtGolv" && Number.isFinite(msg.value)) {
             // "Golv": lägsta ljus för en tänd lampa, andel av lampans kalibrerade område (kedjan/output.ts). Taket följer med upp.
             deps.cfg.utGolv = Math.max(0, Math.min(1, Number(msg.value))); if ((deps.cfg.utTak ?? 1) < deps.cfg.utGolv) deps.cfg.utTak = deps.cfg.utGolv;
+            if (deps.cfg.festGolv !== undefined) { deps.cfg.ffGolv = deps.cfg.utGolv; deps.cfg.ffTak = deps.cfg.utTak; }   // förfesten pågår: reglaget ställer förfestens par
           } else if (msg.type === "setUtTak" && Number.isFinite(msg.value)) {
             // "Tak": högsta ljus, andel av lampans kalibrerade område. Golvet följer med ner.
             deps.cfg.utTak = Math.max(0, Math.min(1, Number(msg.value))); if ((deps.cfg.utGolv ?? 0) > deps.cfg.utTak) deps.cfg.utGolv = deps.cfg.utTak;
+            if (deps.cfg.festGolv !== undefined) { deps.cfg.ffGolv = deps.cfg.utGolv; deps.cfg.ffTak = deps.cfg.utTak; }
           } else if (msg.type === "setVerseCeil" && Number.isFinite(msg.value)) {
             // "Tak i vers": ljustaket i vers/intro/break (0,3..1), ägaren 10-12 'gör det justerbart'.
             deps.cfg.verseCeil = Math.max(0.3, Math.min(1, Number(msg.value)));

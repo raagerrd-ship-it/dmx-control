@@ -112,6 +112,8 @@ export interface EngineConfig {
    *  område (tändpunkten+1 .. lampans tak). En tänd lampa mappas om till golvet..taket, en släckt förblir släckt. 0 och 1 = hela
    *  området, som förut. Samma ratt som lotus utGolv/utTak. */
   utGolv?: number; utTak?: number;
+  /** FÖRFESTENS GOLV OCH TAK (12-02, moment.ts forfest): förfestens eget par, och festens par medan förfesten pågår (saknas = fest). */
+  ffGolv?: number; ffTak?: number; festGolv?: number; festTak?: number;
   /** "Tak i vers" (10-12): ljustaket i vers/intro/break 0,3..1 (refrängen alltid fullt, builden stiger mot 0,85). */
   verseCeil?: number;
   /** "Släcktid" (2026-10-10, ägaren i ladan): sekunder ingången måste ligga under släckgränsen innan riggen släcks (0..5).
