@@ -246,7 +246,15 @@ const FX_FLOOR = 0.6;   // 0 -> 0,6 (ladan 10-09, standard 10-10)
  *  nedåt. ERSATTE här: pulsens dal (B_LO_S 0,25 s, B_MIN_SPAN 0,25), E_TOP 0,95, eBass (upp direkt / ner E_RELEASE_MS) och kurvan
  *  B_CURVE 3. DMX EGET runt kärnan: ljusets spann ur mätningen (B_SPAN_K), dropläget (bassEnergyShort), partiets nivå (B_PART_DIM),
  *  golvet = "Lägsta nivå" (cfg.energyFloor), lyftet efter drop och minidrop, drive. Sektionen sätter bara TAKET (secCeil), effekten
- *  mönstret. KLOCKAN ÄR AV i steg 2 (slagStart = NaN): energin öppnar när basen hörts.
+ *  mönstret.
+ *  KLOCKAN (energilagret steg 3, 2026-12-02): med låst takt (beatLocked, samma taktgrind som mönstren) tänder kärnan slaget ur
+ *  analysatorns klocka, på MÖNSTRENS slag (beatPhase med showLead, samma klocka och samma försprång som beatIdx/beatFrac): energin
+ *  öppnar i samma ruta som mönstret byter - förr öppnade den först när basen hörts, ~100 ms efter mönstret. Ingen egen klocka
+ *  och ingen kopia av tempot: en offset mot analysatorns klocka. Ingen stigtid (H = 0): mätt 12-02 tände en stigning FÖRE slaget
+ *  om förra slagets lampor (kickregn 4 lampor i stället för 2, +19 DMX). Slagets höjd är de senaste slagens verkliga höjd
+ *  (HJ_TAL.minne) gånger hörbarheten, så klockan visar ingen puls där ingen hörs. Toppen står kvar tills ljudets slag hunnit fram
+ *  (hallMs = showLead + HJ_LJUD_MS, satt varje ruta eftersom försprånget är en ratt i /setup): annars två bumpar per slag.
+ *  Utan låst takt: slagStart = NaN, bara ljudet tänder (som steg 2). Försprånget är mönstrens, det höjs inte för latens.
  *  HJ_TAL = DMX EGNA TAL (känslan portas inte; lotus tal står i HJARTSLAG i kärnan):
  *    minFall 1 + per = E_RELEASE_MS + fall 1 -> fallets tidskonstant = E_RELEASE_MS (100 ms) oavsett tempo, som eBass förr. Aldrig
  *      kortare (fade-down låst); förr föll md = eBass^3 med en tredjedel av den tiden, nu faller md = pulsen med hela.
@@ -256,6 +264,7 @@ const FX_FLOOR = 0.6;   // 0 -> 0,6 (ladan 10-09, standard 10-10)
  *  ERSATTE tidigare (bänk tools/energiMatt.mjs, 23 ladan-filer): konsertgolvet 0,4, refränggolvet 0,8, buildladdningen och
  *  TIER_OPEN (golv som gjorde energin verkningslös), taktdippen KICK_E/KICK_E_HIGH på kickEnv (dubbel kickmodulering ovanpå effektens
  *  egen c.heart), SPOT-regeln och UNIFORM:s ovalda par (förbivägar runt energin). */
+const HJ_LJUD_MS = 50;   // klockslagets topp står kvar så här länge efter analysatorns slag: tills ljudets slag syns i energin (mätt 12-02, se energilagret/status.md)
 const HJ_TAL: HjartslagTal = {
   vila: 0.30, vilaLugn: 0.36, minne: 0.3, startHojd: 0.7, minFall: 1, minLyft: 0.05, minLyftLugn: 0.08, stigMs: 1, hallMs: 70,
   anslag: 0.15, spannMs: 1500, minSpann: 0.225, horMs: 1200, horLo: 0.30, horHi: 0.525,
@@ -405,7 +414,7 @@ export class EffectEngine {
   private miniColEnv = 0;   // MINIDROPS SOM SHOW: minidropens kulör (minidropens fönster är dirigentens, kedjan/dirigent.ts)
   private dropEnv = 0;           // drop-envelope: full attack → håll → mjuk fade
   private dropColEnv = 0;        // BARA full drop: dropfarg + vit karna (minidrop/nastan-drop lyfter bara ljusstyrkan)
-  eSimple = 0; private readonly hj = new Hjartslag(HJ_TAL); private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se BASENERGIN): hj = pulsen (kärnan kedjan/hjartslag.ts); spreadM0 = BASGANG
+  eSimple = 0; private readonly hjTal: HjartslagTal = { ...HJ_TAL }; private readonly hj = new Hjartslag(this.hjTal); private hjSlag = NaN; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se BASENERGIN): hj = pulsen (kärnan kedjan/hjartslag.ts); spreadM0 = BASGANG
   /** Energins puls 0..1 (kärnan), för bänkverktygen (konsertReplay --trace, efterDropTrace). */
   get eBass(): number { return this.hj.e; }
   private belowSince = 0;   // tystnadsgrindens klocka (glitter-enveloperna och punchen ligger i effektdelen, effects/radata.ts)
@@ -587,7 +596,8 @@ export class EffectEngine {
   /** ENERGIN (steg 2): basenergin i följande fönster, lyft efter drop/minidrop (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning).
    *  RITNINGEN STEG 7b: energin LÄGGS PÅ i heartbeat (kedjan/heartbeat.ts), men RÄKNAS här, före effekterna: tio effekter och stunderna
    *  läser basens kropp (c.bassBody = pulsen, kärnan.e) och uv-kanalen läser md i samma ruta. Räknad i heartbeat (efter effekten) skulle de få
-   *  förra rutans värde = ljuset ändras. ENERGILAGRET STEG 2 (12-01): pulsen räknas av kärnan kedjan/hjartslag.ts (samma fil som lotus). */
+   *  förra rutans värde = ljuset ändras. ENERGILAGRET STEG 2 (12-01): pulsen räknas av kärnan kedjan/hjartslag.ts (samma fil som lotus).
+   *  STEG 3 (12-02): klockan på - med låst takt tänds slaget på mönstrens slag ur analysatorns klocka. */
   private stepEnergy(frame: Frame): void {
     const dtSec = this.rDt, nowWall = this.rNowWall, drive = this.rDrive;
     let md: number;
@@ -601,10 +611,17 @@ export class EffectEngine {
       const dropW = !inDropLift ? 0 : dropLeft >= 0 ? 1 : 1 + dropLeft / DROP_LIFT_FALL_MS;   // DROPLÄGET: 1 medan lyftet bär, tonar ut med fallet
       let eb = 1 - (1 - (frame.bassEnergy ?? 0)) * B_SPAN_K; if (!(eb > 0)) eb = 0;   // ljusets spann ur mätningens (se B_SPAN_DB)
       if (inDropLift) { let es = 1 - (1 - (frame.bassEnergyShort ?? 0)) * B_SPAN_K; if (!(es > 0)) es = 0; eb += (es - eb) * dropW; }
-      // PULSEN = KÄRNAN (kedjan/hjartslag.ts, se BASENERGIN): hörbarheten en gång per ruta, sedan steget. Klockan av (slagStart NaN),
-      // taket 1 (partiet och golvet läggs på nedan), fallets tid = E_RELEASE_MS (per = E_RELEASE_MS, fall 1). Tystnaden bär drive.
+      // KLOCKANS SLAG (se KLOCKAN ovan): mönstrens slag som går nu, ur analysatorns klocka. Ett nytt slag först när det ligger mer än
+      // ett halvt slag efter det som går (klockan rättar fasen i varje hopp: pulsen startas inte om för det). Utan takt NaN.
+      if (beatLocked(frame)) {
+        const sk = nowWall - beatPhase(frame, nowWall, this.showLead) * this.rBeatMs;
+        if (!(this.hjSlag === this.hjSlag) || sk - this.hjSlag > this.rBeatMs / 2) this.hjSlag = sk;
+      } else this.hjSlag = NaN;
+      this.hjTal.hallMs = this.showLead + HJ_LJUD_MS;
+      // PULSEN = KÄRNAN (kedjan/hjartslag.ts, se BASENERGIN): hörbarheten en gång per ruta, sedan steget. Taket 1 (partiet och golvet
+      // läggs på nedan), fallets tid = E_RELEASE_MS (per = E_RELEASE_MS, fall 1). Tystnaden bär drive.
       const hj = this.hj, hor = hj.horbarhet(nowWall, eb);
-      hj.steg(eb, NaN, E_RELEASE_MS, 0, nowWall, dtSec * 1000, 1, hor, 1, 0, false);
+      hj.steg(eb, this.hjSlag, E_RELEASE_MS, 0, nowWall, dtSec * 1000, 1, hor, 1, 0, false);
       const e = hj.e;
       this.eSimple = e;
       if (e < B_PART_AT) this.bPart = frame.bassLevel ?? 1;   // PARTIET (se B_PART_DIM): byts bara mellan pulserna
