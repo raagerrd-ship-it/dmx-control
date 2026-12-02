@@ -147,7 +147,7 @@ def newest(path, exts):
 # tvavagar) har tre trådar (huvudtråd + taktväg + analysator) och provas med kärna 0 till; f2 (en workertråd) körs på 1 2 som förr.
 # Utan flaggan rörs inte kärnorna. Kärna 0 delas med kernel/WiFi/sshd; kärna 3 = dmx-helper + arecord (isolcpus), aldrig.
 # --fran <mapp> deployar en fryst dist-kopia (t.ex. arenans .arena/tvavagar/f1/dist).
-AFFINITY = ARGS[ARGS.index('--karnor') + 1] if '--karnor' in ARGS else '0 1 2'   # 11-22: standard 0 1 2 (ägarens 11-08), annars tappar en full körning kärnorna med ladan.conf
+AFFINITY = ARGS[ARGS.index('--karnor') + 1] if '--karnor' in ARGS else '1 2'   # 12-02: standard 1 2 (ägaren: "ändra till 1 2"; var 0 1 2 sedan 11-08). Skrivs alltid, annars tappar en full körning kärnorna med ladan.conf
 
 
 def main():
