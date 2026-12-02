@@ -10,13 +10,18 @@ export const dansparet: EffectDef = {
   key: "dansparet", label: "Dansparet", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"], toggle: true,
   desc: "Två ljuspunkter i motfärger dansar ett steg per slag och byter plats varannan takt.",
   render(c) {
-    const n = Math.max(1, c.count), k = ((c.beatIdx % 8) + 8) % 8, prev = (k + 7) % 8, scale = (n - 1) / 3;
+    // ETT PAR PER STATIV (polering inför 12-04): dansen är ritad för fyra platser (STEPS 0..3). På 8+ lampor dansar ett par på varje
+    // halva av riggen, det andra spegelvänt, så att varje steg är en lampa och hälften av lamporna lyser som på ladans fyra. Förr
+    // spreds ett enda par över alla åtta (plats 0, 2, 5, 7): två lampor av åtta, refrängens mörkaste look (24 DMX mot 80-112).
+    const N = Math.max(1, c.count), tva = N >= 8, n = tva ? N >> 1 : N, k = ((c.beatIdx % 8) + 8) % 8, prev = (k + 7) % 8, scale = (n - 1) / 3;
     const swap = Math.floor(c.beatIdx / 8) % 2 === 1;
     const a = Math.round(STEPS[k] * scale), b = n - 1 - a, ap = Math.round(STEPS[prev] * scale), bp = n - 1 - ap;
     const base = c.mixedSector(Math.floor(c.beatIdx / 32));
     const sA = swap ? base + 3 : base, sB = swap ? base : base + 3;
     const energy = 0.4 + 0.6 * Math.min(1, Math.max(c.drum.kick, c.bassBody));
-    const pulse = Math.exp(-c.beatFrac * 2.5) * energy, i = c.lamp;
+    const pulse = Math.exp(-c.beatFrac * 2.5) * energy, l = c.lamp;
+    if (tva && l >= 2 * n) return [0, 0, 0];   // udda antal: sista lampan vilar
+    const i = tva && l >= n ? 2 * n - 1 - l : l;   // andra halvan spegelvänd
     const h = (s: number) => (((s % 6) + 6) % 6) / 6;
     if (a === b && i === a) return hsv(h(k % 2 ? sB : sA), 1, pulse);   // de möts: den vars tur det är
     if (i === a) return hsv(h(sA), 1, pulse);
