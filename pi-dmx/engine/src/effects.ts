@@ -33,14 +33,14 @@ import type { DmxVal } from "./kedjan/dmxDirigent.js";    // dirigentens val (ri
    vara mini' - båda var lyft+språng-drops (32 dB); 'hellre öka gränsen till riktig drop, bara minidrops kör vidare'. Lyften är minidrops.) */
 const MINI_LIFT_FALL_MS = 1500;   // fallet tillbaka efter minidropens lyft (lyftets längd MINI_LIFT_MS och kommentaren ligger i dirigenten, kedjan/dirigent.ts)
 // (EFFEKTEN LEDER/CONCERT_E_FLOOR, VARJE SLAG/CONCERT_BEAT, BASSLAGEN/CONCERT_KICK och BASSLAGEN I ENERGILAGRET/KICK_E borttagna 10-12:
-//  ersatta av BASENERGIN.)
+//  ersatta av BASENERGIN, se B_CURVE.)
 /** LYFTETS GOLV (ägaren i ladan 11-01: 'precis efter en drop ... nästan monoton'): lyftet låste energifaktorn på 1 i 8+ s efter dropen, så
  *  effekter som lever på basen (pulse av, energy på) slutade pulsa. Nu ett golv på 70 %: energin hålls uppe, bastrycket pulsar ovanför. */
 // (DROP_LIFT_FLOOR - lyftet som golv efter en drop - 0 sedan STANDARD 2026-11-08 (drop-trion, förr 0,7), raden borttagen 11-09 som död kod.)
 const DROP_LIFT_FALL_MS = 3000;   // energin glider tillbaka efter dropens lyft (lyftets längd DROP_LIFT_MS och kommentaren ligger i dirigenten, kedjan/dirigent.ts)
 /** KULÖR PER FRAS (opt-in DMX_HUE_PHRASE=1, 10-11, KONSERTSHOW): effekternas kulörklocka ctx.hueIdx stegar bara vid frasgräns (16 slag på
  *  effektklockan) i stället för per takt/slag - konsertbänken mätte 17-21 kulörbyten/min. Rörelse och puls följer fortfarande beatIdx. */
-// (FULL OPPNAR RIGGEN / DMX_TIER_OPEN borttagen 10-12: ett golv på energin - sektionstaket och basenergin tar det, se BASENERGIN.)
+// (FULL OPPNAR RIGGEN / DMX_TIER_OPEN borttagen 10-12: ett golv på energin - sektionstaket och basenergin tar det, se B_CURVE.)
 /** REFRÄNGEN LYSER STARKAST OCH SLÅR HÅRDAST (ägaren 10-12: "i refräng vill man ha takten så den känns så mycket som möjligt" +
  *  "lampor skall lysa olika och inte alla vara tända - justera hur vi beräknar ljusstyrkan i sektionerna"). Måttet är den LJUSASTE
  *  lampan (inte medel över riggen - det belönade att tända fler lampor). Före: toppen ~0,78 i alla sektioner. Nu: tak per sektion
@@ -64,7 +64,6 @@ export function doubleFields(o: object): void {   // (används också av dirigen
 import type { EffectDef } from "./effects/types.js";
 import { EffektRam } from "./kedjan/effektram.js";   // ÖVERGÅNGEN MELLAN EFFEKTER: effektramen, samma fil som lotus (ritningen steg 14)
 import type { EffectContext } from "./effects/types.js";
-import { Hjartslag, type HjartslagTal } from "./kedjan/hjartslag.js";   // ENERGINS PULS: kärnan, samma fil som lotus (energilagret steg 2)
 
 /** LJUSET SOM EFFEKTEN LÄMNAR (ritningen steg 6, 2026-11-30): motorn för det vidare till heartbeat och output (kedjan/output.ts).
  *  Samma objekt varje ruta (inget skräp per ruta); talfälten är decimaltal från start (doubleFields). */
@@ -150,10 +149,10 @@ const EFFECT_HEART = Math.max(0, Math.min(2, 1.4));
 /** BASGÅNGEN I EFFEKTERNA (STANDARD 2026-11-08, ladan 11-07 'perfekt'; förr PROV DMX_BASGANG; vinnaren i dmx-arenan puls1 = a8 + a7, kontrollmängden +14,1 mot
  *  basenv: takt +29 %, koreografi +11,6 (jitter lang 33 ms), ljus -11,8 %; ägaren: 'basgång (det man dansar till) skall kännas i ögonen' +
  *  'inte mer ljus överlag'). Två delar:
- *  (a8) tryckvåg/gallopp/varannan/duell/tvilling tar slagets STYRKA ur basens kropp (ctx.bassBody = energins puls), rutnätet bara VEM och NÄR; de
+ *  (a8) tryckvåg/gallopp/varannan/duell/tvilling tar slagets STYRKA ur basens kropp (ctx.bassBody = eBass), rutnätet bara VEM och NÄR; de
  *  uniforma punch/kickEnv-mattorna (lika ljus på alla lampor) borta - se effektfilerna.
  *  (a7) BASEN SPRIDS i övriga looks: EN lampa leder (förra rutans ljusaste; lika ljusa inom 5 % -> den vars tur det är, en lampa per basnot)
- *  och står kvar; de andra faller tillbaka MELLAN basslagen: k *= 1 - SPREAD_D * (1 - pulsen^2) i energisteget - bara dämpning (golv 0,3,
+ *  och står kvar; de andra faller tillbaka MELLAN basslagen: k *= 1 - SPREAD_D * (1 - eBass^2) i energisteget - bara dämpning (golv 0,3,
  *  aldrig över 1, kulören orörd), uttoningen orörd. Gäller inte a8:s looks (dubbeldämpning släckte off-beat-gruppen). */
 // SPREAD_D (dämpningen) ligger i heartbeat sedan ritningen steg 7b (kedjan/heartbeat.ts).
 const SPREAD_SKIP = new Set(['tryckvag', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);   // + labbets favoriter: egen rumslig figur
@@ -215,7 +214,7 @@ const LEVEL_RAMP = 2, LEVEL_RAMP_FALL_S = 2;   // fullt ljus vid 2 x släckgrän
  *  0..1 anvands oavsett lat och mixerniva. Direkt upp, E_RELEASE_MS ner, upphojd till E_CURVE (ogat ar logaritmiskt), och blir EN
  *  dampningsfaktor 0..1 pa effektens RGB - aldrig over 1 (effekten styr max). Drop slapper dampningen. Slackgransen galler for tystnad.
  *  Ersatte 10-08: sektionsenergin (frame.intensity, for trog: "svanger lite och ratt morkt") och en fast fullniva (passade aldrig).
- *  10-12: ljuset drivs av BASENERGIN. Volymfonstret (eSm, E_WIN_S 10 s, E_MIN_DB 4, tystnad raknades inte) stod kvar bara
+ *  10-12: ljuset drivs av BASENERGIN (se B_CURVE). Volymfonstret (eSm, E_WIN_S 10 s, E_MIN_DB 4, tystnad raknades inte) stod kvar bara
  *  i felsokningsloggen och ar borttaget 11-29 (motorn raknar ingen latinformation; analysatorn ger basen). */
 const E_RELEASE_MS = 100;
 /** ENERGIN AGER SPANNET (opt-in DMX_E_NORM_S, ladan 2026-10-09: "mycket mer dynamik i energi-lagret ... jobba mellan 1-95 %"). MATT pa
@@ -235,64 +234,42 @@ const E_NORM_MAX = 6;
  *  en lampa som tonar ut inte hoppar. Lagt efter E_NORM (effektens topp = 1). 0 = av. */
 const FX_FLOOR = 0.6;   // 0 -> 0,6 (ladan 10-09, standard 10-10)
 // (DMX_DIM_PULS - dimmern pa fullt - forkastad i ogat 10-09, borttagen 10-10.)
+/** ENERGINS TOPP (DMX_E_TOP 0,5..1, ladan 2026-10-09: "dra upp till 95 % sa energi har nagot att dampa"). Fonstrets tak foljer varje
+ *  enskild ljudtopp direkt, sa ett vanligt starkt parti lag pa e ~0,9 - med kurva 7 bara ~50 % ljus. e / E_TOP (klampat till 1): starka
+ *  partier nar full energi (= effektens 95 %), och kurvan dampar allt under. 1 = som forr. */
+const E_TOP = Math.max(0.5, Math.min(1, 0.95));   // 1 -> 0,95 (ladan 10-09, standard 10-10)
 /** BASENERGIN (ägaren 10-12: "följa basgången mer än diskant. Samma känsla som man får i magen av en sub vill jag ha i ögonen av ljuset.
  *  De får gärna svänga mycket, bara att sänka taket beroende på var i låten man är" + "kör inte energilagret på två ställen - då dämpas
  *  allt bara"). MÄTNINGEN LIGGER I ANALYSATORN sedan arenan basenergi 11-11 (frame.bassEnergy/bassEnergyShort: bastrycket med slaget som tidsenhet;
- *  analyser.ts bassEnergyStep = basens nivå mot frasens/taktens tak över ett fast dB-spann) - här LJUSETS FORM.
- *  PULSEN = KÄRNAN (energilagret steg 2, 2026-12-01; ägaren: "skulle vi ju egentligen aktivera den i lotus och effekten mest bara
- *  sätta färg?" - "Kör"): kedjan/hjartslag.ts, SAMMA fil som lotus (KEDJAN_SHARED.md5). Den ger pulsen 0..1 ur basenergin: energin mot
- *  sitt eget spann (dal och topp de senaste HJ_TAL.spannMs, i kvadrat), bara i ett ANSLAG (energin har stigit HJ_TAL.anslag de senaste
- *  sex rutorna), skalad med HÖRBARHETEN (basenergins sväng över HJ_TAL.horMs: "hörs ingen puls syns ingen") och med fallet som gräns
- *  nedåt. ERSATTE här: pulsens dal (B_LO_S 0,25 s, B_MIN_SPAN 0,25), E_TOP 0,95, eBass (upp direkt / ner E_RELEASE_MS) och kurvan
- *  B_CURVE 3. DMX EGET runt kärnan: ljusets spann ur mätningen (B_SPAN_K), dropläget (bassEnergyShort), partiets nivå (B_PART_DIM),
- *  golvet = "Lägsta nivå" (cfg.energyFloor), lyftet efter drop och minidrop, drive. Sektionen sätter bara TAKET (secCeil), effekten
- *  mönstret.
- *  KLOCKAN (energilagret steg 3, 2026-12-02): med låst takt (beatLocked, samma taktgrind som mönstren) tänder kärnan slaget ur
- *  analysatorns klocka, på MÖNSTRENS slag (beatPhase med showLead, samma klocka och samma försprång som beatIdx/beatFrac): energin
- *  öppnar i samma ruta som mönstret byter - förr öppnade den först när basen hörts, ~100 ms efter mönstret. Ingen egen klocka
- *  och ingen kopia av tempot: en offset mot analysatorns klocka. Ingen stigtid (H = 0): mätt 12-02 tände en stigning FÖRE slaget
- *  om förra slagets lampor (kickregn 4 lampor i stället för 2, +19 DMX). Slagets höjd är de senaste slagens verkliga höjd
- *  (HJ_TAL.minne) gånger hörbarheten, så klockan visar ingen puls där ingen hörs. Toppen står kvar tills ljudets slag hunnit fram
- *  (hallMs = showLead + HJ_LJUD_MS, satt varje ruta eftersom försprånget är en ratt i /setup): annars två bumpar per slag.
- *  Utan låst takt: slagStart = NaN, bara ljudet tänder (som steg 2). Försprånget är mönstrens, det höjs inte för latens.
- *  PER PLATS I TAKTEN (energilagret steg 4, 2026-12-02; ägaren: "Ja, bygg steg 4"): klockans slaghöjd minns för varje plats i takten
- *  för sig (HJ_TAL.platser 4; platsen = rutnätets index ur analysatorns klocka, samma som beatIdx % 4), och slagets verkliga höjd
- *  mäts bara nära klockslaget (matMs = showLead + HJ_MAT_MS) och bara medan basen slår (matAnslag). Steg 3 hade ett gemensamt minne
- *  över hela slaget: alla slag blev lika höga (betoningen 0,39/0,44/0,42 -> 0,18/0,11/0,14) och klockan tände slag där basen inte
- *  slog (7 % av slagen), eftersom en synkoperad bas höll minnet uppe.
- *  HJ_TAL = DMX EGNA TAL (känslan portas inte; lotus tal står i HJARTSLAG i kärnan):
- *    minFall 1 + per = E_RELEASE_MS + fall 1 -> fallets tidskonstant = E_RELEASE_MS (100 ms) oavsett tempo, som eBass förr. Aldrig
- *      kortare (fade-down låst); förr föll md = eBass^3 med en tredjedel av den tiden, nu faller md = pulsen med hela.
- *    stigMs 1 = upp direkt på en ruta, som förr (ljuset ska hända där det låter; lotus 45 ms är listens mjukhet).
- *    horMs 1200 (lotus 1500): kärnans minne är 256 rutor = 1,28 s vid 200 Hz, fönstret ska rymmas där.
- *    platser 4, minne 0,6 (lotus 1 och 0,3): varje plats i takten mäts bara vart fjärde slag, så minnet följer fortare per mätning
- *      (mätt 12-02: med 0,3 hamnade energins topp efter slaget i 160345, med 0,6 på mönstrens slag i alla tre).
- *    matMs = showLead + HJ_MAT_MS (110) och matAnslag 0,15 (= anslag): höjden mäts där basens anslag för det här slaget kommer fram.
- *    övriga = lotus värden 12-01 (vila/vilaLugn läses inte: DMX tar pulsen kärnan.e och lägger golvet och partiet på själv).
- *  ERSATTE tidigare (bänk tools/energiMatt.mjs, 23 ladan-filer): konsertgolvet 0,4, refränggolvet 0,8, buildladdningen och
+ *  analyser.ts bassEnergyStep = basens nivå mot frasens/taktens tak över ett fast dB-spann) - här LJUSETS FORM: pulsens dal (B_LO_S,
+ *  B_MIN_SPAN: följer FÄLTET direkt ner och är tillbaka på B_LO_S, så varje bastryck svänger från sin egen dal - hur fort ljuset släpper
+ *  efter ett slag; fade-down låst: aldrig under 0,25 s), E_TOP, uttoningen och kurvan. Förr ett eget fönster här: topp direkt upp, glider ner på E_WIN_S; dal
+ *  direkt ner, glider upp på B_LO_S (1 s) - energin följer bastrycken och basgången över hela skalan i stället för att parkera högt i en
+ *  tät refräng. Minst B_MIN_DB brett, E_TOP, upp direkt / ner E_RELEASE_MS (uttoningen som förr), upphöjd till B_CURVE (3; förr E_CURVE
+ *  10 = nästan av/på). Golvet = "Lägsta nivå" (cfg.energyFloor). Sektionen sätter bara TAKET (secCeil), effekten mönstret, drops och
+ *  minidrops lyfter. ERSATTE (bänk tools/energiMatt.mjs, 23 ladan-filer): konsertgolvet 0,4, refränggolvet 0,8, buildladdningen och
  *  TIER_OPEN (golv som gjorde energin verkningslös), taktdippen KICK_E/KICK_E_HIGH på kickEnv (dubbel kickmodulering ovanpå effektens
  *  egen c.heart), SPOT-regeln och UNIFORM:s ovalda par (förbivägar runt energin). */
-const HJ_MAT_MS = 110;   // slagets verkliga höjd mäts så här länge efter analysatorns slag (basens anslag ska ha hunnit fram; se energilagret/status.md steg 4)
-const HJ_LJUD_MS = 50;   // klockslagets topp står kvar så här länge efter analysatorns slag: tills ljudets slag syns i energin (mätt 12-02, se energilagret/status.md)
-const HJ_TAL: HjartslagTal = {
-  vila: 0.30, vilaLugn: 0.36, minne: 0.6, startHojd: 0.7, minFall: 1, minLyft: 0.05, minLyftLugn: 0.08, stigMs: 1, hallMs: 70,
-  anslag: 0.15, spannMs: 1500, minSpann: 0.225, horMs: 1200, horLo: 0.30, horHi: 0.525,
-  platser: 4, matMs: 180, matAnslag: 0.15,
-};
+const B_CURVE = 3, B_LO_S = 0.25, B_MIN_SPAN = 0.25;   // pulsens dal på fältet: tillbaka på 0,25 s (ladan 11-07: godkänt; aldrig kortare), minst en fjärdedel av fältets skala (= förr 6 dB)
 /** PARTIET DÄMPAR NIVÅN (arenan basenergi 11-11, a4:s del i fusionen; ägaren 10-12: "sänka taket beroende på var i låten man är"):
  *  analysatorn mäter frame.bassLevel = partiets bastak mot refrängens (1 i refrängen, 0,5 = 6 dB under). Ljuset x (1 - B_PART_DIM x
  *  (1 - bassLevel)): en vers med svagare bas lyser svagare med samma relativa slag. 0 = varje parti fyller skalan (som förr). Nivån
- *  byts bara MELLAN pulserna (pulsen under B_PART_AT) - ett byte mitt i en puls flyttar ljusets topp. Dropläget dämpar inte. */
+ *  byts bara MELLAN pulserna (eBass under B_PART_AT) - ett byte mitt i en puls flyttar ljusets topp. Dropläget dämpar inte. */
 const B_PART_DIM = 0.7, B_PART_AT = 0.5;
-/** PROVRATTAR (bara för bänken; osatt = dagens värde): DMX_B_SPAN_DB = ljusets spann (nedan), DMX_MINI_LIFT_FLOOR = minidropens lyft
- *  som golv (1 = som i dag). Borta 12-01 med kärnan: DMX_B_CURVE, DMX_B_TOP, DMX_B_RELEASE_MS, DMX_DROP_TOP (kurvan, toppen och
- *  uttoningen de styrde finns inte kvar här). */
+/** PROVRATTAR 2026-11-07 (dagkörningen med flera agenter; ägaren: 'kan man få takten att följa själva basrytmen bättre (energilagret)' och
+ *  'efter drop räkna med att det är refräng så taket är 95 %, men golvet 70 % dödar bara dynamiken'). Bara för bänken: osatt = dagens
+ *  värde och dagens uttryck (json-identiskt). Det som bevisar sig byggs in som standard och ratten tas bort (ägarens regel: inga flaggor).
+ *  DMX_B_CURVE/B_TOP/B_RELEASE_MS = basenergins kurva/topp/uttoning (aldrig under E_RELEASE_MS: fade-down låst); DMX_DROP_TOP = energins
+ *  topp medan dropens lyft pågår; DMX_MINI_LIFT_FLOOR = minidropens lyft som golv (1 = som i dag). Fönstrets rattar
+ *  (DMX_B_LO_S/B_MIN_DB/B_WIN_S/B_SUBW/DROP_WIN_S) är borta: mätningen ligger i analysatorn (frame.bassEnergy). */
 const envN = (k: string, d: number): number => { const v = process.env[k]; return v === undefined || v === '' ? d : Number(v); };
+const PB_CURVE = envN('DMX_B_CURVE', B_CURVE);
 /** LJUSETS SPANN (arenan basenergi 11-11, fusionen): analysatorn mäter basens nivå över BASS_SPAN_DB (36 dB) under taket; ljuset använder
  *  de översta B_SPAN_DB. 24 = bäst i bänken och på kontrollmängden (+3,4 / +3,3) men riggen mörknar i baslösa partier (megamix släckt
  *  +1,6 pe); 36 = robustare (+1,9 / +1,5). PROVRATT för ladan: DMX_B_SPAN_DB. */
 const B_SPAN_K = BASS_SPAN_DB / envN('DMX_B_SPAN_DB', 24);
-const PM_LIFT_FLOOR = envN('DMX_MINI_LIFT_FLOOR', 1);
+const PB_TOP = envN('DMX_B_TOP', 0), PB_RELEASE_MS = envN('DMX_B_RELEASE_MS', 0);
+const PD_TOP = envN('DMX_DROP_TOP', 0), PM_LIFT_FLOOR = envN('DMX_MINI_LIFT_FLOOR', 1);
 /** BASENERGIN BARA SUB+KICK (opt-in DMX_BASS_SUBKICK=1, porterat från lotus 10-15: ägaren i källaren 'känns dock som att den följer inte bara
  *  bas' med baskroppen 20-250 Hz, 'känns bättre' med sub+kick 20-120 Hz). Basenergins källa = medel av sub- och kickbandets rå dB ur
  *  frame.specAbs (samma bandmedel som bodyDb, utan bandet 120-250 Hz där röstens grundton och virvelns kropp ligger). Flank-dropen läser
@@ -424,9 +401,7 @@ export class EffectEngine {
   private miniColEnv = 0;   // MINIDROPS SOM SHOW: minidropens kulör (minidropens fönster är dirigentens, kedjan/dirigent.ts)
   private dropEnv = 0;           // drop-envelope: full attack → håll → mjuk fade
   private dropColEnv = 0;        // BARA full drop: dropfarg + vit karna (minidrop/nastan-drop lyfter bara ljusstyrkan)
-  eSimple = 0; private readonly hjTal: HjartslagTal = { ...HJ_TAL }; private readonly hj = new Hjartslag(this.hjTal); private hjSlag = NaN; private hjPlats = 0; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se BASENERGIN): hj = pulsen (kärnan kedjan/hjartslag.ts); spreadM0 = BASGANG
-  /** Energins puls 0..1 (kärnan), för bänkverktygen (konsertReplay --trace, efterDropTrace). */
-  get eBass(): number { return this.hj.e; }
+  eSimple = 0; private eBass = 0; private bLo = 0; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se B_CURVE); spreadM0 = BASGANG
   private belowSince = 0;   // tystnadsgrindens klocka (glitter-enveloperna och punchen ligger i effektdelen, effects/radata.ts)
   private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // KULÖRTONING per lampa (visad kulör, förra ljuset)
   private readonly ram = new EffektRam<Mode>(undefined, 0.001);   // ÖVERTONING MELLAN EFFEKTER: effektramen (se stegets kommentar vid EFFECT_MAP.get); en utgående look under 0,1 % släpps
@@ -605,41 +580,35 @@ export class EffectEngine {
 
   /** ENERGIN (steg 2): basenergin i följande fönster, lyft efter drop/minidrop (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning).
    *  RITNINGEN STEG 7b: energin LÄGGS PÅ i heartbeat (kedjan/heartbeat.ts), men RÄKNAS här, före effekterna: tio effekter och stunderna
-   *  läser basens kropp (c.bassBody = pulsen, kärnan.e) och uv-kanalen läser md i samma ruta. Räknad i heartbeat (efter effekten) skulle de få
-   *  förra rutans värde = ljuset ändras. ENERGILAGRET STEG 2 (12-01): pulsen räknas av kärnan kedjan/hjartslag.ts (samma fil som lotus).
-   *  STEG 3 (12-02): klockan på - med låst takt tänds slaget på mönstrens slag ur analysatorns klocka. */
+   *  läser basens kropp (c.bassBody = eBass) och uv-kanalen läser md i samma ruta. Räknad i heartbeat (efter effekten) skulle de få
+   *  förra rutans värde = ljuset ändras. Flytten väntar på steg 10/11 (eBass är låtinformation, md är heartbeats form). */
   private stepEnergy(frame: Frame): void {
     const dtSec = this.rDt, nowWall = this.rNowWall, drive = this.rDrive;
     let md: number;
     {   // ENKEL ENERGI (se ENERGY_SIMPLE-dokumentationen). md0/sektionsgas/rang borttagna 10-08.
       // (volymfönstret - eSm, eHi/eLo på frame.levelVU - borttaget 11-29: motorn räknar ingen låtinformation, och det styrde bara felsökningsloggen)
-      // BASENERGIN: analysatorn MÄTER (frame.bassEnergy mot frasen, frame.bassEnergyShort mot takten) - här bara vilken skala
-      // ljuset följer och ljusets form (pulsen ur kärnan, partiet, golvet, lyft). DROPLÄGET (se DROP_LIFT_MS): medan dropens lyft bär följer ljuset
+      // BASENERGIN (se B_CURVE): analysatorn MÄTER (frame.bassEnergy mot frasen, frame.bassEnergyShort mot takten) - här bara vilken skala
+      // ljuset följer och ljusets form (pulsens dal, topp, uttoning, kurva, lyft). DROPLÄGET (se DROP_LIFT_MS): medan dropens lyft bär följer ljuset
       // TAKTENS skala (varje slag fullt mot sina grannar; ladan 11-07: "energin efter drop dör fort" -> "känns bra nu") och glider
       // tillbaka till frasens på DROP_LIFT_FALL_MS. Förr bytte dropen mätfönstrets längd här (10 s -> 1 s).
-      const dropLeft = this.v.dropLiftUntil - nowWall, inDropLift = dropLeft > -DROP_LIFT_FALL_MS;
+      const dropLeft = this.v.dropLiftUntil - nowWall, inDropLift = dropLeft > -DROP_LIFT_FALL_MS;   // PROV DMX_DROP_TOP
       const dropW = !inDropLift ? 0 : dropLeft >= 0 ? 1 : 1 + dropLeft / DROP_LIFT_FALL_MS;   // DROPLÄGET: 1 medan lyftet bär, tonar ut med fallet
       let eb = 1 - (1 - (frame.bassEnergy ?? 0)) * B_SPAN_K; if (!(eb > 0)) eb = 0;   // ljusets spann ur mätningens (se B_SPAN_DB)
       if (inDropLift) { let es = 1 - (1 - (frame.bassEnergyShort ?? 0)) * B_SPAN_K; if (!(es > 0)) es = 0; eb += (es - eb) * dropW; }
-      // KLOCKANS SLAG (se KLOCKAN ovan): mönstrens slag som går nu, ur analysatorns klocka. Ett nytt slag först när det ligger mer än
-      // ett halvt slag efter det som går (klockan rättar fasen i varje hopp: pulsen startas inte om för det). Utan takt NaN.
-      if (beatLocked(frame)) {
-        const sk = nowWall - beatPhase(frame, nowWall, this.showLead) * this.rBeatMs;
-        if (!(this.hjSlag === this.hjSlag) || sk - this.hjSlag > this.rBeatMs / 2) { this.hjSlag = sk; this.hjPlats = beatIndex(frame, nowWall + this.showLead); }
-      } else this.hjSlag = NaN;
-      this.hjTal.hallMs = this.showLead + HJ_LJUD_MS; this.hjTal.matMs = this.showLead + HJ_MAT_MS;
-      // PULSEN = KÄRNAN (kedjan/hjartslag.ts, se BASENERGIN): hörbarheten en gång per ruta, sedan steget. Taket 1 (partiet och golvet
-      // läggs på nedan), fallets tid = E_RELEASE_MS (per = E_RELEASE_MS, fall 1). Tystnaden bär drive.
-      const hj = this.hj, hor = hj.horbarhet(nowWall, eb);
-      hj.steg(eb, this.hjSlag, this.hjPlats, E_RELEASE_MS, 0, nowWall, dtSec * 1000, 1, hor, 1, 0, false);
-      const e = hj.e;
-      this.eSimple = e;
-      if (e < B_PART_AT) this.bPart = frame.bassLevel ?? 1;   // PARTIET (se B_PART_DIM): byts bara mellan pulserna
+      // PULSENS DAL (ljusform, se B_LO_S): dalen följer fältet direkt ner och är tillbaka på B_LO_S - ljuset visar hur långt över sin
+      // senaste dal basen är, så varje bastryck svänger över skalan och släpper när basen ligger kvar.
+      this.bLo = eb < this.bLo ? eb : this.bLo + (eb - this.bLo) * Math.min(1, dtSec / B_LO_S);
+      { const sp = 1 - this.bLo > B_MIN_SPAN ? 1 - this.bLo : B_MIN_SPAN; eb = 1 - (1 - eb) / sp; if (!(eb > 0)) eb = 0; }
+      const bTop = inDropLift && PD_TOP > 0 ? PD_TOP : PB_TOP > 0 ? PB_TOP : E_TOP, bRel = PB_RELEASE_MS > E_RELEASE_MS ? PB_RELEASE_MS : E_RELEASE_MS;
+      if (bTop < 1) eb = eb >= bTop ? 1 : eb / bTop;   // ENERGINS TOPP (se E_TOP)
+      this.eBass = eb > this.eBass ? eb : this.eBass + (eb - this.eBass) * (1 - Math.exp(-dtSec * 1000 / bRel));   // upp direkt, ner E_RELEASE_MS (som förr)
+      this.eSimple = this.eBass;
+      if (this.eBass < B_PART_AT) this.bPart = frame.bassLevel ?? 1;   // PARTIET (se B_PART_DIM): byts bara mellan pulserna
       const part = 1 - B_PART_DIM * (1 - this.bPart) * (1 - dropW);
       const eFloor = Math.max(0, Math.min(0.5, this.cfg.energyFloor ?? 0.2));   // "Lägsta nivå" i /setup
       let lift = this.dropEnv;   // DROPS OCH MINIDROPS LYFTER (se DROP_LIFT_MS / MINI_LIFT_MS): energin släpper helt och glider tillbaka
       if (nowWall < this.v.miniLiftUntil + MINI_LIFT_FALL_MS) { const left = this.v.miniLiftUntil - nowWall; lift = Math.max(lift, PM_LIFT_FLOOR === 1 ? (left >= 0 ? 1 : 1 + left / MINI_LIFT_FALL_MS) : PM_LIFT_FLOOR * (left >= 0 ? 1 : 1 + left / MINI_LIFT_FALL_MS)); }
-      md = drive * Math.min(1, Math.max(part * (eFloor + (1 - eFloor) * e), lift));   // bara dampning: aldrig over 1
+      md = drive * Math.min(1, Math.max(part * (eFloor + (1 - eFloor) * Math.pow(this.eBass, PB_CURVE)), lift));   // bara dampning: aldrig over 1
       // ENERGIN I DMX-PROCENT (se E_LIN): md är andelen av lampans ljus - output.ts lampLevel gör den till nivå per lampa (renderLamps)
     }
     this.rMd = md;
@@ -681,7 +650,7 @@ export class EffectEngine {
     const ctx = this.ctx, bands = this.rd.band, xs = this.ram.poster, xFrom = xs.length > 1, xw = this.ram.nu ? this.ram.nu.w : 1; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
-    const bp = this.hj.e * this.hj.e, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
+    const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
     if (spreadOn) for (let j = 0; j < count; j++) { const i = (ctx.bassNoteIdx + j) % count; if (sm[i] > leadM * 1.05) { leadM = sm[i]; lead = i; } }
     const own = !!effect?.own && !xFrom;   // effekten äger ljuset (types.ts own); under en övertoning från en annan effekt gäller vanliga kedjan
     lj.own = own; lj.md = md; lj.bp = bp; lj.grind = inputGate; lj.drive = drive; lj.mw = this.rMw;   // energins tal till heartbeat (steg 7b)
@@ -723,7 +692,7 @@ export class EffectEngine {
       if (HUE_GLIDE_MS > 0 && !own) this.hueGlide(i, rgb, fastLight || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < this.v.miniBangUntil);   // KULÖRTONING (steg 1)
       // TRE STEG FOR LJUSET (agaren 2026-10-10: "jag vill bara ha 3 stallen dar ljuset styrs"):
       //   1. EFFEKTEN satter ljusstyrka per lampa och per R/G/B - och om ljuset far andras efter (modulate.energy, standard ja).
-      //   2. ENERGIN (om effekten tillater): en faktor 0..1 ur basen (BASENERGIN) med justerbar uttoning (DMX_E_RELEASE_MS); ingangsgransen
+      //   2. ENERGIN (om effekten tillater): en faktor 0..1 ur basen (BASENERGIN, se B_CURVE) med justerbar uttoning (DMX_E_RELEASE_MS); ingangsgransen
       //      (tystnad/avstangd ingang) galler alltid.
       //   3. KALIBRERINGEN sist (out.writeFixture: gamma; out.calibrate: tandpunkt+1 .. 95 %, full drop -> 100 %, dimmern konstant).
       //   Inget annat ror ljuset: ingen normering, grundniva, dropfarg/vit karna, minidrop-lyft, riser-strobe, vantelagesglod eller
@@ -1070,7 +1039,7 @@ export class EffectEngine {
     ctx.sectionEntry = Math.max(0, 1 - (frame.sectionAgeMs || 1e9) / 400); ctx.sectionTier = frame.sectionTier ?? 1; ctx.expectHighInMs = frame.expectHighInMs ?? -1; ctx.levelVsHighDb = frame.sectionLevelVsHighDb ?? 0; ctx.repeatSim = frame.repeatSim || 0;
     // RÅ DATA (effektdelen, effects/radata.ts): punchen med avklingning, gravitationen och glitter-enveloperna till effekterna.
     ctx.audio = audio; ctx.kickEnv = kickEnv; ctx.punch = rd.punch;
-    ctx.bassBody = this.hj.e;   // BASGANG: energins puls (kärnan) till effekterna (types.ts bassBody) - en källa: samma tal som bär md
+    ctx.bassBody = this.eBass;   // BASGANG: basgången till effekterna (types.ts bassBody)
     ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
     ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
     ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
