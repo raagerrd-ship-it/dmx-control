@@ -403,6 +403,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   private readonly guard = new LampGuard();
   /** Rökmaskinens gränser. */
   readonly rok = new RokMaskin();
+  /** Golvet och taket som gäller nu (glider mot cfg.utGolv/utTak, -1 = första rutan). */
+  private golvNu = -1; private takNu = -1;
   /** cfg = systemets inställningar (samma objekt som effektmotorns); sandare + slots = sändningen; efter = ramens bokföring efter
    *  sändningen (index.ts: sonden, perf, gc, reservvägens kopia). */
   constructor(private readonly cfg: EngineConfig, private readonly sandare: DmxSandare, private readonly slots: () => number,
@@ -424,7 +426,13 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; fix.calGolv = cfg.utGolv ?? 0; fix.calTak = cfg.utTak ?? 1; fix.calibrate(u, cfg.fixtures);
+      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; {   // GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter taket, moment.ts STUND_TAK) nås på högst 2,5 s, som stundernas
+        // övertoning - ljuset hoppar inte. Stilla värden = exakt cfg:s tal.
+        const g = cfg.utGolv ?? 0, t = cfg.utTak ?? 1, st = ljus.dt / 2.5;
+        this.golvNu = this.golvNu < 0 || Math.abs(g - this.golvNu) <= st ? g : this.golvNu + (g > this.golvNu ? st : -st);
+        this.takNu = this.takNu < 0 || Math.abs(t - this.takNu) <= st ? t : this.takNu + (t > this.takNu ? st : -st);
+        fix.calGolv = this.golvNu; fix.calTak = this.takNu; }
+      fix.calibrate(u, cfg.fixtures);
       // RÖKEN: beslutet kom i ljuset (rok.ts), maskinens gränser här, sist i universumet (vinner över en lampa på samma adress).
       const fog = cfg.fog;
       if (fog) {

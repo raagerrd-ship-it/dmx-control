@@ -9,9 +9,11 @@
  *   tartan      'ta-da': alla upp mjukt på ~1 s i parets färger, håll 20 s, tillbaka till stunden före.
  *   forfest     (12-02, ägaren: "Förfest, Middag, Tal, Party? och dirigenten skall få samma information") festens show, lagret av
  *               (w = 0) - men dirigenten får stunden i informationen (kedjan/input.ts stund) och håller sig under full fart,
- *               och röken är av (effects.ts). Förfesten har sitt eget golv och tak (cfg.ffGolv/ffTak, standard 10 och 60 %):
- *               pressMoment lägger dem i cfg.utGolv/utTak och festens par vilar i cfg.festGolv/festTak tills förfesten lämnas.
- *               Reglagen Golv och Tak ställer det par som gäller just då (server.ts).
+ *               och röken är av (effects.ts). Taket 60 % (STUND_TAK).
+ * STUNDEN SÄTTER TAKET (12-02, ägaren: "förfest middag och tal vill jag ju att vi minskar taket", "så du sätter ett värde, inte nya
+ * inställningar"): knappen sätter cfg.utTak (ratten Tak, output mappar mot den, kedjan/output.ts) till stundens värde (STUND_TAK) -
+ * förfest 60 %, middag 50 %, tal 25 %, alla andra stunder 100 %. Inget sparas per stund: ratten är densamma, och den som drar i den ändrar den.
+ * Middag och tal har därför inget eget tak i lagret längre (förr 50 och 25 % här).
  * Lagret blandas in i STEG 1 (effekten): festens ljus (efter energin) * (1 - w) + stundens ljus * w. Stundens ljus följer inte
  * släckgränsen eller ingången (tal utan musik ska lysa). Övergångar: w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s) -
  * långsammare än uttoningen (0,25 s), så nedgången blir aldrig snabbare än i dag (låst regel). Dirigenten kör vidare under, så
@@ -49,18 +51,17 @@ export function cleanTheme(v: unknown): number[] | null {
 export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
   const cur = cfg.moment ?? "fest";
   const ny: Moment = m !== "fest" && m === cur ? "fest" : m;
-  // FÖRFESTENS GOLV OCH TAK (se forfest ovan). Tårtan mitt i förfesten behåller förfestens par (den går tillbaka dit av sig själv).
-  if (ny === "forfest" && cfg.festGolv === undefined) { cfg.festGolv = cfg.utGolv ?? 0; cfg.festTak = cfg.utTak ?? 1; cfg.utGolv = cfg.ffGolv ?? FF_GOLV; cfg.utTak = cfg.ffTak ?? FF_TAK; }
-  else if (ny !== "forfest" && ny !== "tartan" && cfg.festGolv !== undefined) { cfg.utGolv = cfg.festGolv; cfg.utTak = cfg.festTak ?? 1; cfg.festGolv = undefined; cfg.festTak = undefined; }
   cfg.moment = ny;
+  const tak = STUND_TAK[ny] ?? 1;   // STUNDEN SÄTTER TAKET (se ovan); golvet följer med ner som när ratten dras
+  cfg.utTak = tak; if ((cfg.utGolv ?? 0) > tak) cfg.utGolv = tak;
   return ny;
 }
-
-/** Förfestens golv och tak när inga är sparade (andel av lampans kalibrerade område, som cfg.utGolv/utTak). */
-export const FF_GOLV = 0.1, FF_TAK = 0.6;
+/** Stundens tak (andel av lampans kalibrerade område, som cfg.utTak). Övriga stunder (första dansen, tårtan, showen, labbet) = 1 som festen,
+ *  annars följde talets 25 % med in i tårtan. */
+const STUND_TAK: Record<string, number | undefined> = { forfest: 0.6, middag: 0.5, tal: 0.25 };
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const SHOW_TOP = 0.95;   // showen: lampans tak (output lägger sina 95 % ovanpå)
-const MIDDAG_TOP = 0.5, TAL_TOP = 0.25, DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern
+const MIDDAG_TOP = 1, TAL_TOP = 1, DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern; middag och tal: taket är rattens (STUND_TAK, förr 0,5 och 0,25 här)
 const VOL_TAU_S = 5, VOL_REF = 0.2;   // middagens volym: följd över 5 s, ladans musik har level-median ~0,19
 const SECT: [number, number, number][] = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
 const toV = (fx: FixtureConfig | undefined, share: number) => lampLevel(fx, Math.max(0, Math.min(1, share)));   // ljusandel -> lampans nivå (output.ts)

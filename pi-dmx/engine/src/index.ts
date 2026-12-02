@@ -54,7 +54,7 @@ const cfg = await loadConfig();
 if (migrateFromMoods(cfg)) { scheduleSave(cfg); console.error('[config] stämningarna borttagna 2026-10-11: vredet på max (ljustak 1)'); }
 if (maxOnColdBoot(cfg)) scheduleSave(cfg);   // kallstart -> reglaget på max (moods.ts)
 // BRÖLLOPSLÄGET: starta alltid i fest (ägaren 11-02) - en stund som lämnats på t.ex. 'tal' får inte följa med till nästa uthyrning.
-if (cfg.moment && cfg.moment !== "fest") { pressMoment(cfg, "fest"); scheduleSave(cfg); }   // pressMoment: förfestens golv och tak lämnas också
+if (cfg.moment && cfg.moment !== "fest") { pressMoment(cfg, "fest"); scheduleSave(cfg); }   // pressMoment: taket tillbaka på festens 100 %
 // Migrate legacy mode names from persisted configs.
 // Migrera BORTTAGNA lägesnamn (strobe/pulse är RIKTIGA nuvarande lägen → ej här).
 const LEGACY_MODES: Record<string, Mode> = { auto: "wave", comet: "wave", spectrum: "eq", vu: "gravity" };
