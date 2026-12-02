@@ -62,7 +62,7 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP
   const lv = v.map(([r, g, b]) => Math.max(r, g, b)), mx = Math.max(...lv);
   const hs = new Set(); v.forEach(([r, g, b], k) => { if (lv[k] > 40) { const s = sector(r, g, b); if (s >= 0) hs.add(s); } });
   R.push({ t: tS, sec: fr.section ?? "", secIdx: fr.sectionIndex ?? 0, song, look: eng.getActiveMode(), pal: (rendera.dirigent ?? eng).paletteIdx, hue: [...hs].sort().join(""),
-           nLit: lv.filter((x) => x > 0.3 * 255).length, allLit: mx > 20 && lv.every((x) => x > 0.25 * mx), light: lv.reduce((a, b) => a + b, 0) / (4 * 255),
+           nLit: lv.filter((x) => x > 0.3 * 255).length, allLit: mx > 20 && lv.every((x) => x > 0.25 * mx), light: lv.reduce((a, b) => a + b, 0) / (lv.length * 255),
            int: fr.intensity ?? 0, beatIdx: eng.ctx?.beatIdx ?? 0 });
 }
 const N = R.length, totMin = N * STEP_MS / 60000;
