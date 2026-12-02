@@ -14,6 +14,7 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   ren-2026-12-01. Domaren (9 frön) mot e1454fe3: steg 2 övning -6,49 / kontroll +2,58, steg 3 övning -19,51 / kontroll -15,08. Det är mätt och
   väntar på ägarens beslut - jaga det inte, laga det inte och ändra inte kedjan/hjartslag.ts (delad med lotus). Jämför nattens prov mot
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
+  TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
 NATTEN 2026-12-02 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD b2561005 = energilagret steg 2+3):
 UPPDRAG: inga nya. KLART 2026-12-02: NÄSTA 12-01 (c) baslinjen körd på HEAD och jämförd (renjmf.py ren-2026-12-01 ren-2026-12-02) - INTE bit-lik,
