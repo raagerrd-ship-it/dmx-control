@@ -255,19 +255,29 @@ const FX_FLOOR = 0.6;   // 0 -> 0,6 (ladan 10-09, standard 10-10)
  *  (HJ_TAL.minne) gånger hörbarheten, så klockan visar ingen puls där ingen hörs. Toppen står kvar tills ljudets slag hunnit fram
  *  (hallMs = showLead + HJ_LJUD_MS, satt varje ruta eftersom försprånget är en ratt i /setup): annars två bumpar per slag.
  *  Utan låst takt: slagStart = NaN, bara ljudet tänder (som steg 2). Försprånget är mönstrens, det höjs inte för latens.
+ *  PER PLATS I TAKTEN (energilagret steg 4, 2026-12-02; ägaren: "Ja, bygg steg 4"): klockans slaghöjd minns för varje plats i takten
+ *  för sig (HJ_TAL.platser 4; platsen = rutnätets index ur analysatorns klocka, samma som beatIdx % 4), och slagets verkliga höjd
+ *  mäts bara nära klockslaget (matMs = showLead + HJ_MAT_MS) och bara medan basen slår (matAnslag). Steg 3 hade ett gemensamt minne
+ *  över hela slaget: alla slag blev lika höga (betoningen 0,39/0,44/0,42 -> 0,18/0,11/0,14) och klockan tände slag där basen inte
+ *  slog (7 % av slagen), eftersom en synkoperad bas höll minnet uppe.
  *  HJ_TAL = DMX EGNA TAL (känslan portas inte; lotus tal står i HJARTSLAG i kärnan):
  *    minFall 1 + per = E_RELEASE_MS + fall 1 -> fallets tidskonstant = E_RELEASE_MS (100 ms) oavsett tempo, som eBass förr. Aldrig
  *      kortare (fade-down låst); förr föll md = eBass^3 med en tredjedel av den tiden, nu faller md = pulsen med hela.
  *    stigMs 1 = upp direkt på en ruta, som förr (ljuset ska hända där det låter; lotus 45 ms är listens mjukhet).
  *    horMs 1200 (lotus 1500): kärnans minne är 256 rutor = 1,28 s vid 200 Hz, fönstret ska rymmas där.
+ *    platser 4, minne 0,6 (lotus 1 och 0,3): varje plats i takten mäts bara vart fjärde slag, så minnet följer fortare per mätning
+ *      (mätt 12-02: med 0,3 hamnade energins topp efter slaget i 160345, med 0,6 på mönstrens slag i alla tre).
+ *    matMs = showLead + HJ_MAT_MS (110) och matAnslag 0,15 (= anslag): höjden mäts där basens anslag för det här slaget kommer fram.
  *    övriga = lotus värden 12-01 (vila/vilaLugn läses inte: DMX tar pulsen kärnan.e och lägger golvet och partiet på själv).
  *  ERSATTE tidigare (bänk tools/energiMatt.mjs, 23 ladan-filer): konsertgolvet 0,4, refränggolvet 0,8, buildladdningen och
  *  TIER_OPEN (golv som gjorde energin verkningslös), taktdippen KICK_E/KICK_E_HIGH på kickEnv (dubbel kickmodulering ovanpå effektens
  *  egen c.heart), SPOT-regeln och UNIFORM:s ovalda par (förbivägar runt energin). */
+const HJ_MAT_MS = 110;   // slagets verkliga höjd mäts så här länge efter analysatorns slag (basens anslag ska ha hunnit fram; se energilagret/status.md steg 4)
 const HJ_LJUD_MS = 50;   // klockslagets topp står kvar så här länge efter analysatorns slag: tills ljudets slag syns i energin (mätt 12-02, se energilagret/status.md)
 const HJ_TAL: HjartslagTal = {
-  vila: 0.30, vilaLugn: 0.36, minne: 0.3, startHojd: 0.7, minFall: 1, minLyft: 0.05, minLyftLugn: 0.08, stigMs: 1, hallMs: 70,
+  vila: 0.30, vilaLugn: 0.36, minne: 0.6, startHojd: 0.7, minFall: 1, minLyft: 0.05, minLyftLugn: 0.08, stigMs: 1, hallMs: 70,
   anslag: 0.15, spannMs: 1500, minSpann: 0.225, horMs: 1200, horLo: 0.30, horHi: 0.525,
+  platser: 4, matMs: 180, matAnslag: 0.15,
 };
 /** PARTIET DÄMPAR NIVÅN (arenan basenergi 11-11, a4:s del i fusionen; ägaren 10-12: "sänka taket beroende på var i låten man är"):
  *  analysatorn mäter frame.bassLevel = partiets bastak mot refrängens (1 i refrängen, 0,5 = 6 dB under). Ljuset x (1 - B_PART_DIM x
@@ -414,7 +424,7 @@ export class EffectEngine {
   private miniColEnv = 0;   // MINIDROPS SOM SHOW: minidropens kulör (minidropens fönster är dirigentens, kedjan/dirigent.ts)
   private dropEnv = 0;           // drop-envelope: full attack → håll → mjuk fade
   private dropColEnv = 0;        // BARA full drop: dropfarg + vit karna (minidrop/nastan-drop lyfter bara ljusstyrkan)
-  eSimple = 0; private readonly hjTal: HjartslagTal = { ...HJ_TAL }; private readonly hj = new Hjartslag(this.hjTal); private hjSlag = NaN; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se BASENERGIN): hj = pulsen (kärnan kedjan/hjartslag.ts); spreadM0 = BASGANG
+  eSimple = 0; private readonly hjTal: HjartslagTal = { ...HJ_TAL }; private readonly hj = new Hjartslag(this.hjTal); private hjSlag = NaN; private hjPlats = 0; private bPart = 1; private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // ENERGIN (se BASENERGIN): hj = pulsen (kärnan kedjan/hjartslag.ts); spreadM0 = BASGANG
   /** Energins puls 0..1 (kärnan), för bänkverktygen (konsertReplay --trace, efterDropTrace). */
   get eBass(): number { return this.hj.e; }
   private belowSince = 0;   // tystnadsgrindens klocka (glitter-enveloperna och punchen ligger i effektdelen, effects/radata.ts)
@@ -615,13 +625,13 @@ export class EffectEngine {
       // ett halvt slag efter det som går (klockan rättar fasen i varje hopp: pulsen startas inte om för det). Utan takt NaN.
       if (beatLocked(frame)) {
         const sk = nowWall - beatPhase(frame, nowWall, this.showLead) * this.rBeatMs;
-        if (!(this.hjSlag === this.hjSlag) || sk - this.hjSlag > this.rBeatMs / 2) this.hjSlag = sk;
+        if (!(this.hjSlag === this.hjSlag) || sk - this.hjSlag > this.rBeatMs / 2) { this.hjSlag = sk; this.hjPlats = beatIndex(frame, nowWall + this.showLead); }
       } else this.hjSlag = NaN;
-      this.hjTal.hallMs = this.showLead + HJ_LJUD_MS;
+      this.hjTal.hallMs = this.showLead + HJ_LJUD_MS; this.hjTal.matMs = this.showLead + HJ_MAT_MS;
       // PULSEN = KÄRNAN (kedjan/hjartslag.ts, se BASENERGIN): hörbarheten en gång per ruta, sedan steget. Taket 1 (partiet och golvet
       // läggs på nedan), fallets tid = E_RELEASE_MS (per = E_RELEASE_MS, fall 1). Tystnaden bär drive.
       const hj = this.hj, hor = hj.horbarhet(nowWall, eb);
-      hj.steg(eb, this.hjSlag, E_RELEASE_MS, 0, nowWall, dtSec * 1000, 1, hor, 1, 0, false);
+      hj.steg(eb, this.hjSlag, this.hjPlats, E_RELEASE_MS, 0, nowWall, dtSec * 1000, 1, hor, 1, 0, false);
       const e = hj.e;
       this.eSimple = e;
       if (e < B_PART_AT) this.bPart = frame.bassLevel ?? 1;   // PARTIET (se B_PART_DIM): byts bara mellan pulserna
