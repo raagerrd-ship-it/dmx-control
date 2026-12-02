@@ -6,6 +6,8 @@
  *   GOLV MOT STROBE  LampGuard per lampa (svart lampa = börjar om från noll)
  *   SKRIV LAMPAN     writeFixture: färg -> lampans kanaler genom lampans kurva
  *   KALIBRERINGEN    calibrate: tändpunkt+1 .. lampans tak, dimmern konstant (sektionstaket och rampen är effektens sedan steg 10)
+ *   GOLV OCH TAK     ägarens två rattar (12-02, cfg.utGolv/utTak): inom lampans kalibrerade område mappas en tänd kanal om till
+ *                    golvet..taket (i samma räkning som kalibreringen). Släckt förblir släckt: vad som lyser är effektens sak.
  *   RÖKMASKINEN      RokMaskin: maskinens gränser (längsta puff, paus, hunger-pausen, ledig, värmebudget, uppvärmning, på/av) och
  *                    rökkanalen. BESLUTET om när det ska röka (knipporna) ligger i rok.ts och kommer hit i ljuset (rokVill/rokNara).
  *   TESTLÄGEN        identifiera, kalibrering, stegtest, walk-test (rå DMX förbi showen)
@@ -194,7 +196,7 @@ export class FixtureOutput {
 
   /** Kalibreringens tal via fält, inte argument (10-18: decimaltal som argument packades in varje ruta). Sätts av motorn direkt före
    *  anropet; startvärdena är decimaltal så fälten har decimalform från början. */
-  calMaster = 0.5; calNow = 0.5; calDrop = 0.5;
+  calMaster = 0.5; calNow = 0.5; calDrop = 0.5; calGolv = 0.5; calTak = 0.5;
 
   /** SISTA STEGET FÖRE UTGÅNG - EN mappning per kanal: 0 = släckt, 1..255 -> kanalens tändpunkt+1 .. lampans tak
    *  (cal.top x master, lampTakDmx; en full drop calDrop öppnar resten upp till 100 %). VARJE färgkanal mappas för sig
@@ -204,6 +206,10 @@ export class FixtureOutput {
   calibrate(universe: Uint8Array, fixtures: FixtureConfig[]): void {
     const master = this.calMaster, nowMs = this.calNow, drop = this.calDrop;
     const top = (255 * master + 0.5) | 0;
+    // GOLV OCH TAK (ägarens rattar): andelar av lampans kalibrerade område. 0 och 1 = hela området.
+    let g = this.calGolv, t = this.calTak;
+    if (!(g > 0)) g = 0; else if (g > 1) g = 1;
+    if (!(t < 1)) t = 1; else if (t < g) t = g;
     for (let f = 0; f < fixtures.length; f++) {
       const fx = fixtures[f], c = fx.cal, L = this.lamps[f], chs = L.chs, kinds = L.kinds;
       const on = c ? (c.on || 0) : 0;
@@ -215,7 +221,8 @@ export class FixtureOutput {
         if (kind === K_MONO) {   // monokrom dimmer: samma mappning med lampans tändpunkt, sista värdet hålls HOLD_MS över enstaka nollor
           let out: number;
           if (raw > 0) {
-            out = Math.min(lampTop, on + 1 + Math.round((lampTop - on - 1) * (raw - 1) / 254));
+            const sp = lampTop - on - 1, lo = on + 1 + Math.round(g * sp), hi = on + 1 + Math.round(t * sp);
+            out = Math.min(lampTop, lo + Math.round((hi - lo) * (raw - 1) / 254));
             this.holdVal[ch] = out; this.holdUntil[ch] = nowMs + HOLD_MS;
           } else out = nowMs < this.holdUntil[ch] ? this.holdVal[ch] : 0;
           universe[ch] = out;
@@ -223,8 +230,8 @@ export class FixtureOutput {
         }
         if (raw === 0) continue;   // färg: noll är noll, ingen hållning
         let v: number;
-        if (c) { const onC = onOf(c, kind, on); v = Math.round(onC + 1 + (lampTop - onC - 1) * (raw - 1) / 254); }
-        else v = raw;   // okalibrerad lampa: ingen tändpunkt
+        if (c) { const onC = onOf(c, kind, on), sp = lampTop - onC - 1, lo = onC + 1 + Math.round(g * sp), hi = onC + 1 + Math.round(t * sp); v = Math.round(lo + (hi - lo) * (raw - 1) / 254); }
+        else { const lo = 1 + Math.round(g * 254), hi = 1 + Math.round(t * 254); v = Math.round(lo + (hi - lo) * (raw - 1) / 254); }   // okalibrerad lampa: ingen tändpunkt
         universe[ch] = v > lampTop ? lampTop : v;
       }
     }
@@ -417,7 +424,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; fix.calibrate(u, cfg.fixtures);
+      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; fix.calGolv = cfg.utGolv ?? 0; fix.calTak = cfg.utTak ?? 1; fix.calibrate(u, cfg.fixtures);
       // RÖKEN: beslutet kom i ljuset (rok.ts), maskinens gränser här, sist i universumet (vinner över en lampa på samma adress).
       const fog = cfg.fog;
       if (fog) {

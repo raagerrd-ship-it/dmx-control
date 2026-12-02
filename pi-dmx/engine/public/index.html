@@ -549,6 +549,15 @@
   </div>
   <h1>Ljusnivå</h1>
   <div class="card" id="levelCard">
+    <div class="row"><label>Golv</label>
+      <input type="range" min="0" max="100" step="1" id="lvlUtGolv" style="flex:1;margin:0 10px">
+      <span class="val" id="lvlUtGolvV">–</span>
+    </div>
+    <div class="row"><label>Tak</label>
+      <input type="range" min="0" max="100" step="1" id="lvlUtTak" style="flex:1;margin:0 10px">
+      <span class="val" id="lvlUtTakV">–</span>
+    </div>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Lampans ljus mappas om mellan golvet och taket. Nära varandra = liten dynamik, 0 och 100 % = full dynamik (standard). En släckt lampa förblir släckt.</div>
     <div class="row"><label>Lägsta nivå</label>
       <input type="range" min="0" max="50" step="1" id="lvlFloor" style="flex:1;margin:0 10px">
       <span class="val" id="lvlFloorV">–</span>
@@ -1079,6 +1088,7 @@ function syncLevelUi(cfg) {
   const setV = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   const sil = Math.round((cfg.silenceLevel ?? 0.05) * 100), flo = Math.round((cfg.energyFloor ?? 0.2) * 100);
   setR("lvlFloor", flo); setV("lvlFloorV", flo + " %");
+  { const g = Math.round((cfg.utGolv ?? 0) * 100), k = Math.round((cfg.utTak ?? 1) * 100); setR("lvlUtGolv", g); setV("lvlUtGolvV", g + " %"); setR("lvlUtTak", k); setV("lvlUtTakV", k + " %"); }
   { const vc = Math.round((cfg.verseCeil ?? 0.65) * 100); setR("lvlVerse", vc); setV("lvlVerseV", vc + " %"); }
   const hold = Math.round((cfg.silenceHoldS ?? 0) * 10); setR("lvlHold", hold); setV("lvlHoldV", (hold / 10).toFixed(1) + " s");
   setR("lvlSil", sil); setV("lvlSilV", sil + " %");
@@ -1101,6 +1111,8 @@ function syncLevelUi(cfg) {
   };
   bind("lvlHold", "lvlHoldV", (v) => (v / 10).toFixed(1) + " s", (v) => ({ type: "setSilenceHold", value: v / 10 }));
   bind("lvlFloor", "lvlFloorV", (v) => v + " %", (v) => ({ type: "setEnergyFloor", value: v / 100 }));
+  bind("lvlUtGolv", "lvlUtGolvV", (v) => v + " %", (v) => ({ type: "setUtGolv", value: v / 100 }));
+  bind("lvlUtTak", "lvlUtTakV", (v) => v + " %", (v) => ({ type: "setUtTak", value: v / 100 }));
   bind("lvlVerse", "lvlVerseV", (v) => v + " %", (v) => ({ type: "setVerseCeil", value: v / 100 }));
   bind("lvlSil", "lvlSilV", (v) => v + " %",  (v) => ({ type: "setSilenceLevel",  value: v / 100 }));
   bind("lvlFade", "lvlFadeV", (v) => (v / 100).toFixed(2) + " s", (v) => ({ type: "setFadeMin", value: v / 100 }));

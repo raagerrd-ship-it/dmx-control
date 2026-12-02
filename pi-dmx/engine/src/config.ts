@@ -107,6 +107,11 @@ export interface EngineConfig {
   /** "Lägsta nivå" (2026-10-10, ägaren i ladan: "så den lyser på lite tystare partier"): energins golv 0..0,5 - energin dämpar
    *  aldrig under denna andel av effektens ljus (i DMX-procent). 0 = som förr (kurvan ensam). */
   energyFloor?: number;
+  /** GOLV OCH TAK I OUTPUT (ägaren 12-02: "grundkalibreringen sätter ju 1 - 100%, sen skall detta reglage ligga efter för att
+   *  justera golv och tak, för att minska dynamiken. viktigt är då att den verkligen mappas om"): 0..1 av lampans kalibrerade
+   *  område (tändpunkten+1 .. lampans tak). En tänd lampa mappas om till golvet..taket, en släckt förblir släckt. 0 och 1 = hela
+   *  området, som förut. Samma ratt som lotus utGolv/utTak. */
+  utGolv?: number; utTak?: number;
   /** "Tak i vers" (10-12): ljustaket i vers/intro/break 0,3..1 (refrängen alltid fullt, builden stiger mot 0,85). */
   verseCeil?: number;
   /** "Släcktid" (2026-10-10, ägaren i ladan): sekunder ingången måste ligga under släckgränsen innan riggen släcks (0..5).
@@ -216,6 +221,7 @@ export const defaultConfig: EngineConfig = {
   energyDrivesMode: true,
   master: 1.0,
   verseCeil: 0.65,     // "Tak i vers" i /setup (10-12)
+  utGolv: 0, utTak: 1,  // golv och tak i output (rattar i /setup: "Golv" och "Tak"): 0 och 1 = lampans hela område
   energyFloor: 0,       // energins golv (ratt i /setup: "Lägsta nivå"); 0 sedan 10-12 (ägaren: "sätt till 0 %" - basenergin, slagdjup refräng 52 -> 58 %); var 0,2
   lookFadeMs: 0,        // övertoning mellan effekter (ratt i /setup); 0 = direkt byte tills den trimmats in i ladan
   fadeMinS: 0.25, minOnMs: 150, chMinOnMs: 100,   // effekternas uttoning och minsta på-tid (kedjan/heartbeat.ts; rattar i /setup)
