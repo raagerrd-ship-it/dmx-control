@@ -1140,7 +1140,8 @@ export class EffectEngine {
       const knapp = !!this.cfg.fogTrigger || this.moment.puff;   // Rök nu + första dansens puff vid start (moment.ts)
       if (this.cfg.fogTrigger) this.cfg.fogTrigger = false;   // engångs-flagga
       const r = this.rok;
-      r.step(!!fog.onDrop, dropHitRaw, v.mini, frame.section ?? '', knapp, wantFogFx, mw > 0);   // minidrop = dirigentens fireMini eller nästan-drop i denna ruta
+      const forfest = info.stund === 1;   // FÖRFEST (12-02, moment.ts): ingen rök av sig själv (knappen gäller)
+      r.step(!!fog.onDrop && !forfest, dropHitRaw, v.mini, frame.section ?? '', knapp, wantFogFx && !forfest, mw > 0);   // minidrop = dirigentens fireMini eller nästan-drop i denna ruta
       lj.rokVill = r.vill; lj.rokNara = r.nara;
     }
     return lj;

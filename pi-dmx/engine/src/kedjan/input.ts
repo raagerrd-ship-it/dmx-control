@@ -27,11 +27,13 @@ export interface DmxInfo {
   kicks: number; kickPuff: number;
   /** Lampans kalibrering: lamporna (cfg.fixtures) och master (cfg.master, standard 1). */
   lampor: FixtureConfig[]; master: number;
+  /** Kvällens stund (cfg.moment, moment.ts): 0 = fest, 1 = förfest, 2 = en stund som täcker showen (middag, tal ...). */
+  stund: number;
 }
 
 export class DmxInput implements InputBlock<DmxInfo> {
   /** Samma objekt varje tick (inget skräp per tick). Talfälten är decimaltal från start (formen, GC-jakten 10-16). */
-  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], master: 0.5 };
+  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], master: 0.5, stund: 0 };
   private lastNu = performance.now();   // förra rutans nu (första rutan: när blocket skapades)
   private lastShow = 0.5;               // förra rutans nu för show-tiden (0 = ingen ruta än)
   private kicks = 0;
@@ -58,7 +60,7 @@ export class DmxInput implements InputBlock<DmxInfo> {
     i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
     this.lastShow = nu;
     i.kicks = this.kicks; i.kickPuff = this.puff; this.puff = 0;
-    const cfg = this.cfg; if (cfg) { i.lampor = cfg.fixtures; i.master = cfg.master ?? 1; }
+    const cfg = this.cfg; if (cfg) { i.lampor = cfg.fixtures; i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" ? 0 : m === "forfest" ? 1 : 2; }
     return i;
   }
 }

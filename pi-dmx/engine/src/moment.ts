@@ -7,6 +7,11 @@
  *   forstadans  gult (röd+grön, en av de sex rena), mittlamporna högre och kanterna svaga, långsam andning (8 s) - inte takt/drops.
  *               En rökpuff vid start om röken är på.
  *   tartan      'ta-da': alla upp mjukt på ~1 s i parets färger, håll 20 s, tillbaka till stunden före.
+ *   forfest     (12-02, ägaren: "Förfest, Middag, Tal, Party? och dirigenten skall få samma information") festens show, lagret av
+ *               (w = 0) - men dirigenten får stunden i informationen (kedjan/input.ts stund) och håller sig under full fart,
+ *               och röken är av (effects.ts). Förfesten har sitt eget golv och tak (cfg.ffGolv/ffTak, standard 10 och 60 %):
+ *               pressMoment lägger dem i cfg.utGolv/utTak och festens par vilar i cfg.festGolv/festTak tills förfesten lämnas.
+ *               Reglagen Golv och Tak ställer det par som gäller just då (server.ts).
  * Lagret blandas in i STEG 1 (effekten): festens ljus (efter energin) * (1 - w) + stundens ljus * w. Stundens ljus följer inte
  * släckgränsen eller ingången (tal utan musik ska lysa). Övergångar: w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s) -
  * långsammare än uttoningen (0,25 s), så nedgången blir aldrig snabbare än i dag (låst regel). Dirigenten kör vidare under, så
@@ -24,7 +29,7 @@ import { Lab4 } from "./lab4.js";
 import { Lab5 } from "./lab5.js";
 import { Lab6 } from "./lab6.js";
 
-export const MOMENTS = ["fest", "middag", "tal", "forstadans", "tartan", "show", "lab", "lab2", "lab3", "lab4", "lab5", "lab6"] as const;
+export const MOMENTS = ["fest", "forfest", "middag", "tal", "forstadans", "tartan", "show", "lab", "lab2", "lab3", "lab4", "lab5", "lab6"] as const;
 export type Moment = typeof MOMENTS[number];
 /** Motorns takt till showen (effects.ts ctx, satt före stunden varje ruta). */
 export interface ShowBeat { beatIdx: number; beatFrac: number; hasBeat: boolean; bassBody: number; bassline: number; bassNoteIdx: number; dropEnv: number; section: string;
@@ -43,10 +48,16 @@ export function cleanTheme(v: unknown): number[] | null {
 /** Den enda vägen in (webbknapp, /api/moment, fysisk knapp). Tryck på aktiv stund (utom fest) = tillbaka till fest. */
 export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
   const cur = cfg.moment ?? "fest";
-  cfg.moment = m !== "fest" && m === cur ? "fest" : m;
-  return cfg.moment;
+  const ny: Moment = m !== "fest" && m === cur ? "fest" : m;
+  // FÖRFESTENS GOLV OCH TAK (se forfest ovan). Tårtan mitt i förfesten behåller förfestens par (den går tillbaka dit av sig själv).
+  if (ny === "forfest" && cfg.festGolv === undefined) { cfg.festGolv = cfg.utGolv ?? 0; cfg.festTak = cfg.utTak ?? 1; cfg.utGolv = cfg.ffGolv ?? FF_GOLV; cfg.utTak = cfg.ffTak ?? FF_TAK; }
+  else if (ny !== "forfest" && ny !== "tartan" && cfg.festGolv !== undefined) { cfg.utGolv = cfg.festGolv; cfg.utTak = cfg.festTak ?? 1; cfg.festGolv = undefined; cfg.festTak = undefined; }
+  cfg.moment = ny;
+  return ny;
 }
 
+/** Förfestens golv och tak när inga är sparade (andel av lampans kalibrerade område, som cfg.utGolv/utTak). */
+export const FF_GOLV = 0.1, FF_TAK = 0.6;
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const SHOW_TOP = 0.95;   // showen: lampans tak (output lägger sina 95 % ovanpå)
 const MIDDAG_TOP = 0.5, TAL_TOP = 0.25, DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern
@@ -75,13 +86,14 @@ export class MomentLayer {
       else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) { m = this.beforeTartan; cfg.moment = m; }
     }
     this.puff = m === "forstadans" && this.live !== "forstadans";
-    const entering = this.w <= 0 && m !== "fest";
+    const fest = m === "fest" || m === "forfest";   // förfest = festens show (lagret av)
+    const entering = this.w <= 0 && !fest;
     this.live = m;
-    if (this.w <= 0 && m === "fest") return false;
+    if (this.w <= 0 && fest) return false;
     this.vol += (level - this.vol) * Math.min(1, dtSec / VOL_TAU_S);
     if (this.look.length !== count * 3) { this.look = new Float32Array(count * 3); }
     const up = dtSec / (m === "tartan" ? TARTAN_UP_S : XFADE_S), down = dtSec / XFADE_S;
-    if (m !== "fest") {   // stundens färger glider mot målet (fest: står kvar medan w går ner)
+    if (!fest) {   // stundens färger glider mot målet (fest: står kvar medan w går ner)
       const theme = cleanTheme(cfg.themeColors) ?? THEME_DEFAULT;
       for (let i = 0; i < count; i++) {
         const t = this.target(m, i, count, theme, nowWall);
@@ -93,7 +105,7 @@ export class MomentLayer {
       }
     }
     if (m === "lab" || m === "lab2" || m === "lab3" || m === "lab4" || m === "lab5" || m === "lab6") Object.defineProperty(cfg, "labState", { value: { now: this.labMode, log: this.labLog }, enumerable: false, configurable: true, writable: true });   // GET /api/moment (sparas inte)
-    const tw = m === "fest" ? 0 : 1;
+    const tw = fest ? 0 : 1;
     this.w += Math.max(-down, Math.min(up, tw - this.w));
     if (this.w < 1e-4) this.w = 0;
     return this.w > 0;
