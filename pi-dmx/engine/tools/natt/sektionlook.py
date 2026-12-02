@@ -1,5 +1,5 @@
 """LJUS PER LOOK OCH SEKTION (nattagenten 2026-12-01): varför blir refrängen (high) inte ljusare än versen (low/intro)?
-Läser concertBench --rader (t, sec, song, look, light). Samma ljusmått som versRefrang (medel av 4 lampors max-kanal / 255).
+Läser concertBench --rader (t, sec, song, look, light). Samma ljusmått som versRefrang (medel av lampornas max-kanal / 255; rader-json skrivna före 2026-12-02 ligger x2 - halvera).
 Första 15 s hoppas över (uppvärmningen).  python tools/natt/sektionlook.py rader.json [--fran S --till S]
 Skriver per sektionsgrupp (vers = low/intro, refräng = high, övrigt) sekunder och medelljus per look, samt versRefrang."""
 import json, sys

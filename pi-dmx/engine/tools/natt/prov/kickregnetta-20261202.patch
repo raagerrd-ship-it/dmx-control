@@ -1,0 +1,26 @@
+diff --git a/pi-dmx/engine/src/effects/kickregn.ts b/pi-dmx/engine/src/effects/kickregn.ts
+index 723679dc..024dace0 100644
+--- a/pi-dmx/engine/src/effects/kickregn.ts
++++ b/pi-dmx/engine/src/effects/kickregn.ts
+@@ -4,6 +4,7 @@ import { slotSize } from "./rig.js";
+ 
+ // (skräpjakten 10-18: förr en closure/array som skapades i render per lampa och ruta - samma räkning)
+ const h = (x: number, n: number) => (Math.imul(x, 2654435761) >>> 0) % n;
++const ETTA = process.env.DMX_KICKREGN_ETTA === "1";
+ /** PAR (STANDARD 2026-11-08 (ladan 11-07: godkänt; backup-tagg backup/fore-tio-standard-20261108); förr PROV DMX_KICKREGN_PAR): i refrängen tänder kicken ETT PAR (lampan + den mittemot) i
+  *  stället för en lampa - korpusen r 0,38 -> 0,35 efter omtaggningen 6e448a3 satt i fem klipp där kickregn tog refrängen efter
+  *  tryckvag/drops med en lampa av fyra (refrängen mörkare än versen). Introt orört. */
+@@ -21,8 +22,12 @@ export const kickregn: EffectDef = {
+     let off = (on + 1 + (h(c.beatIdx + 7, n) % Math.max(1, n - 1))) % n;
+     const on2 = c.section === "high" && n >= 3 ? (on + (n >> 1)) % n : -1;
+     if (off === on2) off = (off + 1) % n === on ? off : (off + 1) % n;
++    // PROV 2026-12-02 (nattagenten, opt-in DMX_KICKREGN_ETTA=1, osatt = bit-identiskt): i refrängen slår 1:an och 3:an ett KORS
++    // (fyra lampor, varannan plats) och 2:an och 4:an paret som förut - takten får en betoning 4-2-4-2 i stället för lika slag.
++    const q = n >> 2, kors = ETTA && on2 >= 0 && n >= 8 && (c.beatIdx & 1) === 0;
++    if (kors && (off === (on + q) % n || off === (on + 3 * q) % n)) off = (off + 1) % n;
+     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
+-    if (me === on || me === on2) return hsv(base / 6, 1, Math.min(1, 0.2 + 0.8 * Math.max(c.kickEnv, Math.exp(-c.beatFrac / 0.2))));
++    if (me === on || me === on2 || (kors && (me === (on + q) % n || me === (on + 3 * q) % n))) return hsv(base / 6, 1, Math.min(1, 0.2 + 0.8 * Math.max(c.kickEnv, Math.exp(-c.beatFrac / 0.2))));
+     if (me === off && c.beatFrac >= 0.5) return hsv(((base + 3) % 6) / 6, 1, 0.5 * Math.exp(-(c.beatFrac - 0.5) / 0.15));
+     return hsv(0, 0, 0);
+   },

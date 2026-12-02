@@ -4,6 +4,8 @@ En rad per korning av tools/natt.py. Mixar = pop/megamix i full langd (lookar/dr
 
 **Bank v2 fran 2026-10-07:** showTight kor index.ts:s latgrans-sidokedja (tempovaxling/karaktar/grans; matfalla 34) och korpusen nivaanpassas till ladans aux-niva (--norm -3.5; matfalla 35, frozen6 ligger ~28 dB under). Jamfor fran och med raden `v2-norm` - raderna fore ar bank v1.
 
+**Bank v3 fran 2026-12-01:** de gamla inspelningarna ar arkiverade sedan 11-13. Kolumnerna pop / mega / 1021 = ovningsfilerna 11-13 l160345 / l151659 / l171840, kvallen = de fyra ovningsfilerna i ett svep, tempomixen utgar (frozen6 arkiverad). Jamfor bara rader fran 2026-12-01 och framat med varandra.
+
 | datum | git | tag | pop kick->ljus/traff | pop r energi | pop byten/min musik% | pop alla3/lampspr | pop lookar/langst | pop morkt | mega kick->ljus/traff | mega r | mega byten/min musik% | mega alla3/lampspr | mega lookar/langst | mega morkt | mega drops lugna/hoga | korpus n | k kick->ljus/traff | k r | k alla3/matt | k morkt | aldrig valda |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-10-06 | f7cfa11 | - | 125/0.51 | 0.29 | 5.4 100% | 0.13/30 | 29/37 s | 0.16 | 150/0.52 | 0.04 | 6.0 100% | 0.18/41 | 29/19 s | 0.15 | 11/18 | 222 | 150/0.37 | -0.17 | 0.04/1 | 0.24 | 10 |
@@ -298,3 +300,4 @@ En rad per korning av tools/natt.py. Mixar = pop/megamix i full langd (lookar/dr
 | 2026-11-10 | 7b0724b | - | 10/15 | 5/30 | 10/20 | 7.6/5.7 | 21/67 | 2.56 | 144/0.45 | 0.23 | 2.2 100% | 0.05/67 | 13/107 s | 0.04 | 184/0.45 | -0.04 | 3.5 100% | 0.03/77 | 17/128 s | 0.05 | 5/0 | 222 | 144/0.39 | -0.40 | 0/1 | 0.03 | 60 | 77 % (35) / 59 % (136) | 75/35.7 | 2.53 | 0/62% |
 | 2026-11-11 | a9fb87a | - | 10/15 | 5/15 | 10/20 | 7.6/11.5 | 24/69 | 2.64 | 144/0.44 | 0.18 | 2.4 100% | 0.00/83 | 12/99 s | 0.04 | 184/0.46 | -0.03 | 3.5 100% | 0.03/77 | 16/128 s | 0.05 | 5/0 | 222 | 144/0.39 | -0.40 | 0/1 | 0.03 | 61 | 77 % (35) / 56 % (139) | 77/37.1 | 2.53 | 1/63% |
 | 2026-11-13 | 84413c6 | - | 10/15 | 5/15 | 10/20 | 2.3/2.1 | 28/78 | 3.00 | 152/0.45 | 0.27 | 2.4 100% | 0.00/79 | 12/77 s | 0.05 | 192/0.42 | -0.10 | 3.8 100% | 0.01/70 | 19/128 s | 0.07 | 4/1 | 222 | 141/0.39 | -0.33 | 0/1 | 0.06 | 58 | 72 % (39) / 59 % (225) | 80/38.2 | 3.25 | 1/63% |
+| 2026-12-02 | b2561005 | - | -20/5 | -10/-25 | -35/-25 | 0.9/2.1 | 23/76 | 3.05 | 133/0.34 | 0.17 | 3.3 100% | 0.03/70 | 16/86 s | 0.01 | 141/0.43 | 0.53 | 2.9 100% | 0.05/98 | 9/59 s | 0.00 | 0/0 | - | -/- | - | -/- | - | 61 | 69 % (16) / 53 % (60) | 39/22.5 | 2.55 | -1/56% |
