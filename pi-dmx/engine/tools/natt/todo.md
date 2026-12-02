@@ -9,6 +9,12 @@ REGLER FÖR BÄNKNING (ägaren 2026-12-01, gäller VARJE natt, läs före allt a
   3. BÄNKARNA STOPPAR 07:00: ingen bänk får starta efter 07:00, och en bänk som kör 07:00 avbryts (spara det som hunnits, skriv var den stannade).
      Datorn ska vara fri på dagen (huvudsessionens avstämningar och lotus-mätningar fick vänta 09:20-10:43 den 12-01).
 
+HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGILAGRET steg 2 (aa0e8c58: stepEnergy räknar pulsen med den delade
+  kärnan kedjan/hjartslag.ts) och steg 3 (f1107d18: klockan tänder slaget). Ljuset är ändrat MED FLIT och baslinjen blir INTE bit-lik med
+  ren-2026-12-01. Domaren (9 frön) mot e1454fe3: steg 2 övning -6,49 / kontroll +2,58, steg 3 övning -19,51 / kontroll -15,08. Det är mätt och
+  väntar på ägarens beslut - jaga det inte, laga det inte och ändra inte kedjan/hjartslag.ts (delad med lotus). Jämför nattens prov mot
+  HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
+
 NATTEN 2026-12-01 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat; HEAD 0e25be2f = ritningen steg 3-9 ovanpå cbb80620):
 UPPDRAG: inga nya. KLART 2026-12-01: NÄSTA 11-30 (c) mätt (nytt tools/natt/sektionlook.py + concertBench --rader ut.json, opt-in, konsert-json
   oförändrad): 171840 refrängen spelar kickregn 85 s (0,43), varannan 63 s (0,356), mellanslag 24 s (0,36); versen pump 57 s (0,463, 166-183 s 0,646).
