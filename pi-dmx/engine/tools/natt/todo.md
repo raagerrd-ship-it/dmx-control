@@ -15,6 +15,41 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   väntar på ägarens beslut - jaga det inte, laga det inte och ändra inte kedjan/hjartslag.ts (delad med lotus). Jämför nattens prov mot
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
 
+NATTEN 2026-12-02 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD b2561005 = energilagret steg 2+3):
+UPPDRAG: inga nya. KLART 2026-12-02: NÄSTA 12-01 (c) baslinjen körd på HEAD och jämförd (renjmf.py ren-2026-12-01 ren-2026-12-02) - INTE bit-lik,
+  med flit (energilagret), se nedan. KLART 2026-12-02: NÄSTA 12-01 (d) mätt om på HEAD: 171840 refrängen 0,20 -> 0,33, versen 0,21 -> 0,28
+  (rätt skala 0..1), vers->refräng -0,02 -> +0,05; varannan x1,9 och kickregn x1,4 lyfter refrängen - ingen tätare look behövs för den filen.
+  (a) CARRY_FRAS: inget ord från ägaren - väntar. (b) ingen arena.
+BASLINJE tools/natt/ren-2026-12-02/ (fryst HEAD i .arena/natt1202/bas; dirigentens val oförändrade: byten 26/33/10/24/73/49 lika, drops lika):
+  kick->ljus 141/112/125/139/117/112 -> 141/133/104/157/133/141 ms (medel 124 -> 135), kickTraff 0,30/0,32/0,37/0,39/0,36/0,36 ->
+  0,43/0,34/0,39/0,43/0,41/0,37, energiR15 0,50/0,24/0,37/0,47/0,32/0,25 -> 0,53/0,14/0,22/0,39/0,34/0,22, lampspr 69/58/66/68/66/68 ->
+  98/70/100/75/92/98, riggens ljus p50 0,23/0,25/0,18/0,21/0,20/0,21 -> 0,34/0,29/0,29/0,27/0,29/0,28. Ljus per tier (showTight):
+  lugn 0,12-0,20 -> 0,18-0,27, fart 0,20-0,32 -> 0,21-0,39, full 0,23-0,44 -> 0,32-0,49. natt.py GÅR IGEN (3157488b, bänk v3): första raden
+  2026-12-02 i scoreboard - ljusLag korskorr/90 % 160345 -20/5, 151659 -10/-25, 171840 -35/-25 ms (ljuset FÖRE basanslaget i bänken utan utgångslatens).
+  VERKTYGSFEL RÄTTAT: concertBench räknade ljuset som summa/(4*255) fast riggen har 8 lampor sedan 11-14 -> light och versRefrang låg x2
+  (max 2,0; "tick 1,109"). Nu /(antal lampor*255). ALLA versRefrang före 12-02 ska halveras: 12-01 = 0,15/0,07/-0,02/0,17/0,14/0,06,
+  12-02 = 0,22/0,04/0,05/0,17/0,18/0,09. sektionlook.py på gamla rader-json: halvera. Övriga konsertmått orörda.
+  LJUS PER LOOK före -> efter energilagret (sex filer, samma rutor, rätt skala): varannan 0,18 -> 0,35 (x1,93), minnet 0,19 -> 0,30 (x1,58),
+  dansparet x1,58, famn x1,53, chase x1,48, kickregn 0,19 -> 0,24 (x1,27), gallop x1,20, slagga x1,04, drops x0,95, MELLANSLAG 0,18 -> 0,15 (x0,82:
+  ljuset på "och"-et möter energin som nu toppar PÅ slaget; break i 171840 0,20 -> 0,07).
+BRISTER: (1) 160345 vers->refräng 0,07 -> 0,04 och energiR15 0,24 -> 0,14: versens tryckvag/tick/party lyfts mer (x1,3) än refrängens kickregn (93 s, 0,18);
+  full 0,32 < fart 0,37; (2) lugn lyfts mest (x1,35-1,9): 193040 lugn 0,26 > fart 0,21, 171840 lugn 0,27 ~ fart 0,30 ~ full 0,32 = trappan plattare;
+  (3) kick->ljus medel 124 -> 135 ms (160345 +21, 193040 +18, 193818 +16, 200719 +29; 171840 -21). Alla tre följer av energilagret = ägarens beslut,
+  inte jagade (huvudsessionens besked 01:35).
+IDÉ, STANNADE I SÅLLNINGEN: KICKREGN_ETTA (opt-in DMX_KICKREGN_ETTA=1, aldrig committad, patch tools/natt/prov/kickregnetta-20261202.patch): i refrängen
+  slår kickregn ett KORS (4 lampor, varannan plats) på 1:an och 3:an och paret som förut på 2:an och 4:an = betoning 4-2-4-2. Kickregn är mest spelade
+  looken (442 s av 76 min) och refrängens mörkaste. Av-läget: bank-hela.json identisk (utom mapp/tid). AVSNITTSMÅTTET (ägarens regel 1, kickregn i refräng,
+  372 s i sex filer): ljus 0,26/0,18/0,30/0,21/0,30/0,24 -> 0,35/0,23/0,38/0,28/0,38/0,31 (+25-35 %), vers->refräng upp 6 av 6 (+0,005..+0,04),
+  lookföljden identisk. DOMAREN v3 ETT FRÖ hela övningen (regel 2, .arena/natt1202): +0,2 (takt +2,2, dynamik -0,6, koreografi +0,1, ljus +3,0 %),
+  ingen DISK = inom ±7 -> stannar där, ingen kontrollmängd, inga fler frön. Variant 2 (dessutom EN lampa på 2:an/4:an, 4-1-4-1): -1,6 (dynamik -3,2,
+  takt -1,1) = sämre. IDÉBANKEN: "ägarens öga i ladan" - ser 4-2-4-2 ut som takt eller som varannan? Kräver patchen (ingen flagga i koden).
+TAJTHET: kick->ljus medel 124 -> 135 ms (energilagret, lookvalet lika); ljusLag 90 % 5/-25/-25 ms i bänken. Uppgången orörd av natten.
+FYND: inget nytt. 11-30-fyndet (sektionen står still) utan lotusstatus. Energilagrets delade fil kedjan/hjartslag.ts är huvudsessionens - inget fynd skrivet.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till CARRY_FRAS: lägg in patchen som kod; (b) ingen arena utan ARENA-uppdrag; (c) när ägaren bestämt om
+  energilagret (behåll steg 2+3 / bara steg 2 / tillbaka till e1454fe3): kör baslinjen igen och jämför mot ren-2026-12-02 resp. ren-2026-12-01;
+  (d) behålls steg 3: mellanslag (och andra looker med ljuset MELLAN slagen) dämpas av energin som toppar på slaget - mät per look med
+  sektionlook/rader innan något ändras; (e) natt.py går igen - kör den varje natt (bänk v3, jämför från 2026-12-02).
+
 NATTEN 2026-12-01 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet förkastat; HEAD 0e25be2f = ritningen steg 3-9 ovanpå cbb80620):
 UPPDRAG: inga nya. KLART 2026-12-01: NÄSTA 11-30 (c) mätt (nytt tools/natt/sektionlook.py + concertBench --rader ut.json, opt-in, konsert-json
   oförändrad): 171840 refrängen spelar kickregn 85 s (0,43), varannan 63 s (0,356), mellanslag 24 s (0,36); versen pump 57 s (0,463, 166-183 s 0,646).

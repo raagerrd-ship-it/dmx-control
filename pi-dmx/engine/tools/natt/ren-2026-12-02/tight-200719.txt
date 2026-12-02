@@ -1,0 +1,35 @@
+[quiet] console.log avstangd (DMX_QUIET=1) - PUT /api/debug/verbose {"enabled":true} slar pa
+
+=== tools/ladan-2026-11-14/lang-20261114T200719.wav  0-1038 s, 38931 rutor a 25 ms ===
+
+TAJT MOT LATEN
+  kick -> lampan pa mal 141 ms (median, p75 203, 7418 lampuppgangar; gamla riggmedel 90 %: 150 ms, fonster 225 ms vid 125 BPM) pa 1091/2961 kickar = 36.8 %
+  uppgangens storlek 0.15 av riggens 0-1 skala
+  ljus mot energi    r 0.22 pa 1 s-MEDEL, 0.17 pa 1 s-TOPP (ruta-mot-ruta 0.18), ljus mot niva r 0.42
+  ljus per tier      lugn 0.25/0.40  fart 0.29/0.44  full 0.41/0.60  (medel/topp, 181/599/193 s)
+  look-byten         49 st = 2.83/min, musikalisk orsak 100.0 %
+                     sektion 32  landning 13  drop 4
+  drops              8 st, sprang lugna 0.76 (7 st) / hoga 0.81
+
+SNYGG LJUSSHOW
+  alla tre dioderna  1.1 % av tanda lamprutor   exakt en kanal 51.8 %
+  mattnad (median)   1.00      spridning mellan lampor 98 DMX-steg
+  lookar             25 distinkta, median 13 s, langsta stund 120 s
+  riggens ljus       p10 0.12  p50 0.28  p90 0.59   slackt 0.5 % av tiden
+
+-- dirigenten (226 rader, 12 forsta) --
+   [dirigent] sektion intro -> build (nr 0, tier 1)
+   [dirigent] sektion build -> high (nr 1, tier 2)
+   [dirigent] manus high: tydlig basgang (0.99, 7 toggles) -> "frasraknare"
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion high -> low (nr 1, tier 0)
+   [dirigent] manus low: tydlig basgang (0.97, 6 toggles) -> "chase"
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion low -> high (nr 2, tier 2)
+   [dirigent] manus high: "frasraknare" igen
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion high -> low (nr 2, tier 0)
+   [dirigent] manus low: "eko" igen
+
+TAJT = kick->ljus lagt, kickTraff hogt, r hogt, musikByten hogt. SNYGGT = alla3 lagt, mattnad och lampspr hoga,
+flera lookar utan langa stillastaende stunder, och ett ljusspann som anvands. Jamfor natt mot natt, aldrig i absoluta tal.

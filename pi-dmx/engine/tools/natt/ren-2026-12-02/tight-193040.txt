@@ -1,0 +1,35 @@
+[quiet] console.log avstangd (DMX_QUIET=1) - PUT /api/debug/verbose {"enabled":true} slar pa
+
+=== tools/ladan-2026-11-14/lang-20261114T193040.wav  0-365 s, 13707 rutor a 25 ms ===
+
+TAJT MOT LATEN
+  kick -> lampan pa mal 157 ms (median, p75 227, 2889 lampuppgangar; gamla riggmedel 90 %: 175 ms, fonster 250 ms vid 113 BPM) pa 415/955 kickar = 43.5 %
+  uppgangens storlek 0.15 av riggens 0-1 skala
+  ljus mot energi    r 0.39 pa 1 s-MEDEL, 0.42 pa 1 s-TOPP (ruta-mot-ruta 0.32), ljus mot niva r 0.10
+  ljus per tier      lugn 0.26/0.40  fart 0.21/0.32  full 0.48/0.79  (medel/topp, 89/172/81 s)
+  look-byten         24 st = 3.94/min, musikalisk orsak 100.0 %
+                     sektion 13  drop 7  landning 4
+  drops              7 st, sprang lugna 0.55 (4 st) / hoga 0.75
+
+SNYGG LJUSSHOW
+  alla tre dioderna  2.5 % av tanda lamprutor   exakt en kanal 53.1 %
+  mattnad (median)   1.00      spridning mellan lampor 75 DMX-steg
+  lookar             12 distinkta, median 16 s, langsta stund 30 s
+  riggens ljus       p10 0.10  p50 0.27  p90 0.62   slackt 0.4 % av tiden
+
+-- dirigenten (93 rader, 12 forsta) --
+   [dirigent] sektion intro -> build (nr 0, tier 1)
+   [dirigent] nastan-drop: sprang 10.1 dB efter dipp 8.0 dB
+   [dirigent] sektion build -> high (nr 1, tier 1)
+   [dirigent] manus high: ny look "kickregn" (tier fart, pool 17, sektion high, basgang 0.37)
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion high -> break (nr 1, tier 1)
+   [dirigent] manus break: ny look "sokljus" (tier fart, pool 18, sektion break, basgang 0.92, lugn)
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion break -> high (nr 2, tier 0)
+   [dirigent] manus high: "kickregn" igen
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion high -> low (nr 2, tier 0)
+
+TAJT = kick->ljus lagt, kickTraff hogt, r hogt, musikByten hogt. SNYGGT = alla3 lagt, mattnad och lampspr hoga,
+flera lookar utan langa stillastaende stunder, och ett ljusspann som anvands. Jamfor natt mot natt, aldrig i absoluta tal.
