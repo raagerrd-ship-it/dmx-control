@@ -21,8 +21,12 @@ export const kickregn: EffectDef = {
     let off = (on + 1 + (h(c.beatIdx + 7, n) % Math.max(1, n - 1))) % n;
     const on2 = c.section === "high" && n >= 3 ? (on + (n >> 1)) % n : -1;
     if (off === on2) off = (off + 1) % n === on ? off : (off + 1) % n;
+    // KORSET (polering inför 12-04, nattagentens prov KICKREGN_ETTA 12-02): i refrängen slår 1:an och 3:an ett KORS (fyra lampor, varannan
+    // plats) och 2:an och 4:an paret som förut - takten får betoningen 4-2-4-2 i stället för lika slag. Kickregn var refrängens mörkaste look.
+    const q = n >> 2, kors = on2 >= 0 && n >= 8 && (c.beatIdx & 1) === 0;
+    if (kors && (off === (on + q) % n || off === (on + 3 * q) % n)) off = (off + 1) % n;
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
-    if (me === on || me === on2) return hsv(base / 6, 1, Math.min(1, 0.2 + 0.8 * Math.max(c.kickEnv, Math.exp(-c.beatFrac / 0.2))));
+    if (me === on || me === on2 || (kors && (me === (on + q) % n || me === (on + 3 * q) % n))) return hsv(base / 6, 1, Math.min(1, 0.2 + 0.8 * Math.max(c.kickEnv, Math.exp(-c.beatFrac / 0.2))));
     if (me === off && c.beatFrac >= 0.5) return hsv(((base + 3) % 6) / 6, 1, 0.5 * Math.exp(-(c.beatFrac - 0.5) / 0.15));
     return hsv(0, 0, 0);
   },
