@@ -1,0 +1,35 @@
+[quiet] console.log avstangd (DMX_QUIET=1) - PUT /api/debug/verbose {"enabled":true} slar pa
+
+=== tools/ladan-2026-11-14/lang-20261114T193818.wav  0-1725 s, 64674 rutor a 25 ms ===
+
+TAJT MOT LATEN
+  kick -> lampan pa mal 115 ms (median, p75 195, 11511 lampuppgangar; gamla riggmedel 90 %: 150 ms, fonster 200 ms vid 128 BPM) pa 1649/4674 kickar = 35.3 %
+  uppgangens storlek 0.13 av riggens 0-1 skala
+  ljus mot energi    r 0.34 pa 1 s-MEDEL, 0.28 pa 1 s-TOPP (ruta-mot-ruta 0.28), ljus mot niva r 0.39
+  ljus per tier      lugn 0.18/0.29  fart 0.22/0.39  full 0.32/0.46  (medel/topp, 354/934/328 s)
+  look-byten         73 st = 2.54/min, musikalisk orsak 100.0 %
+                     sektion 52  drop 11  landning 8  build 2
+  drops              12 st, sprang lugna 0.83 (7 st) / hoga 0.74
+
+SNYGG LJUSSHOW
+  alla tre dioderna  1.2 % av tanda lamprutor   exakt en kanal 45.8 %
+  mattnad (median)   1.00      spridning mellan lampor 66 DMX-steg
+  lookar             27 distinkta, median 15 s, langsta stund 121 s
+  riggens ljus       p10 0.08  p50 0.22  p90 0.51   slackt 0.3 % av tiden
+
+-- dirigenten (270 rader, 12 forsta) --
+   [dirigent] sektion intro -> high (nr 1, tier 1)
+   [dirigent] manus high: ny look "drops" (tier fart, pool 17, sektion high, basgang 0.67)
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion high -> break (nr 1, tier 1)
+   [dirigent] manus break: ny look "sokljus" (tier fart, pool 16, sektion break, basgang 0.70, lugn)
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion break -> high (nr 2, tier 2)
+   [dirigent] manus high: "drops" igen
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+   [dirigent] sektion high -> low (nr 2, tier 0)
+   [dirigent] manus low: ny look "basgang" (tier fart, pool 15, sektion low, basgang 0.71, slakt med drops)
+   [dirigent] knippa SEKTION: DEL GRANS HALLEN FRAS SLAG EJ LUCKA EJ INTRO
+
+TAJT = kick->ljus lagt, kickTraff hogt, r hogt, musikByten hogt. SNYGGT = alla3 lagt, mattnad och lampspr hoga,
+flera lookar utan langa stillastaende stunder, och ett ljusspann som anvands. Jamfor natt mot natt, aldrig i absoluta tal.
