@@ -16,6 +16,36 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-03 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD e2d6c7a0 = ladan23 = live):
+UPPDRAG: inga nya. KLART 2026-12-03: NÄSTA 12-02 (c) ägaren valde tillbaka (9723f5ed) - baslinjen körd och jämförd mot ren-2026-12-01
+  (renjmf.py ren-2026-12-01 ren-2026-12-02 ren-2026-12-03): dirigentens val lika (byten 26/33/10/24/73/49, drops lika, längsta look lika), ljuset
+  tillbaka på 12-01 utom det ägaren lade in 12-02 (kickregn-korset 87b1be0c, dansparet två par e2d6c7a0). (d) faller (steg 3 borta).
+  (e) natt.py körd, rad 2026-12-03. (a) CARRY_FRAS: inget ord från ägaren - väntar. (b) ingen arena.
+BASLINJE tools/natt/ren-2026-12-03/ (fryst HEAD i .arena/natt1203/bas), 12-01 -> 12-03: kick->ljus 141/112/125/139/117/112 -> 141/112/120/139/115/115 ms
+  (medel 124 -> 124), kickTraff 0,30/0,32/0,37/0,39/0,36/0,36 -> 0,30/0,31/0,34/0,39/0,35/0,36, energiR15 0,50/0,24/0,37/0,47/0,32/0,25 ->
+  0,54/0,25/0,49/0,47/0,34/0,20, lampspr 69/58/66/68/66/68 -> 68/58/65/68/66/71, litP50 0,23/0,25/0,18/0,21/0,20/0,21 -> 0,25/0,25/0,20/0,22/0,22/0,21,
+  vers->refräng (rätt skala) 0,15/0,07/-0,02/0,17/0,14/0,06 -> 0,16/0,08/0,01/0,17/0,14/0,06. natt.py: ljusLag korskorr/90 % 5/10, 5/10, 10/10 ms
+  (12-02 med energilagret: -20/5, -10/-25, -35/-25).
+  LJUS PER LOOK i refrängen (sex filer, 2515 s, snitt 0,304; .arena/natt1203/agg.py): kickregn 372 s 0,251, vagbrytare 230 s 0,280, minnet 204 s 0,195,
+  drops 193 s 0,304, gallop 186 s 0,416, backbeat 171 s 0,360, party 157 s 0,423, droppar 79 s 0,230, varannan 69 s 0,197, dansparet 63 s 0,239.
+  Versen 1378 s snitt 0,193. 171840: refräng 0,227 mot vers 0,212 (kickregn 85 s 0,277, varannan 63 s 0,178, mellanslag 24 s 0,180; versens pump 57 s 0,231).
+BRISTER: (1) 171840 vers->refräng +0,01 kvar (varannan och mellanslag i refrängen 0,18 < versens pump 0,23); (2) 200719 vers->refräng 0,06: minnet 83 s
+  0,174, droppar 44 s 0,162, blixtnedslag 19 s 0,106 i refrängen; (3) kickträff per look (nytt tools/natt/kicklook.py på showTight --trace, alla 0,33):
+  pump 0,18 (lägst av de stora), svall 0,22, frasraknare 0,23, famn/glesna 0,24, eko 0,26, varannan 0,28; högst minnet/forvarning 0,44, gallop 0,41.
+  OBS måttet är riggens SUMMA: looker som flyttar ljuset mellan lampor (chase, drops) ser plattare ut än de är - läs det bara för looker där alla lampor går ihop.
+IDÉ, STANNADE I SÅLLNINGEN (avsnittsmåttet, ägarens regel 1 - ingen domare körd): PUMP (opt-in DMX_PUMP=a|b, aldrig committad, patch
+  tools/natt/prov/pump-20261203.patch). Hypotes: pumpen visar ingen takt (kickträff 0,18) för att uttoningen 0,25 s inte hinner sänka lampan på slaget.
+  FEL: pulsdjupet per slag i pump är redan 0,56 (party 0,63, gallop 0,52, tryckvag 0,53; tools/natt/lookpuls.py) - träffen är låg för att pumpen
+  SLÄCKER på slaget, med flit. a (släck på "och"-et, tänd på kicken): träff 0,18 -> 0,18, pulsdjup 0,56 -> 0,53, ljus 0,247 -> 0,224 = ingenting.
+  b (släck på kicken, tillbaka mitt 0,4 / kant 0,7 slag senare): träff 0,27, pulsdjup 0,49, ljus 0,186, kick->ljus 171840 120 -> 96 ms = annan look,
+  inte tydligt bättre. Av-läget 6/6 json-identiskt. Pump spelar 103 s av 76 min (151659 54 s, 171840 49 s). Pröva inte pumpens form igen utan ägarens öga.
+TAJTHET: kick->ljus medel 124 ms = 12-01 (energilagret borta: 135 -> 124); 171840 125 -> 120 och 193818 117 -> 115 efter kickregn-korset/dansparet,
+  200719 112 -> 115. Uppgången orörd av natten.
+FYND: inget nytt. 11-30-fyndet (sektionen står still) utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till CARRY_FRAS: lägg in patchen som kod; (b) ingen arena utan ARENA-uppdrag; (c) efter genrepet 12-03:
+  ägarens ord om kickregn-korset och dansparet styr - mät inte om dem i förväg; (d) 200719-refrängens mörka looker (droppar 0,162, blixtnedslag 0,106
+  = EN lampa av åtta, samma sort som dansparet före 12-02): mät på avsnitten (agg.py/lookpuls.py) om en droppe per halva behövs - ägarens öga avgör.
+
 NATTEN 2026-12-02 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD b2561005 = energilagret steg 2+3):
 UPPDRAG: inga nya. KLART 2026-12-02: NÄSTA 12-01 (c) baslinjen körd på HEAD och jämförd (renjmf.py ren-2026-12-01 ren-2026-12-02) - INTE bit-lik,
   med flit (energilagret), se nedan. KLART 2026-12-02: NÄSTA 12-01 (d) mätt om på HEAD: 171840 refrängen 0,20 -> 0,33, versen 0,21 -> 0,28

@@ -1,0 +1,15 @@
+--- a/pi-dmx/engine/src/effects/pump.ts	2026-12-02 22:37:40.000000000 +0100
++++ b/pi-dmx/engine/src/effects/pump.ts	2026-12-03 02:55:28.377292200 +0100
+@@ -16,6 +16,12 @@
+     const edge = Math.min(c.lamp, n - 1 - c.lamp);                    // 0 = kant
+     const rec = edge === 0 ? 0.55 : 0.2;                               // återhämtning i slag
+     const duck = Math.max(1 - Math.exp(-c.beatFrac / rec) * 1.0, 0) * (1 - 0.6 * c.drum.kick);
++    // PROV PUMP (natt 12-03): grundnivån (FX_FLOOR) lyfter återhämtningen till 0,64 inom ~10 ms och uttoningen (0,25 s) hinner aldrig
++    // sänka lampan på slaget -> pumpen stod i praktiken still (kickträff 0,18, lägst av alla looker). a = lampan SLÄCKS på "och"-et och
++    // sjunker fram till kicken, tänds på den; b = lampan släcks PÅ kicken och kommer tillbaka mitt 0,4 / kant 0,7 slag senare.
++    const P = process.env.DMX_PUMP;
++    if (P === 'a' && c.hasBeat && c.beatFrac >= 0.5) return [0, 0, 0];
++    if (P === 'b' && c.hasBeat) return c.beatFrac < (edge === 0 ? 0.7 : 0.4) ? [0, 0, 0] : hsv(((base + c.group) % 6) / 6, 1, edge === 0 ? 0.75 : 0.9);
+     return hsv(((base + c.group) % 6) / 6, 1, Math.min(1, 0.05 + (edge === 0 ? 0.7 : 0.85) * duck));
+   },
+ };
