@@ -1,0 +1,25 @@
+--- a/pi-dmx/engine/src/effects/droppar.ts
++++ b/pi-dmx/engine/src/effects/droppar.ts
+@@ -11,7 +11,10 @@
+   key: "droppar", label: "Droppar", tier: "fart", modulate: { energy: true, pulse: false }, section: ["high"],
+   desc: "Lugn refräng: varje basnot faller som en droppe i en ny lampa och klingar av långsamt.",
+   render(c) {
+-    const n = Math.max(1, c.count);
++    // EN DROPPE PER HALVA (prov 12-04, som dansparet 12-02): på 8+ lampor faller droppen i varje halva av riggen, den andra spegelvänd.
++    const N = Math.max(1, c.count), tva = N >= 8, n = tva ? N >> 1 : N;
++    if (tva && c.lamp >= 2 * n) return [0, 0, 0];   // udda antal: sista lampan vilar
++    const me = tva && c.lamp >= n ? 2 * n - 1 - c.lamp : c.lamp;
+     const clear = c.bassline >= 0.6;
+     const beatS = c.frame.bpm ? 60 / c.frame.bpm : 0.5;
+     const idx = clear ? c.bassNoteIdx : Math.floor(c.beatIdx / 2);     // utan basgång: halvtakt (en droppe per två slag)
+@@ -25,8 +28,8 @@
+     const hue = (((c.lamp & 1) ? base + 1 : base) % 6) / 6;
+     // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): droppen slog från vila till fullt på en ruta (hopp 0,033) - nu stiger den på ~80 ms.
+     const x = Math.max(0, Math.min(1, age / 0.08)), up = x * x * (3 - 2 * x);
+-    if (c.lamp === cur) return hsv(hue, 0.95, Math.min(1, 0.08 + 0.85 * up * Math.exp(-age / 1.4)));
+-    if (c.lamp === prev) return hsv(hue, 0.95, 0.06 + 0.45 * Math.exp(-(age + 0.4) / 1.4));
++    if (me === cur) return hsv(hue, 0.95, Math.min(1, 0.08 + 0.85 * up * Math.exp(-age / 1.4)));
++    if (me === prev) return hsv(hue, 0.95, 0.06 + 0.45 * Math.exp(-(age + 0.4) / 1.4));
+     return hsv(hue, 1, 0.015);
+   },
+ };

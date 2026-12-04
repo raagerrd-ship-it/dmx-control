@@ -16,6 +16,29 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-04 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD f577687c = ladan23 + nattens verktyg; FESTEN 12-04: rör inget i ladan):
+UPPDRAG: inga nya. KLART 2026-12-04: NÄSTA 12-03 (d) mätt på avsnitten - se IDÉ nedan (en droppe per halva: +43 % ljus där droppar spelar, domaren -0,1).
+  (a) CARRY_FRAS: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från genrepet i todo/LAGET - kickregn-korset och dansparet inte mätta om.
+BASLINJE natt.py (tools/natt/2026-12-04.json, rad i scoreboard): varje kolumn lika med 2026-12-03 (ljusLag 5/10, 5/10, 10/10 ms; kick->ljus pop 112 / mega 141;
+  kväll 53,7 min, 39 unika, byten/min 2,55). Ingen motorkod ändrad sedan e2d6c7a0 (git diff e2d6c7a0 HEAD = bara tools/natt) -> ren-katalogen INTE körd om,
+  ren-2026-12-03 gäller (kick->ljus 141/112/120/139/115/115, medel 124). Provets bas = spårfilerna i .arena/natt1203 (trbas-*, rader-*).
+BRISTER (samma kod, samma tal): (1) 200719 vers->refräng 0,06: minnet 83 s 0,174, droppar 44 s 0,162, blixtnedslag 20 s 0,158 (riggens summa; kickträff 0,47,
+  pulsdjup 0,59 = takten syns, men i EN lampa av åtta); (2) 171840 refräng 0,227 mot vers 0,212; (3) 46 effekter aldrig valda i mixarna.
+IDÉ, STANNADE I SÅLLNINGEN: DROPPAR_HALVA (aldrig committad, ingen flagga; patch tools/natt/prov/dropparhalva-20261204.patch, 4 rader i droppar.ts): på 8+
+  lampor faller droppen i varje halva av riggen, andra halvan spegelvänd (som dansparet e2d6c7a0); under 8 lampor orört. Byggd i .arena/natt1204/pa (bara
+  dist/effects/droppar.js skiljer mot bas). AVSNITTSMÅTTET (regel 1; droppar spelar 131 s av 76 min: 160345 23 s, 193818 65 s, 200719 43 s; lookpuls.py):
+  ljus 0,196 -> 0,280 (+43 %), pulsdjup 0,49 -> 0,56, kickträff 0,31 -> 0,32; i refrängen 160345 0,270 -> 0,358, 193818 0,356 -> 0,479, 200719 0,162 -> 0,230;
+  vers->refräng 0,074/0,143/0,062 -> 0,080/0,145/0,066; lookföljden identisk 6/6, de tre filerna utan droppar identiska ruta för ruta (i de andra skiljer 5-46
+  rutor utanför droppar = uttoningen efter lookbytet). DOMAREN v3 ETT FRÖ hela övningen (regel 2, .arena/natt1204/dom-ovning.txt): -0,1 (takt +0,3,
+  dynamik +1,0, koreografi -1,8, ljus +0,5 %) = inom ±7 -> stannar, ingen kontrollmängd (droppar spelar bara 23 s i övningsfilerna - domaren späds ut).
+  DISK-raden = skräpfilen src/hopp.ts.tmp.13080... i arbetskopian (ospårad, inte nattens), inte provet. IDÉBANKEN: "ägarens öga i ladan".
+TAJTHET: oförändrad (samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt. 11-30-fyndet (sektionen står still) utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till CARRY_FRAS eller DROPPAR_HALVA: lägg in patchen som kod; (b) ingen arena utan ARENA-uppdrag; (c) ägarens ord
+  från genrepet 12-03 / festen 12-04 styr - mät inte om kickregn-korset och dansparet i förväg; (d) blixtnedslag (section intro, spelar ändå 20 s i 200719:s
+  refräng): ta reda på VARFÖR dirigenten väljer en intro-look i high (showTight --dirigent-alla) innan något ändras; (e) src/hopp.ts.tmp.13080.918c9c290b0d
+  är en ospårad skräpfil som ger falsk DISK i domaren - huvudsessionen får ta bort den (natten raderar inget i src).
+
 NATTEN 2026-12-03 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD e2d6c7a0 = ladan23 = live):
 UPPDRAG: inga nya. KLART 2026-12-03: NÄSTA 12-02 (c) ägaren valde tillbaka (9723f5ed) - baslinjen körd och jämförd mot ren-2026-12-01
   (renjmf.py ren-2026-12-01 ren-2026-12-02 ren-2026-12-03): dirigentens val lika (byten 26/33/10/24/73/49, drops lika, längsta look lika), ljuset
