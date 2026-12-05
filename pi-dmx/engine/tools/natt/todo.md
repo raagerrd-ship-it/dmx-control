@@ -16,6 +16,34 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-05 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD 868b1eea = ladan23 + nattens verktyg; inget ord från ägaren efter festen 12-04):
+UPPDRAG: inga nya. KLART 2026-12-05: NÄSTA 12-04 (d) VARFÖR blixtnedslag spelar i 200719:s refräng - se BRISTER (1): landningens skugga, inte lookvalet.
+  (a) CARRY_FRAS / DROPPAR_HALVA: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från genrepet/festen i todo/LAGET. (e) skräpfilen src/hopp.ts.tmp.* ligger kvar.
+BASLINJE natt.py (tools/natt/2026-12-05.json, rad i scoreboard): varje kolumn lika med 2026-12-04 (ljusLag 5/10, 5/10, 10/10 ms; kick->ljus pop 112 / mega 141;
+  kväll 53,7 min, 39 unika, byten/min 2,55). Ingen motorkod sedan e2d6c7a0 -> ren-2026-12-03 gäller (kick->ljus 141/112/120/139/115/115, medel 124).
+BRISTER: (1) REFRÄNGEN BÖRJAR PÅ FEL DELS LOOK (nytt tools/natt/refrstart.py på showTight --dirigent-alla): 33 refränger på 76 min börjar på en look vald för
+  intro/vers/break, summa 169 s. De flesta byts inom 0-3 s (fras/slag) eller efter MIN_HOLD 8 s (looken vald 1-3 s före refrängen, 10 fall 5-8 s). TRE står
+  20-27 s: 200719 195,9 s blixtnedslag 20,1 s, 171840 16,2 s mellanslag 27,2 s, 151659 170,7 s pump 24,4 s. ORSAK (tools/natt/landsek.py): landningsknippan
+  (LANDNING/NASTAN EFTER) väljer look för delen detektorn står i (intro/low) och sätter 24 s skugga (LAND_ABSORB_MS); detektorn går till high 1,0-3,1 s
+  SENARE (7 av 16 landningar utanför high) och skuggan slukar refrängens ankomst ("detektorns sena byte är redan gjort" - men valet gjordes ur introts pool).
+  (2) 171840 vers->refräng 0,01 och (3) 200719 0,06 kvar; 46 effekter aldrig valda i mixarna.
+IDÉ, STANNADE I SÅLLNINGEN: LAND_REFRANG (aldrig committad, ingen flagga; patch tools/natt/prov/landrefrang-20261205.patch, 3 rader i kedjan/dmxDirigent.ts):
+  landningen minns vilken del den valde för (landSec); skuggan tar inte ett sektionsbyte TILL high när landningen valde för en annan del. Smalare än
+  LAND_SEKTION 11-28 (som släppte alla otaggade delar: byten 26/31/12/23/62/47 -> 35/34/13/25/79/55, domaren -3,8). Byggd i .arena/natt1205/pa.
+  MÅLMÅTTET: fel dels look i refrängen 169 -> 106 s; de tre långa 24,4/27,2/20,1 -> 6,0/6,3/6,9 s (MIN_HOLD + fras). Byten 26/33/10/24/73/49 -> 27/34/13/25/74/52
+  (+8 på 76 min). vers->refräng 0,16/0,08/0,01/0,17/0,14/0,06 -> 0,18/0,12/0,11/0,17/0,15/0,07; kick->ljus 141/112/120/139/115/115 -> 141/115/96/139/117/120
+  (medel 124 -> 121); energiR15 0,54/0,25/0,49/0,47/0,34/0,20 -> 0,53/0,25/0,63/0,47/0,34/0,23. ÄRLIGT: i själva fönstren blir det inte ljusare (151659
+  0,33 -> 0,25 pump -> kickregn, 171840 0,185 -> 0,168, 200719 0,106 -> 0,142) - vinsten i 171840 är mest att lookföljden EFTERÅT blev en annan (lookvalets brus).
+  DOMAREN v3 ETT FRÖ hela övningen (regel 2, .arena/natt1205/dom-ovning.txt): -0,8 (takt -0,6, dynamik -4,9, koreografi +4,3, ljus +0,1 %) = inom ±7 ->
+  stannar, ingen kontrollmängd. DISK-raden = radslut (kopian byggd ur git archive, domaren jämför mot arbetskopians CRLF), inte provet.
+  Samma sort som CARRY_SLAPP: ett logikfel (introts look i refrängen) som domaren knappt ser. IDÉBANKEN: "ägarens öga i ladan".
+TAJTHET: oförändrad (samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt. Sektionsdetektorn kommer 1-3 s efter landningen (känt, "sektion upp 0,9 s"). 11-30-fyndet utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till LAND_REFRANG, CARRY_FRAS eller DROPPAR_HALVA: lägg in patchen som kod; (b) ingen arena utan ARENA-uppdrag;
+  (c) ägarens ord från festen 12-04 styr - mät inte om kickregn-korset och dansparet i förväg; (d) de tio 5-8 s-fallen (look vald 1-3 s före refrängen,
+  mest 193818 1415-1703 s tick/forvarning och 200719 sopa): mät om det är sektionsfladder low<->high (analysatorfynd) eller NASTAN-knippan innan något ändras;
+  (e) arenabyggen ur git archive ger falsk DISK (radslut) - kopiera src ur arbetskopian (utan hopp.ts.tmp.*) i stället.
+
 NATTEN 2026-12-04 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD f577687c = ladan23 + nattens verktyg; FESTEN 12-04: rör inget i ladan):
 UPPDRAG: inga nya. KLART 2026-12-04: NÄSTA 12-03 (d) mätt på avsnitten - se IDÉ nedan (en droppe per halva: +43 % ljus där droppar spelar, domaren -0,1).
   (a) CARRY_FRAS: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från genrepet i todo/LAGET - kickregn-korset och dansparet inte mätta om.

@@ -1,0 +1,36 @@
+diff --git a/pi-dmx/engine/src/kedjan/dmxDirigent.ts b/pi-dmx/engine/src/kedjan/dmxDirigent.ts
+index 49c0d5fe..d8448580 100644
+--- a/pi-dmx/engine/src/kedjan/dmxDirigent.ts
++++ b/pi-dmx/engine/src/kedjan/dmxDirigent.ts
+@@ -270,7 +270,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
+   private lastDropCount = 0;   // senast hanterade frame.dropCount → edge-säker drop-flank
+   private lastDemoted = 0; private lastSpaced = 0; private lastStopCount = 0;   // analysatorns monotona räknare (a3: dropDemoted/dropSpaced/stopCount)
+   private anaDropAt = -1e12;   // analysatorns drop som blev minidrop (se REFRÄNGEN DIREKT EFTER EN MINIDROP-DROP)
+-  private landForce = false; private landAbsorbUntil = -1;   // LANDNINGEN (a7)
++  private landForce = false; private landAbsorbUntil = -1; private landSec = '';   // LANDNINGEN (a7)
+   private lastBuildStart = 0; private lastMiniSeen = 0; private gapUntil = -1;   // I LUCKAN (11-16): inget lookbyte från uppbyggnadssignalen tills basen är tillbaka
+   private nearAt = -1e12; nearCount = 0; private nearBigAt = -1;   // NASTAN-DROP
+   private buildLookAt = 0; buildUpgrades = 0;   // BUILD SOM HÅLLER OCH LANDAR
+@@ -670,8 +670,11 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
+         // CARRY_SLAPP (ägaren 11-29): låtgränsens burna look släpps när sektionen LÄMNAR den burna typen, även utan lookbyte. Förr släpptes
+         // den bara i switchLook: gick nya låten high -> intro -> build utan byte bar refrängen förra låtens look tyst (200719 'tryckvag' 164 s).
+         if (liveSecChanged && this.carryKey && liveSec !== this.carryKey) { this.manus.delete(this.carryKey); this.carryKey = ''; }
+-        if (liveSecChanged) this.pendingSecSwitch = nowWall >= this.landAbsorbUntil;   // LANDNINGEN: detektorns sena byte efter landningen är redan gjort
+-        const memSection = liveSecChanged && nowWall >= this.landAbsorbUntil;   // (latminnets sektionsgrans mem* borttagen 11-09 - sattes aldrig)
++        // LAND_REFRANG (prov 12-05): landningen valde look för introt/versen (detektorn hade inte hunnit till refrängen) -> skuggan tar inte
++        // refrängens ankomst. Förr spelade refrängen introts look hela skuggan (200719 195,9 s 'blixtnedslag' 20 s, 171840 16,2 s 'mellanslag' 27 s).
++        const iSkugga = nowWall < this.landAbsorbUntil && !(liveSec === 'high' && this.landSec !== 'high');
++        if (liveSecChanged) this.pendingSecSwitch = !iSkugga;   // LANDNINGEN: detektorns sena byte efter landningen är redan gjort
++        const memSection = liveSecChanged && !iSkugga;   // (latminnets sektionsgrans mem* borttagen 11-09 - sattes aldrig)
+         const phraseMs = frame.bpm > 0 ? 16 * 60000 / frame.bpm : 0;
+         const secBars = frame.sectionBars ?? 0;
+         // BASGANG: tydlig basgang styr VALET av look (toggle-poolen), men byter inte look (LÅTMANUS).
+@@ -753,7 +756,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
+         else {
+           this.landForce = true;   // basen är tillbaka: aldrig lugna poolen (tierEma bär fortfarande luckan)
+           this.switchLook(frame, bpm, tier === LUGN ? FART : tier, tier === LUGN ? 'fart' : tierName, bassClear, false, false, false, false, liveSec, false, false, tierChanged);
+-          this.landForce = false; this.landAbsorbUntil = nowWall + LAND_ABSORB_MS;
++          this.landForce = false; this.landAbsorbUntil = nowWall + LAND_ABSORB_MS; this.landSec = liveSec;
+         }
+         if (this.switchCount !== n0) console.log(`[dirigent] knippa ${kn.namn}: ${kn.n.map((i) => DK_NAMN[i]).join(' ')}`);
+       return this.smartMode;
