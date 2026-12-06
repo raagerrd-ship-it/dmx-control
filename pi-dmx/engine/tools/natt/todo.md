@@ -16,6 +16,37 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-06 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD 5bc90cd1 = ladan23 + nattens verktyg; inget ord från ägaren sedan 12-02):
+UPPDRAG: inga nya. KLART 2026-12-06: NÄSTA 12-05 (d) de tio 5-8 s-fallen = KORTA DIPPAR I REFRÄNGEN, varken sektionsfladder eller mest NASTAN-knippan - se BRISTER (1).
+  (a) LAND_REFRANG / CARRY_FRAS / DROPPAR_HALVA: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från festen. (e) arenakopian byggd ur arbetskopian (tar --exclude hopp.ts.tmp.*).
+BASLINJE natt.py (tools/natt/2026-12-06.json, rad i scoreboard): varje kolumn lika med 2026-12-05. Ingen motorkod sedan e2d6c7a0 -> ren-2026-12-03 gäller
+  (kick->ljus 141/112/120/139/115/115, medel 124; byten 26/33/10/24/73/49).
+BRISTER: (1) KORTA DIPPAR (nytt tools/natt/kortdipp.py på showTight --dirigent-alla): sektionen går high -> low/intro -> high inom 6 s 39 gånger på 76 min
+  (dippen 1,0-5,1 s = korta stopp i refrängen, ofta med nästan-drop 11-26 dB). I 23 av dem byter dirigenten look I dippen och dippens look står sedan
+  kvar in i refrängen som kom tillbaka (MIN_HOLD 8 s), summa 244 s. 14 av de 23 är SEKTION-knippan (versens look "tick"/"sopa"/"linjalen" 3-8 s in i
+  refrängen, sedan "tryckvag igen"); 7 är DROP/DROP FEL LOOK (droplook = rätt), 1 LANDNING, 1 NASTAN EFTER. ORSAK: SEKTION-knippan har ingen minsta
+  ålder på delen sedan FRASEN 9c15472b (SECTION_UNIT_MIN_MS 2 s finns bara kvar i kommentarer och i TRIMRATTAR) - bytet kommer median 1,7 s efter att
+  refrängen lämnats. (2) 171840 vers->refräng 0,01, 200719 0,06 kvar; (3) 46 effekter aldrig valda i mixarna.
+IDÉ, STANNADE I SÅLLNINGEN: KORT_DIPP (aldrig committad, ingen flagga; patch tools/natt/prov/kortdipp-20261206.patch, en nyckel DIPP i SEKTION-knippan,
+  kedjan/dmxDirigent.ts): sektionsbytet UT ur refrängen väntar tills den nya delen hållit 5 s; in i refrängen som förut. Byggd i .arena/natt1206/a.
+  MÅLMÅTTET: SEKTION-byten i korta dippar 14 -> 0; refräng på dippens look 244 -> 114 s (kvar = drop/landning); fel dels look i refrängen (refrstart) 169 -> 141 s.
+  Byten 26/33/10/24/73/49 -> 26/29/10/22/57/41 (-30 på 76 min); lookmedian 193818 15 -> 26 s, 200719 13 -> 16 s; energiR15 0,54/0,25/0,49/0,47/0,34/0,20 ->
+  0,54/0,37/0,48/0,48/0,34/0,27; nivaR15 160345 0,38 -> 0,59, 200719 0,42 -> 0,53; kickträff upp i 5 av 6 (193818 0,353 -> 0,339); kick->ljus
+  141/112/120/139/115/115 -> 141/115/120/136/123/104 (medel 124 -> 123); drops/minidrops lika.
+  PRISET: versens look kommer senare efter ett RIKTIGT uttåg ur refrängen (ny del >= 6 s, 73 st): median 1,7 -> 6,0 s (p90 5,3 -> 6,8), 48 -> 40 byten.
+  DOMAREN v3 ETT FRÖ hela övningen (regel 2, .arena/natt1206/dom-ovning.txt): +1,1 (takt +0,7, dynamik +5,4, koreografi -4,2, ljus +1,9 %) = inom ±7 ->
+  stannar, ingen kontrollmängd. DISK-raden = dirigentfilen står inte i tillåtna + skräpfilen, inte provet. Första logikprovet på fyra nätter med plus i domaren.
+  VARIANT b ÅTER (patch prov/kortdipp-ater-20261206.patch: ny knippa, refrängens look direkt tillbaka på slaget efter dippen, inget väntande): 244 -> 201 s,
+  refrstart 169 -> 133 s, men mätvärdena i övrigt som bas (energiR15 0,24/0,18 i 160345/200719) och två byten på 3-5 s per dipp - sämre än a, ingen domare.
+  IDÉBANKEN: "ägarens öga i ladan" - frågan är om 4 s senare vers-look syns.
+TAJTHET: oförändrad (samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: nytt 12-06 (låg prio): sektionen lämnar high vid stopp på 1-5 s (39 på 76 min). 11-30-fyndet utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till KORT_DIPP, LAND_REFRANG, CARRY_FRAS eller DROPPAR_HALVA: lägg in patchen som kod; (b) ingen arena utan
+  ARENA-uppdrag; (c) ägarens ord från festen 12-04 styr; (d) KORT_DIPP med 3,5 s i stället för 5 s (tar 8 av 14 dippar, priset ~halva) - bara om ägaren
+  frågar, annars inte fler logikprov i dirigenten utan hans öga: fyra nätter i rad har de stannat i sållningen. Byt spår: mät i stället vad de 7
+  DROP-bytena i korta dippar gör (droplook 13-16 s) och 193818 1226 s (DROP FEL LOOK, tryckvag 87 s); (e) TRIMRATTAR säger fortfarande
+  DMX_SECTION_UNIT_MIN_MS 2000 - raden är inaktuell sedan 9c15472b (huvudsessionen rättar, eller natten på ägarens ord).
+
 NATTEN 2026-12-05 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD 868b1eea = ladan23 + nattens verktyg; inget ord från ägaren efter festen 12-04):
 UPPDRAG: inga nya. KLART 2026-12-05: NÄSTA 12-04 (d) VARFÖR blixtnedslag spelar i 200719:s refräng - se BRISTER (1): landningens skugga, inte lookvalet.
   (a) CARRY_FRAS / DROPPAR_HALVA: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från genrepet/festen i todo/LAGET. (e) skräpfilen src/hopp.ts.tmp.* ligger kvar.
