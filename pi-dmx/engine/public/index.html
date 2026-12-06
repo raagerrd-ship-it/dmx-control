@@ -470,6 +470,8 @@
       <button type="button" class="mom-small" style="margin:8px 0 0" data-m="forstadans">Första dansen</button>
       <button type="button" class="mom-small" style="margin:8px 0 0" data-m="tartan">Tårtan</button>
     </div>
+    <!-- RÖKPUFF FÖR GÄSTEN (12-06, ägaren: "Om rökmaskinen syns, så måste ju hyrestagaren kunna köra puffar"): syns bara när maskinen är ansluten (framens fog), samma puff som Rök nu i /setup. -->
+    <button type="button" id="fogGuest" style="display:none;width:100%;margin-top:8px">💨 Rök</button>
   </section>
 
   <section class="audio-section">
@@ -881,6 +883,8 @@ momentCard.addEventListener("click", (e) => {
   send({ type: "setMoment", value: m });
 });
 setMomentUi("fest");
+const fogGuest = document.getElementById("fogGuest");
+fogGuest.onclick = () => send({ type: "fogNow" });
 const themeSw = document.getElementById("themeSw");
 let curTheme = [5, 0];
 function setThemeUi(t) {
@@ -1253,6 +1257,15 @@ function applyFrame(f) {
    nedräkningen SÄGER att inget kommer ännu. Värmekontot visar hur nära
    den termiska budgeten vi ligger — sjunker av sig själv i vila. */
 function applyFogStatus(s) {
+  // Gästens knapp: borta utan maskin, lyser under puffen, och säger varför inget kommer (värmer / vilar = värmekontot fullt).
+  fogGuest.style.display = s ? "" : "none";
+  if (s) {
+    const left = Math.ceil(s.warmLeftMs / 1000);
+    const txt = s.state === "heating" ? "💨 Rök · värmer " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0")
+      : s.state !== "spraying" && s.heat > 0.98 ? "💨 Rök · vilar" : "💨 Rök";
+    if (fogGuest.textContent !== txt) fogGuest.textContent = txt;
+    fogGuest.classList.toggle("on", s.state === "spraying");
+  }
   if (!fogState) return;
   if (!s) {
     fogState.textContent = "Ej ansluten.";
