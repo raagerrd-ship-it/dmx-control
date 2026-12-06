@@ -13,28 +13,30 @@ låten.
 
 ## Höjdpunkter
 
-- **Realtid under en bildruta på en $15-Pi.** En dedikerad C-sidecar äger UART:en
-  på en *isolerad CPU-kärna* (`isolcpus=3`) med `SCHED_FIFO` och `mlockall()`, så
-  DMX-break-timingen aldrig flimrar ens medan Node kör FFT:er på de andra
-  kärnorna. Latens hela vägen (ljus följer musik): **~40–80 ms** (se budget nedan).
-- **En regissör, inte en VU-mätare.** Lokal BPM-detektering (autokorrelation +
-  kam + pulståg + perceptuell prior, fas-låst mot verkliga kickar via en PLL),
-  energitiering relativt låtens egen baslinje, riser/drop-prediktion och en
-  fras-motor med kurerade paletter som byter färg på musikaliska gränser — så det
-  känns *programmerat till låten*, inte bara reaktivt.
-- **VU som en Master-VCA.** Den övergripande ljusstyrkan är en rak, ögonblicklig
-  linjär mappning av den råa signalnivån (`0.1 → 0 %`, `0.97 → 100 %`), applicerad
-  som *sista* gain efter varje effekt och efter utsignals-ballistiken — inga
-  filter, ingen lagg. Effekterna är omedvetna om den; den bara skalar dem. Det är
-  detta som får riggen att *andas* med musiken.
-- **Modulärt effekt-register.** Varje effekt är en fil som exporterar en
-  `EffectDef` (render + metadata). Ett register härleder läges-listan,
-  smart-lägets energipooler, valideringen och hela gränssnittet ur en enda
-  sanningskälla — att lägga till en effekt är en ny fil plus en rad.
-- **Byggd för uthyrning.** Kraschsäkra atomiska config-skrivningar, en ägar-låst
-  `/setup`-sida dold för hyresgäster, en health-watchdog som startar om en hängd
-  pipeline, och en självläkande ljud-capture som återhämtar sig från ett glappande
-  kontakt på ~1 s.
+- **Ljus som landar på slaget.** En taktklocka räknar ut nästa slag i förväg, och mönstren tänder
+  ett bestämt försprång före det (70 ms på referensriggen). Det tar ut fördröjningen genom ljudkortet,
+  den trådlösa DMX-länken och lamporna, så ljuset slår med kicken i stället för efter den.
+- **Det följer låtens form.** Analysatorn skiljer vers från refräng och uppbyggnad från drop, hör
+  låtbyten och tystnad, och en dirigent väljer bland 83 effekter efter det. Dropen är få men säkra,
+  och paletten byts med låten.
+- **Ljuset andas med basen.** Varje effekt formar sitt ljus på fullt. Ett energilager efter effekten
+  (*heartbeat*) lägger sedan låtens energi ovanpå, per lampa: upp direkt, ner med en bestämd falltid.
+- **Varje lampa är inmätt.** Tändpunkt, kurva och tak per lampa, så alla lyser lika och tonar ut
+  mjukt. Effekterna vet aldrig vilken lampa de driver. Två reglage, **Golv** och **Tak**, ställer
+  kvällens dynamik.
+- **En knapp per del av kvällen.** Förfest, Middag, Tal och Fest sätter taket till 60, 50, 25 och
+  100 %. Middag och Tal byter också showen mot stilla ljus i valda färger. Första dansen och Tårtan
+  finns också.
+- **Rök som sköter sig själv.** En puff på dropet, med paus mellan puffarna, värmebudget och hantering
+  av uppvärmningen.
+- **Realtid på en $15-Pi.** En egen C-process äger UART:en på en *isolerad kärna*
+  (`isolcpus=3`) med `SCHED_FIFO` och `mlockall()`, så DMX-timingen darrar aldrig medan Node
+  analyserar ljudet på de andra kärnorna. Den tunga, långsamma analysen går i en egen arbetstråd.
+- **Byggt för att byggas ut.** Motorn är en kedja av sju block med ett jobb var. Skriv en egen effekt
+  i en fil, eller byt input eller output: **[Bygg eget »](docs/EXTENDING.sv.md)**
+- **Byggt för uthyrning.** Kraschsäkra atomära config-skrivningar, en ägarsida `/setup` som hyraren
+  inte ser, en vakt som startar om en hängd kedja, och ljudinspelning som lagar sig själv på ungefär
+  en sekund om en kontakt glappar.
 
 ## Arkitektur
 
@@ -66,6 +68,32 @@ Mixer (Line/Phones out, 3.5mm TRS stereo)
 
 Två processer, ett jobb var. C äger mikrosekund-timingen, Node äger
 ljud-/effekt-/UI-logiken.
+
+### Inne i motorn: kedjan
+
+```
+                       ┌─> LÅNGSAM ──> DIRIGENT ─┐
+INPUT ──> ANALYSATOR ──┤       ┆                 ▼
+                       └─> SNABB ───────────> EFFEKT ──> HEARTBEAT ──> OUTPUT
+└────────────────────────────── MOTOR (ramen) ──────────────────────────────┘
+```
+
+| Block | Dess enda jobb |
+|---|---|
+| **Input** | Ta in ljudet, rått |
+| **Analysatorn** | Berätta allt om låten (375 gånger i sekunden) |
+| **Dirigenten** | Välja vilken effekt som spelar |
+| **Effekten** | Forma ljuset på fullt |
+| **Heartbeat** | Lägga låtens energi ovanpå |
+| **Output** | Anpassa till vad lamporna och rökmaskinen klarar, och skicka |
+| **Motorn** | Köra blocken i ordning. Räknar ingenting |
+
+Blocken anropar aldrig varandra. Motorn ger varje block dess information och för svaret vidare till
+nästa, och därför går det att byta ett block utan att röra de andra. Samma analysator- och motorfiler
+kör också systerprojektet [lotus-light-link](https://github.com/raagerrd-ship-it/lotus-light-link)
+(en mikrofon in, en LED-list över Bluetooth ut). Reglerna för varje block står i
+[ARKITEKTUR.md](ARKITEKTUR.md), och guiden till egna block finns i
+[docs/EXTENDING.sv.md](docs/EXTENDING.sv.md).
 
 ## Hårdvara (din bygge)
 
@@ -199,6 +227,10 @@ python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM
 
 Väl under den ~100 ms perceptuella tröskeln för "ljuset följer musiken".
 
+Tabellen är den reaktiva vägen. Mönster som följer takten väntar inte på den: taktklockan räknar ut
+nästa slag och tänder mönstret ett bestämt försprång före (70 ms på referensriggen), så ljuset landar
+på slaget.
+
 ## Armaturer — lägg till eller ta bort lampor
 
 Riggen är inte låst till fyra PAR-kannor. Lägg till, ta bort och omadressera
@@ -223,100 +255,94 @@ Du kan också redigera `fixtures`-arrayen i
 
 ### Effekterna skalar automatiskt efter antalet lampor
 
-Effekterna hårdkodar aldrig "4 lampor". Var och en renderas per lampa utifrån
-sitt index och det aktuella antalet (`c.idx`, `c.count`), så samma effekt sprids
-bara ut över hur många armaturer du än har — 1, 3, 8, spelar ingen roll:
+Effekterna hårdkodar aldrig "4 lampor". Var och en ritar per lampa utifrån lampans index och det
+aktuella antalet (`c.idx`, `c.count`), så samma effekt sprider sig över så många lampor du har:
 
-- **Unison**-effekter (breathe, drift, pulse, snap, strobe) tänder alla lampor
-  lika, så vilket antal som helst funkar trivialt.
-- **Spatiala** effekter (wave, chase, sweep, bounce, tide…) använder
-  `idx`/`count` för att placera ett rörligt huvud, veckla en våg eller skölja
-  över hela raden.
-- **Grupp**-effekter (rave, flip, gallop, twin) delar på paritet (`idx % 2`), så
-  två lampor växlar — och med fyra läses de som ett rent 2-mot-2 anrop-och-svar.
-- **Spektrum** (eq) mappar lampor till band (`idx % 3` → bas/mellan/diskant) och
-  cyklar banden över så många lampor som finns.
+- **Rumsliga** effekter (wave, chase, bounce, tide) använder `idx`/`count` för att placera ett löpande
+  huvud, rulla en våg eller svepa över hela raden.
+- **Gruppeffekter** (twin, gallop, duel) läser `c.group`, som växlar mellan varannan och inre/yttre,
+  så riggens två halvor svarar varandra.
+- **Spektrum** (eq) lägger lamporna på frekvensband och upprepar banden över så många lampor som finns.
 
-Lägg till en femte PAR och vågorna blir längre, grupperna bredare och spektrumet
-upprepas — ingen kodändring, ingen trimning per antal.
+Referensriggen har åtta PAR. Lägg till eller ta bort en, så blir vågorna längre eller kortare och
+grupperna bredare eller smalare, utan någon kodändring.
 
 ## Effekt-arkitektur
 
-Varje effekt bor i sin egen fil under `engine/src/effects/` och exporterar en
-`EffectDef` — logik **och** metadata på ett ställe:
+Varje effekt ligger i en egen fil under `engine/src/effects/` och exporterar en `EffectDef`: logiken
+och metadatan på ett ställe. Den lämnar färgen för **en** lampa som `[r, g, b]`, vardera 0..1.
 
 ```ts
-// effects/wave.ts
-export const wave: EffectDef = {
-  key: "wave", label: "Våg", tier: "fart",
-  desc: "Flödande färgvåg som rullar över hela riggen.",
-  render: (c) => {
-    const base = 0.55 + 0.45 * Math.sin(c.wavePhase - c.idx * 1.3 * c.phaseSpread);
-    const hue  = c.mixedSector(c.idx + Math.floor(c.wavePhase * 0.4)) / 6;
-    return c.hsv(hue, 1, c.shaped(0.12, base * (0.35 + c.audio * 0.7) + c.frame.treble * 0.35));
+// effects/metronome.ts
+export const metronome: EffectDef = {
+  key: "metronome", label: "Metronom", tier: "fart", section: ["low", "high"],
+  desc: "En lampa per slag vandrar genom riggen; kicken lyfter resten.",
+  render(c) {
+    const step = c.hasBeat ? c.beatIdx : c.mclk(1, 0.5);
+    const lit = ((step % c.count) + c.count) % c.count === c.idx;
+    const hue = c.mixedSector(Math.floor(c.hueIdx / 16)) / 6;
+    return hsv(hue, 1, lit ? 0.25 + 0.75 * c.beatPulse : 0.05 + 0.25 * c.drum.kick);
   },
 };
 ```
 
-`c` är ett `EffectContext` som motorn bygger en gång per frame (taktindex/fas,
-band-energier, riser-uppbyggnad, en musik-klocka, palett-hjälpare…) och
-återanvänder per lampa, så det finns inga allokeringar i render-loopen.
-`registry.ts` samlar varje `EffectDef` och härleder allt annat ur den enda
-listan:
+`c` är det `EffectContext` som motorn bygger en gång per ruta: taktklockan, trummornas envelope,
+låtens sektion, uppbyggnad och drop, paletthjälp och analysatorns hela ram.
 
-- fysiska knappens / WS:ens läges-cykel (`EFFECT_KEYS`)
-- smart-lägets energipooler (`TIER` — ur varje effekts `tier`-tagg)
-- serverns läges-validering
-- mobilgränssnittets effekt-listor (skickas som metadata, renderas i klienten)
+**Lampkontraktet:** en effekt bestämmer bara hur mycket varje kanal ska lysa, 0 till 100 %. Den vet
+inget om lampan (kurva, tändpunkt, tak), den mäter aldrig ljudet själv, och den dämpar sig aldrig med
+musikens nivå. Det gör heartbeat-blocket efter den.
 
-**Att lägga till en effekt** = skapa en fil, lägg till en rad i registret, lägg
-till en post i `Mode`-unionen. Inget redigerande i fem filer, inga duplicerade
-listor.
+**En ny effekt** är en fil, en rad i `effects/registry.ts` och ett namn i unionen `Mode` i
+`config.ts`. Läges-listan, dirigentens urval, valideringen och webbsidan härleds ur registret. Hela
+genomgången, med alla fält och taggar, står i **[docs/EXTENDING.sv.md](docs/EXTENDING.sv.md)**,
+tillsammans med hur du skriver en egen input och output.
 
-Motorn (`EffectEngine`) äger all *tvärgående* show-logik — takt-klocka,
-drop/riser-detektering, VU-taket, utsignals-ballistik, bas-punch, rök, ambient-
-vila — och applicerar den uniformt ovanpå vad en effekt än returnerar.
-Effekterna bestämmer bara färg och form per lampa.
+## Så bestäms showen
 
-## Smart regi
+I läget `Smart` beter sig riggen som en ljustekniker som kan låten:
 
-`Smart`-läget får riggen att bete sig som en ljusoperatör som läser rummet:
+- **Analysatorn** lyssnar 375 gånger i sekunden. Den ger nivå, bas och kick, tempo och en taktklocka
+  med ett mått på hur mycket takten går att lita på, låtens sektion (intro, low, build, high, break),
+  drop och minidrop, uppbyggnader, låtbyten och tystnad. De tunga delarna går i en arbetstråd, och
+  varje del är beskriven i `engine/docs/analysator/`.
+- **Dirigenten** väljer effekt. Varje villkor är en *nyckel* med egen hålltid, och ett val kräver alla
+  nycklar på sin knippa. Effekterna är taggade med energinivå och de sektioner de passar i, så en
+  refräng får en refränglook och ett break får andrum.
+- **Dropen** är få men säkra: ett vitt slag som står kvar i 0,7 s, och en puff rök om maskinen är
+  redo. Ett sent drop blir en snabb minidrop i stället.
+- **Heartbeat** lägger basens energi på effektens ljus, slag för slag, mätt mot frasens tak.
+- **Kvällens lägen** (Förfest, Middag, Tal, Fest, Första dansen, Tårtan) ligger ovanpå alltihop, på
+  webbsidan och på valfria fysiska knappar.
 
-- **BPM** detekteras lokalt (längd-normaliserad autokorrelation + harmonisk kam +
-  pulståg-korskorrelation + en log-Gaussisk perceptuell prior), självrättar
-  oktav-fel över ~5 s, och en **PLL** knuffar takt-ankaret mot varje verklig kick
-  så pulsen sitter i fas även om siffran är en aning fel.
-- **Energitieringen är relativ** till låtens egen ~25 s-baslinje (en line-feed är
-  komprimerad och ligger högt, så absolut nivå säger inget): tydligt över snittet
-  → *full fart*, runt snittet → *fart*, under → *lugn*.
-- **Riser/drop-prediktion** bevakar spektral-centroiden och nivån som klättrar mot
-  en drop, sväller ljuset genom uppbyggnaden och landar sedan smällen.
-- En **fras-motor** roterar en kurerad RGB-palett var 32:e takt på musikaliska
-  gränser, viktad varm/kall av centroiden.
-- **Beat-puls** dippar hela riggen mellan slagen *under* VU-taket, och en kort
-  **blackout** strax före dropen får smällen att slå dubbelt så hårt.
-
-De fysiska PAR-kannorna kan inte blanda toner, så all färg snäpps till de sex
-rena R/G/B-hörnen och all mjukhet ligger i ljusstyrkan i stället.
+De fysiska PAR-lamporna blandar kulörer dåligt, så färgen snäpps till rena sektorer och mjukheten
+ligger i ljusstyrkan i stället.
 
 ## Struktur
 
 ```
 pi-dmx/
-├── README.md / README.sv.md   ← denna fil
-├── dmx-helper/                ← C-sidecar (äger UART-timingen)
-│   ├── main.c
-│   ├── Makefile
-│   └── systemd/dmx-helper.service
-└── engine/                    ← Node/TS ljud- + effektmotor
+├── README.md                  ← engelska (README.sv.md = den här filen)
+├── ARKITEKTUR.md              ← reglerna för varje block
+├── docs/EXTENDING.sv.md       ← bygg en egen effekt, input eller output
+├── dmx-helper/                ← C-process (äger UART-timingen)
+└── engine/                    ← Node/TS-motorn
     ├── src/
-    │   ├── analyser.ts         ← FFT, band, BPM, kick/onset
-    │   ├── effects.ts          ← EffectEngine (regi + pipeline)
-    │   ├── effects/            ← en fil per effekt + register
-    │   ├── dmx.ts / audio.ts   ← sidecar-socket / ALSA-capture
+    │   ├── audio.ts            ← input: ALSA-inspelning
+    │   ├── analyser*.ts        ← analysatorn, en fil per del
+    │   ├── split.ts, slowWorker.ts ← den långsamma analysen i en arbetstråd
+    │   ├── kedjan/             ← kedjan
+    │   │   ├── motor.ts        ← kör blocken i ordning (delad med lotus-light-link)
+    │   │   ├── input.ts, dmxDirigent.ts, heartbeat.ts, output.ts
+    │   ├── effects.ts          ← effektblocket (bygger kontexten, anropar effekterna)
+    │   ├── effects/            ← en fil per effekt + registret
+    │   ├── moment.ts           ← kvällens lägen
+    │   ├── dmx.ts              ← sändaren till C-processen
     │   └── server.ts           ← Fastify-UI + WebSocket
-    ├── public/                 ← mobil PWA (hyresgästvy + /setup)
-    └── systemd/                ← tjänster + health-watchdog
+    ├── docs/analysator/        ← analysatorn förklarad del för del
+    ├── tools/                  ← offline-bänkar: kör en inspelning genom kedjan
+    ├── public/                 ← mobil-PWA (hyrarvy + /setup)
+    └── systemd/                ← tjänster + hälsovakt
 ```
 
 ## Licens & kommersiell användning

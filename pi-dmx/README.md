@@ -13,27 +13,31 @@ the song.
 
 ## Highlights
 
-- **Sub-frame realtime on a $15 Pi.** A dedicated C sidecar owns the UART on
-  an *isolated CPU core* (`isolcpus=3`) at `SCHED_FIFO` with `mlockall()`, so
-  DMX break-timing never jitters even while Node does FFTs on the other cores.
-  End-to-end light-follows-music latency: **~40–80 ms** (see budget below).
-- **A show director, not a VU meter.** Local BPM detection (autocorrelation +
-  comb + pulse-train + perceptual prior, phase-locked to real kicks via a PLL),
-  energy tiering relative to the song's own baseline, riser/drop prediction,
-  and a curated-palette phrase engine that changes colour on musical
-  boundaries — so it feels *programmed to the track*, not merely reactive.
-- **VU as a Master VCA.** Overall brightness is a plain, instant linear map of
-  the raw signal level (`0.1 → 0 %`, `0.97 → 100 %`) applied as the *final*
-  gain after every effect and after the output ballistics — no filters, no lag.
-  Effects stay agnostic to it; it just scales them. This is what makes the rig
-  "breathe" with the music.
-- **Modular effect registry.** Each effect is one file exporting an `EffectDef`
-  (render + metadata). A registry derives the mode list, the smart-mode energy
-  pools, validation, and the entire UI from one source of truth — adding an
-  effect is a new file plus one line.
-- **Built for rental.** Crash-safe atomic config writes, an owner-only `/setup`
-  page hidden from renters, a health watchdog that restarts a hung pipeline,
-  and self-healing audio capture that recovers from a jostled connector in ~1 s.
+- **Light that lands on the beat.** A beat clock predicts the next beat, and the patterns fire a set
+  lead ahead of it (70 ms on the reference rig). That cancels the delay through the sound card, the
+  wireless DMX link and the lamps, so the light hits with the kick instead of after it.
+- **It follows the form of the song.** The analyser tells verse from chorus and build-up from drop,
+  hears song changes and silence, and a conductor picks among 83 effects to match. Drops are few but
+  certain, and the palette changes with the song.
+- **Brightness breathes with the bass.** Every effect shapes its light at full strength. An energy
+  layer after the effect (the *heartbeat*) then lays the song's energy on top, per lamp: up at once,
+  down with a set fade time.
+- **Every lamp is calibrated.** Ignition point, curve and ceiling per lamp, so all lamps match and
+  fade out smoothly. Effects never know which lamp they drive. Two sliders, **Floor** and **Ceiling**,
+  set the dynamics for the evening.
+- **One button per part of the evening.** Pre-party, Dinner, Speech and Party set the ceiling to 60,
+  50, 25 and 100 %. Dinner and Speech also swap the show for still light in chosen colours. First
+  dance and Cake are there too.
+- **Fog that looks after itself.** A puff on the drop, with a pause between puffs, a heat budget and
+  warm-up handling.
+- **Sub-frame realtime on a $15 Pi.** A dedicated C sidecar owns the UART on an *isolated CPU core*
+  (`isolcpus=3`) at `SCHED_FIFO` with `mlockall()`, so DMX break-timing never jitters while Node
+  analyses the sound on the other cores. The heavy, slow analysis runs in its own worker thread.
+- **Built to be extended.** The engine is a chain of seven blocks with one job each. Write your own
+  effect in one file, or swap the input or the output: **[Build your own »](docs/EXTENDING.md)**
+- **Built for rental.** Crash-safe atomic config writes, an owner-only `/setup` page hidden from
+  renters, a health watchdog that restarts a hung pipeline, and self-healing audio capture that
+  recovers from a jostled connector in about a second.
 
 ## Architecture
 
@@ -65,6 +69,32 @@ Mixer (Line/Phones out, 3.5mm TRS stereo)
 
 Two processes, one job each. C owns the microsecond timing, Node owns the
 audio/effect/UI logic.
+
+### Inside the engine: the chain
+
+```
+                       ┌─> SLOW ───> CONDUCTOR ─┐
+INPUT ──> ANALYSER ────┤       ┆                ▼
+                       └─> FAST ───────────> EFFECT ──> HEARTBEAT ──> OUTPUT
+└───────────────────────────── MOTOR (the frame) ─────────────────────────────┘
+```
+
+| Block | Its one job |
+|---|---|
+| **Input** | Take in the sound, raw |
+| **Analyser** | Tell everything about the song (375 times per second) |
+| **Conductor** | Choose which effect plays |
+| **Effect** | Shape the light at full strength |
+| **Heartbeat** | Lay the song's energy on top |
+| **Output** | Adapt to what the lamps and the fog machine can do, and send |
+| **Motor** | Run the blocks in order. Computes nothing |
+
+The blocks never call each other. The motor hands each block its information and carries the answer
+to the next one, which is why one block can be replaced without touching the rest. The same analyser
+and motor files also run the sister project
+[lotus-light-link](https://github.com/raagerrd-ship-it/lotus-light-link) (a microphone in, one
+Bluetooth LED strip out). The rules for each block are in [ARKITEKTUR.md](ARKITEKTUR.md) (Swedish),
+and the guide to writing your own blocks is in [docs/EXTENDING.md](docs/EXTENDING.md).
 
 ## Hardware (your build)
 
@@ -204,6 +234,10 @@ python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM
 
 Well under the ~100 ms perceptual threshold for "light follows music".
 
+The table is the reactive path. Patterns that follow the beat do not wait for it: the beat clock
+predicts the next beat and fires the pattern a set lead ahead (70 ms on the reference rig), so the
+light lands on the beat.
+
 ## Fixtures — add or remove lamps
 
 The rig isn't fixed to four PARs. Add, remove, and re-address lamps live from
@@ -228,97 +262,93 @@ You can also edit the `fixtures` array in
 
 ### Effects scale to the fixture count automatically
 
-Effects never hard-code "4 lamps." Each one renders per lamp from its index and
-the live count (`c.idx`, `c.count`), so the same effect just spreads across
-however many fixtures you have — 1, 3, 8, whatever:
+Effects never hard-code "4 lamps." Each one renders per lamp from its index and the live count
+(`c.idx`, `c.count`), so the same effect spreads across however many fixtures you have:
 
-- **Unison** effects (breathe, drift, pulse, snap, strobe) light every lamp the
-  same, so any count works trivially.
-- **Spatial** effects (wave, chase, sweep, bounce, tide…) use `idx`/`count` to
-  place a moving head, wrap a wave, or wash across the whole line.
-- **Group** effects (rave, flip, gallop, twin) split by parity (`idx % 2`), so
-  two lamps alternate — and with four they read as a clean 2-vs-2 call-and-
-  response.
-- **Spektrum** (eq) maps lamps to bands (`idx % 3` → bass/mid/treble) and cycles
-  the bands across as many lamps as there are.
+- **Spatial** effects (wave, chase, bounce, tide) use `idx`/`count` to place a moving head, wrap a
+  wave, or wash across the whole line.
+- **Group** effects (twin, gallop, duel) read `c.group`, which alternates between odd/even and
+  inner/outer, so two halves of the rig answer each other.
+- **Spectrum** (eq) maps lamps to bands and repeats the bands across as many lamps as there are.
 
-Add a fifth PAR and the waves get longer, the groups get wider, and the
-spectrum repeats — no code change, no per-count tuning.
+The reference rig has eight PARs. Add or remove one and the waves get longer or shorter and the groups
+wider or narrower, with no code change.
 
 ## Effect architecture
 
-Every effect lives in its own file under `engine/src/effects/` and exports an
-`EffectDef` — logic **and** metadata in one place:
+Every effect lives in its own file under `engine/src/effects/` and exports an `EffectDef`: the logic
+and the metadata in one place. It returns the colour of **one** lamp as `[r, g, b]`, each 0..1.
 
 ```ts
-// effects/wave.ts
-export const wave: EffectDef = {
-  key: "wave", label: "Våg", tier: "fart",
-  desc: "Flowing colour wave rolling across the rig.",
-  render: (c) => {
-    const base = 0.55 + 0.45 * Math.sin(c.wavePhase - c.idx * 1.3 * c.phaseSpread);
-    const hue  = c.mixedSector(c.idx + Math.floor(c.wavePhase * 0.4)) / 6;
-    return c.hsv(hue, 1, c.shaped(0.12, base * (0.35 + c.audio * 0.7) + c.frame.treble * 0.35));
+// effects/metronome.ts
+export const metronome: EffectDef = {
+  key: "metronome", label: "Metronome", tier: "fart", section: ["low", "high"],
+  desc: "One lamp per beat walks down the rig; the kick lifts the rest.",
+  render(c) {
+    const step = c.hasBeat ? c.beatIdx : c.mclk(1, 0.5);
+    const lit = ((step % c.count) + c.count) % c.count === c.idx;
+    const hue = c.mixedSector(Math.floor(c.hueIdx / 16)) / 6;
+    return hsv(hue, 1, lit ? 0.25 + 0.75 * c.beatPulse : 0.05 + 0.25 * c.drum.kick);
   },
 };
 ```
 
-`c` is an `EffectContext` the engine builds once per frame (beat index/phase,
-band energies, riser build-up, a music clock, palette helpers…) and reuses per
-lamp, so there are no allocations in the render loop. `registry.ts` collects
-every `EffectDef` and derives everything else from that one list:
+`c` is the `EffectContext` the engine builds once per frame: the beat clock, drum envelopes, the
+section of the song, build-up and drop, palette helpers and the analyser's full frame.
 
-- the physical-button / WS mode cycle (`EFFECT_KEYS`)
-- the smart-mode energy pools (`TIER` — from each effect's `tier` tag)
-- server-side mode validation
-- the mobile UI's effect lists (pushed as metadata, rendered client-side)
+**The lamp contract:** an effect only decides how much each channel should shine, 0 to 100 %. It
+knows nothing about the lamp (curve, ignition point, ceiling), it never measures the sound itself, and
+it never dims itself with the music's level. The heartbeat block does that after it.
 
-**Adding an effect** = create one file, add one line to the registry, add one
-entry to the `Mode` union. No editing five files, no duplicated lists.
+**Adding an effect** is one file, one line in `effects/registry.ts` and one name in the `Mode` union
+in `config.ts`. The mode list, the conductor's pools, the validation and the web UI are all derived
+from the registry. The full walk-through, with every field and tag, is in
+**[docs/EXTENDING.md](docs/EXTENDING.md)**, together with how to write your own input and output.
 
-The engine (`EffectEngine`) owns all the *cross-cutting* show logic — beat
-clock, drop/riser detection, the VU ceiling, output ballistics, bass punch,
-fog, ambient idle — and applies it uniformly on top of whatever an effect
-returns. Effects only decide colour and per-lamp shape.
+## How the show is decided
 
-## Smart show director
+In `Smart` mode the rig behaves like a lighting operator who knows the song:
 
-`Smart` mode makes the rig behave like a lighting operator reading the room:
+- **The analyser** listens 375 times per second. It gives level, bass and kick, tempo and a beat
+  clock with a measure of how far the tempo can be trusted, the section of the song (intro, low,
+  build, high, break), drops and mini-drops, build-ups, song changes and silence. Its heavy parts run
+  in a worker thread, and each part is documented in `engine/docs/analysator/`.
+- **The conductor** chooses the effect. Every condition is a *key* with its own hold time, and a
+  choice needs all the keys on its ring. Effects are tagged with the energy level and the sections
+  they suit, so a chorus gets a chorus look and a break gets room to breathe.
+- **Drops** are few but certain: a white hit that holds for 0.7 s, and a puff of fog if the machine is
+  ready. A late drop becomes a quick mini-drop instead.
+- **The heartbeat** lays the bass energy on the effect's light, beat by beat, measured against the
+  ceiling of the current phrase.
+- **The evening's modes** (Pre-party, Dinner, Speech, Party, First dance, Cake) sit above it all on
+  the web UI and on optional physical buttons.
 
-- **BPM** is detected locally (length-normalised autocorrelation + harmonic
-  comb + pulse-train cross-correlation + a log-Gaussian perceptual prior),
-  self-corrects octave errors over ~5 s, and a **PLL** nudges the beat anchor
-  toward each real kick so the pulse stays in phase even if the number is a
-  hair off.
-- **Energy tiering is relative** to the song's own ~25 s baseline (a line
-  feed is compressed and sits high, so absolute level is meaningless): clearly
-  above average → *full fart*, around average → *fart*, below → *lugn*.
-- **Riser/drop prediction** watches the spectral centroid and level climb into
-  a drop, swells brightness through the build, then lands the hit.
-- A **phrase engine** rotates a curated RGB palette every 32 beats on musical
-  boundaries, biased warm/cool by the centroid.
-- **Beat pulse** dips the whole rig between beats *under* the VU ceiling, and a
-  short pre-drop **blackout** makes the impact hit twice as hard.
-
-The physical PARs can't blend hues, so all colour is snapped to the six pure
-R/G/B corners and every bit of smoothness lives in brightness instead.
+The physical PARs can't blend hues well, so colour is snapped to pure sectors and the smoothness lives
+in brightness instead.
 
 ## Layout
 
 ```
 pi-dmx/
 ├── README.md                  ← this file
+├── ARKITEKTUR.md              ← the rules for each block (Swedish)
+├── docs/EXTENDING.md          ← build your own effect, input or output
 ├── dmx-helper/                ← C sidecar (owns UART timing)
-│   ├── main.c
-│   ├── Makefile
-│   └── systemd/dmx-helper.service
-└── engine/                    ← Node/TS audio + effect engine
+└── engine/                    ← Node/TS engine
     ├── src/
-    │   ├── analyser.ts         ← FFT, bands, BPM, kick/onset
-    │   ├── effects.ts          ← EffectEngine (director + pipeline)
+    │   ├── audio.ts            ← input: ALSA capture
+    │   ├── analyser*.ts        ← the analyser, one file per part
+    │   ├── split.ts, slowWorker.ts ← the slow analysis in a worker thread
+    │   ├── kedjan/             ← the chain
+    │   │   ├── motor.ts        ← runs the blocks in order (shared with lotus-light-link)
+    │   │   ├── input.ts, dmxDirigent.ts, heartbeat.ts, output.ts
+    │   ├── effects.ts          ← the effect block (builds the context, calls the effects)
     │   ├── effects/            ← one file per effect + registry
-    │   ├── dmx.ts / audio.ts   ← sidecar socket / ALSA capture
+    │   ├── moment.ts           ← the evening's modes
+    │   ├── dmx.ts              ← sender to the C sidecar
     │   └── server.ts           ← Fastify UI + WebSocket
+    ├── docs/analysator/        ← the analyser explained part by part
+    ├── tools/                  ← offline benches: run a recording through the chain
     ├── public/                 ← mobile PWA (renter view + /setup)
     └── systemd/                ← services + health watchdog
 ```
