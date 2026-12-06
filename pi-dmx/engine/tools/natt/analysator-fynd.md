@@ -15,6 +15,16 @@ DMX-sidan kan ändra sådant som bara ligger i DMX-profilen (src/analyserProfile
 
 ---
 
+## ÖPPET 2026-12-06 Sektionen lämnar 'high' vid korta stopp på 1-5 s i refrängen (39 på 76 min) - INGEN delad fil ändrad (låg prio)
+Vad: på HEAD 5bc90cd1 går frame.section high -> low (4 gånger intro) -> high inom 6 s 39 gånger på de sex långa inspelningarna (dippen 1,0-5,1 s,
+flest i 200719 16 st och 193818 14 st; ofta med nästan-drop 11-26 dB när basen kommer tillbaka = musiken gör ett kort stopp, det är inte brus).
+DMX:s dirigent tar dippen som en ny del och byter till versens look i 14 av dem; den står sedan 3-8 s in i refrängen. Var: analyserSection.ts
+(nedgången ur high; frame.stopCount/stopS känner redan stoppet). Material: lang-20261114T200719.wav 760-980 s, lang-20261114T193818.wav 1400-1710 s
+(dirigentrader med tid: .arena/natt1205/dir-*.txt, verktyg tools/natt/kortdipp.py). Önskat: inget krav - DMX kan ta det i dirigenten (prov KORT_DIPP
+12-06: sektionsbytet ut ur refrängen väntar 5 s, patch tools/natt/prov/kortdipp-20261206.patch, väntar på ägarens öga). Om lotus ändå rör
+sektionens nedgång: ett stopp under ~5 s mitt i high bör kunna stå kvar som high.
+Status:
+
 ## ÖPPET 2026-11-30 Efter en låtgräns mitt i en vers står sektionen still i 47-113 s (193818) - INGEN delad fil ändrad (låg prio, inget facit)
 Vad: på HEAD cbb80620 ger analysatorn i lang-20261114T193818.wav sektionen low från 474,2 s till 594,4 s (120 s, låtgränsen 481,3 s mitt i)
 och low från 785,1 s till 839,7 s (låtgränsen 793,3 s) utan ett enda sektionsbyte. Efter båda gränserna börjar sektionsnumret om (nästa byte
