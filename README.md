@@ -2,9 +2,9 @@
 
 Turn a $15 Raspberry Pi into a standalone, **audio-reactive DMX-512 lighting
 controller**. Feed it line-in audio and it drives your PAR cans, wash lights,
-and a fog machine live to the music — no laptop, no DAW, no light operator.
-Beat detection, drop/riser prediction, a curated-palette show director, and a
-mobile web UI, all running on the Pi itself.
+and a fog machine live to the music — no laptop, no song files, no light
+operator. It predicts the beat, follows the form of the song (verse, build-up,
+drop), and runs a mobile web UI, all on the Pi itself.
 
 > **Hobby project? You're welcome here.** This is free to build and run for any
 > **noncommercial** use — see [Highlights & full docs »](pi-dmx/README.md)
@@ -16,15 +16,23 @@ latency · TypeScript · C · SCHED_FIFO · Codec Zero.
 
 ## What makes it special
 
+- **Light that lands on the beat** — a beat clock predicts the next beat and
+  fires the pattern a set lead ahead, cancelling the delay of the sound card,
+  the DMX link and the lamps.
+- **A show director, not a VU meter** — the analyser tells verse from chorus
+  and build-up from drop, and a conductor picks among 83 effects to match.
+  Brightness then breathes with the bass, beat by beat.
+- **Every lamp calibrated** — ignition point, curve and ceiling per lamp.
+  Effects never know which lamp they drive.
 - **Sub-frame realtime on a tiny Pi** — a dedicated C sidecar owns the UART on
   an *isolated CPU core* (`isolcpus=3`, `SCHED_FIFO`, `mlockall()`), so DMX
-  timing never jitters. Light-follows-music latency: **~40–80 ms**.
-- **A show director, not a VU meter** — local BPM detection (phase-locked to
-  real kicks), energy tiering, riser/drop prediction, and a phrase engine that
-  changes colour on musical boundaries. It feels *programmed to the track*.
-- **Modular effects** — each effect is one small file; a registry derives the
-  mode list, smart-mode pools, and the whole UI from one source of truth.
-- **Built for rental** — crash-safe config, an owner-only setup page, a health
+  timing never jitters.
+- **Built to be extended** — the engine is a chain of seven blocks with one job
+  each. Write your own effect in one file, or swap the input or the output:
+  **[Build your own »](pi-dmx/docs/EXTENDING.md)**
+  ([🇸🇪 svenska](pi-dmx/docs/EXTENDING.sv.md)).
+- **Built for rental** — one button per part of the evening (Pre-party, Dinner,
+  Speech, Party), crash-safe config, an owner-only setup page, a health
   watchdog, and self-healing audio capture.
 
 👉 **Full documentation, wiring, and install:** **[pi-dmx/README.md](pi-dmx/README.md)**
