@@ -95,18 +95,33 @@ kör också systerprojektet [lotus-light-link](https://github.com/raagerrd-ship-
 [ARKITEKTUR.md](ARKITEKTUR.md), och guiden till egna block finns i
 [docs/EXTENDING.sv.md](docs/EXTENDING.sv.md).
 
-## Hårdvara (din bygge)
+## Hårdvara och inköpslista
+
+**Styrboxen.** Tre huvuddelar, ungefär 50 dollar tillsammans. Priserna är ungefärliga (slutet av 2026)
+och varierar med butik och land.
+
+| Del | Noteringar | Cirka |
+|---|---|---|
+| Raspberry Pi Zero 2 W | 512 MB, fyra Cortex-A53-kärnor | 15 $ |
+| **Raspberry Pi Codec Zero** | Ljudkort (HAT). Linje in på 3,5 mm AUX. Kort 0 (`snd_rpi_wsp`) | 20 $ |
+| **Whadda WPM432** DMX-512-modul | Innehåller RS-485-drivaren och en 3-polig XLR hona. Ingen extra breakout behövs | 15 € (229 kr hos Electrokit) |
+| microSD-kort, 16 GB eller mer | Raspberry Pi OS Lite (64-bit) | |
+| Nätdel 5 V / 3 A med micro-USB | Matar Pi:n, ljudkortet och DMX-modulen | |
+| 3,5 mm TRS-kabel | Mixerns linje- eller monitorutgång → Codec Zero AUX-IN | |
+| 3× byglar | Pi ↔ WPM432 (5V / GND / TX) | |
+| 120 Ω-resistor | DMX-linjens terminering över pin 2/3 på sista lampan | |
+
+Codec Zero har en inbyggd tryckknapp (SW1), så en lägesknapp kräver ingen extra ledning.
+
+**Referensriggen.** Det är den mjukvaran utvecklas och trimmas på. Alla DMX-lampor med röd, grön och
+blå kanal fungerar, och varje lampa kalibreras i `/setup`.
 
 | Del | Noteringar |
 |---|---|
-| Raspberry Pi Zero 2 W | 512 MB, ARMv8, quad Cortex-A53 |
-| **Pi Codec Zero HAT** | I²S line-in via 3.5mm AUX. Card 0 (`snd_rpi_wsp`) |
-| 3.5mm TRS-kabel | Mixer line-out → Codec Zero AUX-IN |
-| **Whadda WPM432** DMX-512-modul | Innehåller RS-485-drivaren + 3-polig XLR hona. Ingen extra breakout behövs. |
-| 3× byglar | Pi ↔ WPM432 (5V / GND / TX) |
-| 120 Ω-resistor | DMX-linjeterminering över pin 2/3 på sista armaturen |
-| Codec Zero SW1-knapp | Inbyggd — cyklar genom lägen. Ingen extra ledning. |
-| INMP441 (reserv-mikrofon) | Ej använd i detta bygge — bara line-in |
+| 8× U`King LED PAR, 36 LED RGB | 7 DMX-kanaler var: R, G, B, dimmer, strobe, makro, hastighet. Adresserna 1 till 56 |
+| Trådlös DMX på 2,4 GHz, en sändare och mottagare | Lägger till en viss fördröjning, inte mätt här. Sätt den högt, med fri sikt över publiken |
+| Rökmaskin Ibiza LSM1500PRO | En DMX-kanal. Valfri. Kolla lokalens brandlarm först |
+| En mixer med en ledig linje- eller monitorutgång | Boxen lyssnar på linjesignalen, inte på rummet |
 
 ### WPM432-koppling (endast TX, ingen RDM)
 

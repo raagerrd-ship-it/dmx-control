@@ -93,21 +93,36 @@ The blocks never call each other. The motor hands each block its information and
 to the next one, which is why one block can be replaced without touching the rest. The same analyser
 and motor files also run the sister project
 [lotus-light-link](https://github.com/raagerrd-ship-it/lotus-light-link) (a microphone in, one
-Bluetooth LED strip out). The rules for each block are in [ARKITEKTUR.md](ARKITEKTUR.md) (Swedish),
+Bluetooth LED strip out). The rules for each block are in [ARCHITECTURE.md](ARCHITECTURE.md),
 and the guide to writing your own blocks is in [docs/EXTENDING.md](docs/EXTENDING.md).
 
-## Hardware (your build)
+## Hardware and parts list
+
+**The controller box.** Three main parts, about $50 together. Prices are approximate (late 2026) and
+vary by retailer and country.
+
+| Part | Notes | About |
+|---|---|---|
+| Raspberry Pi Zero 2 W | 512 MB, quad Cortex-A53 | $15 |
+| **Raspberry Pi Codec Zero** | Sound card HAT. Line-in on the 3.5 mm AUX input. Card 0 (`snd_rpi_wsp`) | $20 |
+| **Whadda WPM432** DMX-512 module | Contains the RS-485 driver and a 3-pin XLR female. No extra breakout needed | €15 |
+| microSD card, 16 GB or more | Raspberry Pi OS Lite (64-bit) | |
+| 5 V / 3 A micro-USB power supply | Powers the Pi, the sound card and the DMX module | |
+| 3.5 mm TRS cable | Mixer line or monitor out → Codec Zero AUX-IN | |
+| 3× jumper wires | Pi ↔ WPM432 (5V / GND / TX) | |
+| 120 Ω resistor | DMX line termination across pins 2/3 at the last fixture | |
+
+The Codec Zero has a built-in push-button (SW1), so a mode button needs no extra wiring.
+
+**The reference rig.** This is what the software is developed and tuned on. Any DMX fixture with
+red, green and blue channels works, and each lamp is calibrated in `/setup`.
 
 | Part | Notes |
 |---|---|
-| Raspberry Pi Zero 2 W | 512 MB, ARMv8, quad Cortex-A53 |
-| **Pi Codec Zero HAT** | I²S line-in via 3.5mm AUX. Card 0 (`snd_rpi_wsp`) |
-| 3.5mm TRS cable | Mixer line-out → Codec Zero AUX-IN |
-| **Whadda WPM432** DMX-512 module | Contains the RS-485 driver + 3-pin XLR female. No extra breakout needed. |
-| 3× jumper wires | Pi ↔ WPM432 (5V / GND / TX) |
-| 120 Ω resistor | DMX line termination across pins 2/3 at the last fixture |
-| Codec Zero SW1 button | Built-in — cycles through modes. No extra wiring. |
-| INMP441 (backup mic) | Not used in this build — line-in only |
+| 8× U`King LED PAR, 36 LED RGB | 7 DMX channels each: R, G, B, dimmer, strobe, macro, speed. Addresses 1 to 56 |
+| 2.4 GHz wireless DMX, one transmitter and receivers | Adds some delay, not measured here. Mount it high, with free sight over the crowd |
+| Ibiza LSM1500PRO fog machine | One DMX channel. Optional. Check the venue's fire alarm first |
+| A mixer with a spare line or monitor output | The box listens to the line feed, not to the room |
 
 ### WPM432 wiring (TX-only, no RDM)
 
@@ -331,7 +346,7 @@ in brightness instead.
 ```
 pi-dmx/
 ├── README.md                  ← this file
-├── ARKITEKTUR.md              ← the rules for each block (Swedish)
+├── ARCHITECTURE.md            ← the rules for each block
 ├── docs/EXTENDING.md          ← build your own effect, input or output
 ├── dmx-helper/                ← C sidecar (owns UART timing)
 └── engine/                    ← Node/TS engine
