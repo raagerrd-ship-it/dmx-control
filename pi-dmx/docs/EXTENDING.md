@@ -255,6 +255,6 @@ choosing colours or timing in the output, it belongs in an effect.
 | What exactly does the analyser tell? | `src/analyser.ts` (`interface Frame`) and `docs/analysator/` |
 | How does the conductor choose? | `src/kedjan/dmxDirigent.ts` |
 | How is the energy laid on? | `src/kedjan/heartbeat.ts` |
-| The rules for each block | [`ARKITEKTUR.md`](../ARKITEKTUR.md) (Swedish) |
+| The rules for each block | [`ARCHITECTURE.md`](../ARCHITECTURE.md) |
 | Run a recording through the chain | `tools/dmxDump.mjs`, `tools/konsertReplay.mjs` |
 | Draw the sound against the light | `tools/visa.py` |

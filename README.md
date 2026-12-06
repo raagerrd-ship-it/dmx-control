@@ -35,7 +35,7 @@ latency · TypeScript · C · SCHED_FIFO · Codec Zero.
   Speech, Party), crash-safe config, an owner-only setup page, a health
   watchdog, and self-healing audio capture.
 
-👉 **Full documentation, wiring, and install:** **[pi-dmx/README.md](pi-dmx/README.md)**
+👉 **Full documentation, parts list, wiring and install:** **[pi-dmx/README.md](pi-dmx/README.md)**
 
 ## Repository layout
 
@@ -43,6 +43,7 @@ latency · TypeScript · C · SCHED_FIFO · Codec Zero.
 |---|---|
 | [`pi-dmx/`](pi-dmx/) | The lighting system — C DMX sidecar + Node/TypeScript audio & effect engine + mobile web UI. **Start here.** |
 | `src/` | Web app (Vite + React + Tailwind). |
+| [`AGENTS.md`](AGENTS.md) | Guidance for AI coding agents: how to build, check and extend the engine. |
 
 ## License
 
