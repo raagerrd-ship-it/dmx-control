@@ -313,7 +313,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private readonly dir: Dirigent<DmxInfo>;
   private slagV = false; private slagMaxMs = 0;   // SLAG denna ruta: villkoret (ettan eller ingen säker takt) och längsta väntan
   private bFrame: Frame | null = null; private bBpm = 0; private bTier: Mode[] = []; private bTierName = ''; private bBassClear = false;   // rutans fakta till steg två (byt)
-  private bLiveSec = ''; private bMemSection = false; private bTierChanged = false;
+  private bLiveSec = ''; private bMemSection = false; private bTierChanged = false; private bMiddag = false;
   // noteCharShift: bytesskal giltigt 6 s               // SECTION_UNIT: sektionsgrans passerad men bytet blockerat (riser/MIN_HOLD) -> gor det sa fort det gar
   private prevSongLook = new Map<string, Mode>();  // SECTION_UNIT: forra latens look per sektionstyp (straffas sa nasta lat far en annan)
   private lastSmartTier = "";
@@ -427,7 +427,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private switchLook(frame: Frame, bpm: number, tierS: Mode[], tierName: string, bassClear: boolean, allaBuild: boolean, buildEntry: boolean, buildExit: boolean, dropSwitch: boolean, liveSec: string, memSection: boolean, secEntry: boolean, tierChanged: boolean): void {
     const now = this.rNowP, nowWall = this.rNowWall, LUGN = TIER.lugn, FART = TIER.fart, FULLFART = TIER.full;
         // (skrapjakten 10-01: enabled/req skapades forr pa varje ruta men anvands bara har, i bytet)
-        const enabled = (list: Mode[]) => list.filter((m) => this.cfg.rotation?.[m] !== false);
+        const md = this.bMiddag;   // MIDDAG (12-07, moment.ts): bara de lugna effekterna, vilken väg valet än tar (manus, sektionspool, basgång, drop)
+        const enabled = (list: Mode[]) => list.filter((m) => this.cfg.rotation?.[m] !== false && (!md || EFFECT_MAP.get(m)?.tier === 'lugn'));
         const req = (m: Mode) => meetsRequirements(m, bpm, frame.profile);
         // LÅTMANUS: vilken del av manuset bytet galler. Builden (aven ALLA_LOOKER-builden) -> build; drop och build som slutar ->
         // refrangens look (dropen landar i refrangen); annars sektionen. Utan sektion (ingen analys an) finns inget manus.
@@ -438,7 +439,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         let kept = secKey ? this.manus.get(secKey) : undefined;
         // Manusets look galler om den fortfarande ar pa och passar (krav, och inte tva tiers fran energin just nu - en lugn vers-look i en
         // vers som blivit full far en ny look, som blir manusets nya).
-        const fits = (m: Mode) => this.cfg.rotation?.[m] !== false && (calm || secKey === 'build' || Math.abs(tierRank(m) - tierNow) <= 1);
+        const fits = (m: Mode) => this.cfg.rotation?.[m] !== false && (calm || secKey === 'build' || Math.abs(tierRank(m) - tierNow) <= 1) && (!md || tierRank(m) === 0);
         let varv = 0;   // HIGH-VARV: vilken gång sektionstypen kommer i låten (räknas när nyckeln byts)
         if (secKey && this.carryKey && secKey !== this.carryKey) { this.manus.delete(this.carryKey); this.carryKey = ''; }   // burna looken släpps (softenRange)
         if (secKey && secKey !== this.visitKey) { varv = (this.secVisits.get(secKey) ?? 0) + 1; this.secVisits.set(secKey, varv); this.visitKey = secKey; }
@@ -487,7 +488,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // HALVERAT: de delade lookerna (och hjärtat) ska finnas i poolen oavsett tier.
         // (innerouter borttagen 2026-09-23: rPerm 1,00 mot varannan - samma effekt upp till lampordning.)
         { const show = pool.filter((m) => !(CALM_ONLY.includes(m) && !(bpm > 0 && bpm < CALM_BPM))); if (show.length) pool = show; }   // UNIFORM tillbaka 10-11 (energi pa utvalda lampor)
-        if (secKey === 'build') { const b = pool.filter((m) => BUILD_LOOKS.includes(m)); pool = b.length ? b : enabled(BUILD_LOOKS); }   // BUILD SOM HÅLLER   // KONSERTLÄGET: ingen enhetlig look
+        if (secKey === 'build') { const b = pool.filter((m) => BUILD_LOOKS.includes(m)), b2 = b.length ? b : enabled(BUILD_LOOKS); if (b2.length || !md) pool = b2; }   // BUILD SOM HÅLLER   // KONSERTLÄGET: ingen enhetlig look
         if (secKey === 'high') {                                   // LAMPTRAPPA: refrängen -> hela riggen
           const full = pool.filter((m) => !SPARSAM.includes(m) && !((dropSwitch || tierName === 'full') && DROP_GLES.includes(m))); if (full.length) pool = full;   // full hel (11-28): i full ingen gles look heller
         }
@@ -573,7 +574,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // EKO FÖRST VID TYDLIG BASGÅNG (ägaren i ladan 10-11: basslaget som glider genom lamporna som en våg -> 'ja' till förstaval):
         // bassline >= 0,6 (där eko själv följer basnoterna) -> eko, utom i build, efter drop, eller om eko just gick.
         if ((frame.profile.bassline ?? 0) >= EKO_BASS && this.smartMode !== 'eko' && lastLookBeforeSwitch !== 'eko' && !BUILD_LOOKS.includes(this.smartMode)
-            && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high') this.smartMode = 'eko';
+            && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high' && !md) this.smartMode = 'eko';
         if (secKey) this.manus.set(secKey, this.smartMode);   // LÅTMANUS: sektionstypens look resten av laten
         if (secKey) { const h = this.manusHist.get(secKey) ?? []; if (!h.includes(this.smartMode)) h.push(this.smartMode); this.manusHist.set(secKey, h); }
         }
@@ -644,6 +645,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // spärra högre än 100 hade dödat hardstyle helt, så bandet stannar där.
         if (bpm > 0 && bpm < 100 && tier === FULLFART) tier = FART;
         if (info.stund === 1 && tier === FULLFART) tier = FART;   // FÖRFEST (12-02, moment.ts): festens show, men aldrig full fart
+        if (info.stund === 3) tier = LUGN;                        // MIDDAG (12-07, ägaren: "middag ska följa musiken mjukt som lotus"): bara de lugna effekterna
         const tierName = tier === LUGN ? "lugn" : tier === FART ? "fart" : "full";
         // EFFEKT-ORKESTRERING. En effekt ska hinna LÄSAS av publiken innan nästa
         // kommer — därför byter vi bara på MENINGSFULLA händelser, och alltid med
@@ -731,7 +733,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
            (this.slagNu && this.slagIdx % SWITCH_ON === 0);
         this.slagMaxMs = SWITCH_ON * 1.25 * 60000 / bpm;
         // Fakta till steg två (byt), läses bara inne i dir.valj.
-        this.bFrame = frame; this.bBpm = bpm; this.bTier = tier; this.bTierName = tierName; this.bBassClear = bassClear;
+        this.bMiddag = info.stund === 3; this.bFrame = frame; this.bBpm = bpm; this.bTier = tier; this.bTierName = tierName; this.bBassClear = bassClear;
         this.bLiveSec = liveSec; this.bMemSection = memSection; this.bTierChanged = tierChanged;
         return this.dir.valj(info).effekt as Mode;
   }
@@ -752,7 +754,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         if (kn.typ !== 'land') this.switchLook(frame, bpm, tierS, tierName, bassClear, allaBuild, buildEntry, buildExit, kn.typ === 'drop', liveSec, memSection, secEntry, tierChanged);
         else {
           this.landForce = true;   // basen är tillbaka: aldrig lugna poolen (tierEma bär fortfarande luckan)
-          this.switchLook(frame, bpm, tier === LUGN ? FART : tier, tier === LUGN ? 'fart' : tierName, bassClear, false, false, false, false, liveSec, false, false, tierChanged);
+          const upp = tier === LUGN && !this.bMiddag;   // middag (moment.ts) stannar i de lugna effekterna även när basen kommer tillbaka
+          this.switchLook(frame, bpm, upp ? FART : tier, upp ? 'fart' : tierName, bassClear, false, false, false, false, liveSec, false, false, tierChanged);
           this.landForce = false; this.landAbsorbUntil = nowWall + LAND_ABSORB_MS;
         }
         if (this.switchCount !== n0) console.log(`[dirigent] knippa ${kn.namn}: ${kn.n.map((i) => DK_NAMN[i]).join(' ')}`);

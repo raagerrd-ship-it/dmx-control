@@ -27,7 +27,7 @@ export interface DmxInfo {
   kicks: number; kickPuff: number;
   /** Lampans kalibrering: lamporna (cfg.fixtures) och master (cfg.master, standard 1). */
   lampor: FixtureConfig[]; master: number;
-  /** Kvällens stund (cfg.moment, moment.ts): 0 = fest, 1 = förfest, 2 = en stund som täcker showen (middag, tal ...). */
+  /** Kvällens stund (cfg.moment, moment.ts): 0 = fest, 1 = förfest, 2 = en stund som täcker showen (tal, första dansen ...), 3 = middag (showen, lugnt). */
   stund: number;
 }
 
@@ -60,7 +60,7 @@ export class DmxInput implements InputBlock<DmxInfo> {
     i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
     this.lastShow = nu;
     i.kicks = this.kicks; i.kickPuff = this.puff; this.puff = 0;
-    const cfg = this.cfg; if (cfg) { i.lampor = cfg.fixtures; i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" ? 0 : m === "forfest" ? 1 : 2; }
+    const cfg = this.cfg; if (cfg) { i.lampor = cfg.fixtures; i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2; }
     return i;
   }
 }
