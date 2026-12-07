@@ -16,6 +16,31 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-07 (schemalagda körningen, ingen arena, ingen motorkod och inget ljusprov; HEAD 639a986b = ladan23 + gästsidans rökknapp, engine/src orörd sedan e2d6c7a0):
+UPPDRAG: inga nya i todo. Ägarens ord 12-06 21:50 (LAGET): "har inte rökmaskinen kört på något drop eller liknande alls" - huvudsessionen mätte 160345 (4 puffar)
+  och väntar på en bild av /setup. Natten mätte samma sak på ALLA sex långa (nedan). KLART 2026-12-07: NÄSTA 12-06 (d) - de 7 DROP-bytena i korta dippar är
+  droplooken på dropen (rätt, står 2-16 s); 193818 1226 s = drop på låtgränsen, "tryckvag" står 87 s för att refrängen är 87 s utan händelse (look-tak i sträck
+  förkastat 11-04) - inget fel, inget prov.
+BASLINJE natt.py (tools/natt/2026-12-07.json, rad i scoreboard): varje kolumn lika med 2026-12-06. ren-2026-12-03 gäller (kick->ljus medel 124 ms, byten 26/33/10/24/73/49).
+RÖKEN I BÄNKEN (nytt tools/natt/rokkvall.mjs = huvudsessionens rokprov.mjs + tid/knippa per puff och rök per drop; hela kedjan, läget Fest, ladans tal puff 0,3 s /
+  paus 2 min / rök på drop; json i .arena/natt1207/rok-*.json), ordning 151659/160345/171840/193040/193818/200719:
+  fulla drop 0/14/2/7/12/8 = 43, puffar 1/4/1/2/7/4 = 19 på 76 min = 15 per timme. 17 av 43 drop får rök (40 %), puffen startar SAMMA ruta som dropen (0,0 s).
+  De 26 drop utan rök föll alla på PAUS (4-117 s efter förra puffen). 2 av 19 puffar är HUNGER (minidrop efter 5 min utan rök: 151659 304 s, 193818).
+  Längsta väntan mellan två puffar 325 s. 151659 har 0 fulla drop på 8,9 min (43 minidrop) -> EN puff. Minidrop röker aldrig utom vid hunger: 264 minidrop, 2 puffar.
+  Med paus 60 s i stället (ROK_PAUS_MS=60000, bara mätt, inget ändrat): 27 puffar = 21 per timme, 25 av 43 drop får rök.
+  SLUTSATS: koden röker på drop i alla sex filerna; en kväll i Fest ska ge ~15 puffar per timme på räknaren "Sedan underhåll". Står räknaren still = inställning
+  (ansluten av, rök på drop av, eller annat läge än Fest); stiger den utan rök = adress/kabel/maskin. Men även när allt fungerar får 6 av 10 drop ingen rök (pausen)
+  och en låt utan fulla drop får en puff per 5 min - det kan också vara det ägaren såg.
+BRISTER (samma kod, samma tal som 12-06): (1) korta dippar i refrängen, 14 sektionsbyten/244 s (KORT_DIPP väntar); (2) 171840 vers->refräng 0,01, 200719 0,06;
+  (3) 46 effekter aldrig valda i mixarna.
+IDÉ: ingen i natt. Fyra logikprov i rad stannade i sållningen 12-03..12-06 och väntar på ägarens öga; (d) gav inget att laga. Rökens tal (paus 2 min) är ägarens.
+TAJTHET: oförändrad (samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till KORT_DIPP, LAND_REFRANG, CARRY_FRAS eller DROPPAR_HALVA: lägg in patchen som kod; (b) ingen arena utan
+  ARENA-uppdrag; (c) rökens bild från ägaren styr: är felet på boxen finns inget för natten; vill ägaren ha rök på fler drop är det talet "paus" i /setup
+  (60 s = 25 av 43 drop) - rör inte värmebudgeten; (d) inga fler logikprov i dirigenten utan ägarens öga; (e) TRIMRATTAR-raden DMX_SECTION_UNIT_MIN_MS 2000
+  är fortfarande inaktuell (huvudsessionen rättar).
+
 NATTEN 2026-12-06 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD 5bc90cd1 = ladan23 + nattens verktyg; inget ord från ägaren sedan 12-02):
 UPPDRAG: inga nya. KLART 2026-12-06: NÄSTA 12-05 (d) de tio 5-8 s-fallen = KORTA DIPPAR I REFRÄNGEN, varken sektionsfladder eller mest NASTAN-knippan - se BRISTER (1).
   (a) LAND_REFRANG / CARRY_FRAS / DROPPAR_HALVA: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från festen. (e) arenakopian byggd ur arbetskopian (tar --exclude hopp.ts.tmp.*).
