@@ -3,8 +3,8 @@
  * väntar på dansmusik. cfg.moment väljer stund; 'fest' (standard) = dagens show, orörd och bit-identisk (lagret är avstängt, w = 0).
  *   middag      (12-07, ägaren efter första festen: "middag ska följa musiken mjukt som lotus, jag vill att alla lägen skall följa
  *               musiken") festens show, lagret av (w = 0) som förfest: dirigenten får stunden och väljer bara de lugna effekterna
- *               och inga drop eller minidrop (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 % och uttoningen
- *               lång (STUND_RATTAR).
+ *               (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 %, uttoningen lång och drop och minidrop av
+ *               (STUND_RATTAR).
  *               Förr ett stilla lager i parets färger som bara följde volymen.
  *   tal         stilla och dämpat (25 %), parets första färg, ingen musikkoppling alls (talarens röst får inte pumpa ljuset).
  *   forstadans  gult (röd+grön, en av de sex rena), mittlamporna högre och kanterna svaga, långsam andning (8 s) - inte takt/drops.
@@ -15,7 +15,8 @@
  *               och röken är av (effects.ts). Golv och tak 0 och 40 % (STUND_RATTAR).
  * STUNDEN SÄTTER TAKET (12-02, ägaren: "förfest middag och tal vill jag ju att vi minskar taket", "så du sätter ett värde, inte nya
  * inställningar"): knappen sätter cfg.utGolv och cfg.utTak (rattarna Golv och Tak, output mappar mot dem, kedjan/output.ts) till stundens
- * värden (STUND_RATTAR), och 12-07 även cfg.fadeMinS (ratten Uttoning, "extra soft ... såsom lotus"). 12-07, efter första festen (hyraren: lägena för ljusa; ägaren: "om vi sätter tex middag så skall vi justera Floor
+ * värden (STUND_RATTAR), och 12-07 även cfg.fadeMinS (ratten Uttoning, "extra soft ... såsom lotus") och cfg.drop / cfg.miniDrop
+ * (reglagen Drop och Minidrop, "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"). 12-07, efter första festen (hyraren: lägena för ljusa; ägaren: "om vi sätter tex middag så skall vi justera Floor
  * och Roof till kanske 1 - 20%"): förfest 0 och 40 %, middag 1 och 20 %, tal 1 och 10 % (förr bara taket: 60, 50 och 25 %), alla andra
  * stunder 0 och 100 %. Inget sparas per stund: rattarna är desamma, och den som drar i dem ändrar dem.
  * Talet har därför inget eget tak i lagret längre (förr 25 % här).
@@ -57,14 +58,20 @@ export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
   const cur = cfg.moment ?? "fest";
   const ny: Moment = m !== "fest" && m === cur ? "fest" : m;
   cfg.moment = ny;
-  const r = STUND_RATTAR[ny] ?? FEST_RATTAR;   // STUNDEN SÄTTER GOLVET, TAKET OCH UTTONINGEN (se ovan)
-  cfg.utGolv = r[0]; cfg.utTak = r[1]; cfg.fadeMinS = r[2];
+  const r = STUND_RATTAR[ny] ?? FEST_RATTAR;   // STUNDEN SÄTTER RATTARNA (se ovan)
+  cfg.utGolv = r.golv; cfg.utTak = r.tak; cfg.fadeMinS = r.uttoning; cfg.drop = r.drop; cfg.miniDrop = r.mini;
   return ny;
 }
-/** Stundens rattar: golv och tak (andelar av lampans kalibrerade område, som cfg.utGolv/utTak) och uttoningen (s, cfg.fadeMinS).
- *  Övriga stunder (första dansen, tårtan, showen, labbet) = festens värden, annars följde talets tak med in i tårtan. */
-const STUND_RATTAR: Record<string, readonly [number, number, number] | undefined> = { forfest: [0, 0.4, 0.25], middag: [0.01, 0.2, 1], tal: [0.01, 0.1, 0.25] };
-const FEST_RATTAR: readonly [number, number, number] = [0, 1, 0.25];   // uttoningen 0,25 s = standarden (config.ts fadeMinS)
+/** Stundens rattar: golv och tak (andelar av lampans kalibrerade område, som cfg.utGolv/utTak), uttoningen (s, cfg.fadeMinS) och
+ *  drop och minidrop på eller av (cfg.drop/miniDrop). Övriga stunder (första dansen, tårtan, showen, labbet) = festens värden, annars
+ *  följde talets tak med in i tårtan. */
+interface Rattar { golv: number; tak: number; uttoning: number; drop: boolean; mini: boolean }
+const STUND_RATTAR: Record<string, Rattar | undefined> = {
+  forfest: { golv: 0, tak: 0.4, uttoning: 0.25, drop: true, mini: true },
+  middag: { golv: 0.01, tak: 0.2, uttoning: 1, drop: false, mini: false },
+  tal: { golv: 0.01, tak: 0.1, uttoning: 0.25, drop: false, mini: false },
+};
+const FEST_RATTAR: Rattar = { golv: 0, tak: 1, uttoning: 0.25, drop: true, mini: true };   // uttoningen 0,25 s = standarden (config.ts fadeMinS)
 // Middagens uttoning 1 s (bänk 12-07, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild docs/kedjan/bild/middag-foljer-musiken-160345.png)
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const SHOW_TOP = 0.95;   // showen: lampans tak (output lägger sina 95 % ovanpå)

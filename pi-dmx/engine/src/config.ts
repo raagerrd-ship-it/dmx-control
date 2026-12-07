@@ -123,6 +123,10 @@ export interface EngineConfig {
   /** ÖVERTONING MELLAN EFFEKTER (fade-planen steg 4, 11-12): ms som dirigentens effektbyte tonas över (0..3000). 0 = direkt byte.
    *  Drop/minidrop slår alltid direkt. Ratt i /setup. */
   lookFadeMs?: number;
+  /** DROP OCH MINIDROP (12-07, ägaren: "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"): av = dirigenten
+   *  tänder inte dropen (det vita, lyftet in i refrängen, lookbytet på dropet) respektive minidropen (stöten och lyftet). Reglage i
+   *  /setup; kvällens knappar skriver dem (moment.ts STUND_RATTAR). Saknas = på. */
+  drop?: boolean; miniDrop?: boolean;
   /** "chase" sub-pattern: sweep (L→R loop) or ping-pong (bounce). */
   chaseStyle: "sweep" | "pingpong";
   /** Which modes are included in the physical button / WS cycle. */
@@ -223,6 +227,7 @@ export const defaultConfig: EngineConfig = {
   verseCeil: 0.65,     // "Tak i vers" i /setup (10-12)
   utGolv: 0, utTak: 1,  // golv och tak i output (rattar i /setup: "Golv" och "Tak"): 0 och 1 = lampans hela område
   energyFloor: 0,       // energins golv (ratt i /setup: "Lägsta nivå"); 0 sedan 10-12 (ägaren: "sätt till 0 %" - basenergin, slagdjup refräng 52 -> 58 %); var 0,2
+  drop: true, miniDrop: true,   // dropen och minidropen på (reglage i /setup, kvällens knappar skriver dem)
   lookFadeMs: 0,        // övertoning mellan effekter (ratt i /setup); 0 = direkt byte tills den trimmats in i ladan
   fadeMinS: 0.25, minOnMs: 150, chMinOnMs: 100,   // effekternas uttoning och minsta på-tid (kedjan/heartbeat.ts; rattar i /setup)
   silenceHoldS: 3,      // släcktid (ratt i /setup: "Släcktid"); 3 s = ägarens val i ladan 10-10
