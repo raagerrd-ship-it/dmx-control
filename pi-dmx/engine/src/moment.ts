@@ -6,22 +6,22 @@
  *               (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 %, uttoningen lång och drop och minidrop av
  *               (STUND_RATTAR).
  *               Förr ett stilla lager i parets färger som bara följde volymen.
- *   tal         stilla och dämpat (25 %), parets första färg, ingen musikkoppling alls (talarens röst får inte pumpa ljuset).
+ *   (tal)       borta 12-07 (ägaren: "tal / middag kan vara samma"): knappen heter Middag / Tal och är stunden middag. Förr ett stilla,
+ *               dämpat lager i parets första färg utan musikkoppling.
  *   forstadans  gult (röd+grön, en av de sex rena), mittlamporna högre och kanterna svaga, långsam andning (8 s) - inte takt/drops.
  *               En rökpuff vid start om röken är på.
  *   tartan      'ta-da': alla upp mjukt på ~1 s i parets färger, håll 20 s, tillbaka till stunden före.
  *   forfest     (12-02, ägaren: "Förfest, Middag, Tal, Party? och dirigenten skall få samma information") festens show, lagret av
  *               (w = 0) - men dirigenten får stunden i informationen (kedjan/input.ts stund) och håller sig under full fart,
- *               och röken är av (effects.ts). Golv och tak 0 och 40 % (STUND_RATTAR).
+ *               och röken är av (effects.ts). Golv och tak 0 och 40 %, uttoning 0,5 s, drop av och minidrop på (STUND_RATTAR).
  * STUNDEN SÄTTER TAKET (12-02, ägaren: "förfest middag och tal vill jag ju att vi minskar taket", "så du sätter ett värde, inte nya
  * inställningar"): knappen sätter cfg.utGolv och cfg.utTak (rattarna Golv och Tak, output mappar mot dem, kedjan/output.ts) till stundens
  * värden (STUND_RATTAR), och 12-07 även cfg.fadeMinS (ratten Uttoning, "extra soft ... såsom lotus") och cfg.drop / cfg.miniDrop
  * (reglagen Drop och Minidrop, "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"). 12-07, efter första festen (hyraren: lägena för ljusa; ägaren: "om vi sätter tex middag så skall vi justera Floor
- * och Roof till kanske 1 - 20%"): förfest 0 och 40 %, middag 1 och 20 %, tal 1 och 10 % (förr bara taket: 60, 50 och 25 %), alla andra
+ * och Roof till kanske 1 - 20%"): förfest 0 och 40 %, middag 1 och 20 % (förr bara taket: 60 och 50 %, och talet 25 %), alla andra
  * stunder 0 och 100 %. Inget sparas per stund: rattarna är desamma, och den som drar i dem ändrar dem.
- * Talet har därför inget eget tak i lagret längre (förr 25 % här).
  * Lagret blandas in i STEG 1 (effekten): festens ljus (efter energin) * (1 - w) + stundens ljus * w. Stundens ljus följer inte
- * släckgränsen eller ingången (tal utan musik ska lysa). Övergångar: w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s) -
+ * släckgränsen eller ingången. Övergångar: w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s) -
  * långsammare än uttoningen (0,25 s), så nedgången blir aldrig snabbare än i dag (låst regel). Dirigenten kör vidare under, så
  * tillbaka till fest = som om inget hänt.
  * EN VÄG IN: pressMoment (ws setMoment, POST /api/moment, gästsidans knappar och de fysiska knapparna) - tryck på aktiv stund = fest.
@@ -37,7 +37,7 @@ import { Lab4 } from "./lab4.js";
 import { Lab5 } from "./lab5.js";
 import { Lab6 } from "./lab6.js";
 
-export const MOMENTS = ["fest", "forfest", "middag", "tal", "forstadans", "tartan", "show", "lab", "lab2", "lab3", "lab4", "lab5", "lab6"] as const;
+export const MOMENTS = ["fest", "forfest", "middag", "forstadans", "tartan", "show", "lab", "lab2", "lab3", "lab4", "lab5", "lab6"] as const;
 export type Moment = typeof MOMENTS[number];
 /** Motorns takt till showen (effects.ts ctx, satt före stunden varje ruta). */
 export interface ShowBeat { beatIdx: number; beatFrac: number; hasBeat: boolean; bassBody: number; bassline: number; bassNoteIdx: number; dropEnv: number; section: string;
@@ -67,15 +67,14 @@ export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
  *  följde talets tak med in i tårtan. */
 interface Rattar { golv: number; tak: number; uttoning: number; drop: boolean; mini: boolean }
 const STUND_RATTAR: Record<string, Rattar | undefined> = {
-  forfest: { golv: 0, tak: 0.4, uttoning: 0.25, drop: true, mini: true },
+  forfest: { golv: 0, tak: 0.4, uttoning: 0.5, drop: false, mini: true },   // ägaren 12-07: "förfest, stäng drop. Öka uttoning på förfest ... till 0,5 s"
   middag: { golv: 0.01, tak: 0.2, uttoning: 1, drop: false, mini: false },
-  tal: { golv: 0.01, tak: 0.1, uttoning: 0.25, drop: false, mini: false },
 };
 const FEST_RATTAR: Rattar = { golv: 0, tak: 1, uttoning: 0.25, drop: true, mini: true };   // uttoningen 0,25 s = standarden (config.ts fadeMinS)
 // Middagens uttoning 1 s (bänk 12-07, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild docs/kedjan/bild/middag-foljer-musiken-160345.png)
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const SHOW_TOP = 0.95;   // showen: lampans tak (output lägger sina 95 % ovanpå)
-const TAL_TOP = 1, DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern; talet: taket är rattens (STUND_RATTAR, förr 0,25 här)
+const DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern
 const VOL_TAU_S = 5, VOL_REF = 0.2;   // musikens volym till showen och labbet: följd över 5 s, ladans musik har level-median ~0,19
 const SECT: [number, number, number][] = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
 const toV = (fx: FixtureConfig | undefined, share: number) => lampLevel(fx, Math.max(0, Math.min(1, share)));   // ljusandel -> lampans nivå (output.ts)
@@ -136,9 +135,7 @@ export class MomentLayer {
   private target(m: Moment, i: number, n: number, theme: number[], nowWall: number): [number, number, number] {
     const t = nowWall / 1000;
     let sect = theme[i % theme.length], share: number;
-    if (m === "tal") {
-      sect = theme[0]; share = TAL_TOP;
-    } else if (m === "forstadans") {
+    if (m === "forstadans") {
       sect = 1;
       const d = n > 1 ? Math.abs(i - (n - 1) / 2) / ((n - 1) / 2) : 0;   // 0 i mitten, 1 i kanten (lampans plats i raden)
       share = DANS_TOP * (1 - 0.6 * d) * (0.8 + 0.2 * Math.sin((2 * Math.PI * t) / 8));

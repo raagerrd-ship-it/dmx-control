@@ -27,7 +27,7 @@ export interface DmxInfo {
   kicks: number; kickPuff: number;
   /** Lampans kalibrering: lamporna (cfg.fixtures) och master (cfg.master, standard 1). */
   lampor: FixtureConfig[]; master: number;
-  /** Kvällens stund (cfg.moment, moment.ts): 0 = fest, 1 = förfest, 2 = en stund som täcker showen (tal, första dansen ...), 3 = middag (showen, lugnt). */
+  /** Kvällens stund (cfg.moment, moment.ts): 0 = fest, 1 = förfest, 2 = en stund som täcker showen (första dansen, tårtan ...), 3 = middag (showen, lugnt). */
   stund: number;
 }
 
