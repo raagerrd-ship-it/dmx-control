@@ -426,7 +426,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; {   // GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter taket, moment.ts STUND_TAK) nås på högst 2,5 s, som stundernas
+      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; {   // GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter golvet och taket, moment.ts STUND_GOLV_TAK) nås på högst 2,5 s, som stundernas
         // övertoning - ljuset hoppar inte. Stilla värden = exakt cfg:s tal.
         const g = cfg.utGolv ?? 0, t = cfg.utTak ?? 1, st = ljus.dt / 2.5;
         this.golvNu = this.golvNu < 0 || Math.abs(g - this.golvNu) <= st ? g : this.golvNu + (g > this.golvNu ? st : -st);
