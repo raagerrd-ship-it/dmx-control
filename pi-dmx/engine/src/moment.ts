@@ -3,7 +3,8 @@
  * väntar på dansmusik. cfg.moment väljer stund; 'fest' (standard) = dagens show, orörd och bit-identisk (lagret är avstängt, w = 0).
  *   middag      (12-07, ägaren efter första festen: "middag ska följa musiken mjukt som lotus, jag vill att alla lägen skall följa
  *               musiken") festens show, lagret av (w = 0) som förfest: dirigenten får stunden och väljer bara de lugna effekterna
- *               (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 % och uttoningen lång (STUND_RATTAR).
+ *               och inga drop eller minidrop (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 % och uttoningen
+ *               lång (STUND_RATTAR).
  *               Förr ett stilla lager i parets färger som bara följde volymen.
  *   tal         stilla och dämpat (25 %), parets första färg, ingen musikkoppling alls (talarens röst får inte pumpa ljuset).
  *   forstadans  gult (röd+grön, en av de sex rena), mittlamporna högre och kanterna svaga, långsam andning (8 s) - inte takt/drops.

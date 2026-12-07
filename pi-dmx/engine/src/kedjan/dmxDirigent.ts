@@ -349,7 +349,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     this.slagNu = slag;
     if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) return v;   // blackout/testläge: effekten visar mörkt/testläget (som förr)
     this.beatTrust = frame.beatTrust ?? 0;
-    const dropHit = this.stepDrop(frame);
+    let dropHit = this.stepDrop(frame);
     const dropActive = nowWall < this.dropBangUntil;
     if (frame.dropMiniBack !== this.lastMiniBack) {   // MINIDROP EFTER ENERGIN: analysatorns baskropp föll tillbaka -> släpp stöten och lyftet
       this.lastMiniBack = frame.dropMiniBack;
@@ -358,6 +358,10 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     }
     v.miniFore = this.miniBangUntil;   // stötens mål (effekten) räknas på fönstret före lyften, som förr
     this.stepLifts(frame, dropActive);
+    // MIDDAG (12-07, moment.ts; ägaren: "drops borde stängas av också"): inga drop, minidrop eller lyft. Räknarna följs som vanligt ovan,
+    // så inget gammalt drop fyrar när kvällen går över till Fest.
+    const md = info.stund === 3;
+    if (md) { dropHit = false; this.dropBangUntil = 0; this.dropLiftUntil = 0; this.miniBangUntil = 0; this.miniLiftUntil = 0; }
     const hasBeat = beatLocked(frame);
     v.effekt = this.cfg.mode === "smart" ? this.stepDirigent(info, frame, dropHit, hasBeat) : this.cfg.mode;
     this.stepPalette(frame, slag);
@@ -369,7 +373,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       if (!this.frasGrid || want + this.frasK > this.frasRaknare) this.frasRaknare = want + this.frasK;
       this.frasGrid = true;
     } else this.frasGrid = false;   // ingen takt: räknaren står (ritningen steg 13b; förr stegade den på kickarna)
-    v.drop = dropHit; v.mini = this.lastMiniWall === nowWall || this.nearAt === nowWall;   // minidrop = fireMini eller nästan-drop i denna ruta
+    v.drop = dropHit; v.mini = !md && (this.lastMiniWall === nowWall || this.nearAt === nowWall);   // minidrop = fireMini eller nästan-drop i denna ruta
     v.dropBangUntil = this.dropBangUntil; v.dropLiftUntil = this.dropLiftUntil; v.miniBangUntil = this.miniBangUntil; v.miniLiftUntil = this.miniLiftUntil;
     v.lookNr = this.smartCount;
     return v;
