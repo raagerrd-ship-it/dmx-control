@@ -1,21 +1,23 @@
 /**
  * BRÖLLOPSLÄGET - KVÄLLENS STUNDER (natt-todo 2026-11-01, ägaren: 'ja'; byggt 11-02). Ett bröllop är ~70 % middag/tal - showen står och
  * väntar på dansmusik. cfg.moment väljer stund; 'fest' (standard) = dagens show, orörd och bit-identisk (lagret är avstängt, w = 0).
- *   middag      stilla ljus i parets färger (cfg.themeColors, 1-3 av de sex rena kulörerna), varje lampa sin färg, långsam andning
- *               ~10 s, nivån följer musikens volym MJUKT (5 s) - ingen takt, inga drops, ingen rök, ingen strobe. Tak 50 % av mastern.
+ *   middag      (12-07, ägaren efter första festen: "middag ska följa musiken mjukt som lotus, jag vill att alla lägen skall följa
+ *               musiken") festens show, lagret av (w = 0) som förfest: dirigenten får stunden och väljer bara de lugna effekterna
+ *               (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 % och uttoningen lång (STUND_RATTAR).
+ *               Förr ett stilla lager i parets färger som bara följde volymen.
  *   tal         stilla och dämpat (25 %), parets första färg, ingen musikkoppling alls (talarens röst får inte pumpa ljuset).
  *   forstadans  gult (röd+grön, en av de sex rena), mittlamporna högre och kanterna svaga, långsam andning (8 s) - inte takt/drops.
  *               En rökpuff vid start om röken är på.
  *   tartan      'ta-da': alla upp mjukt på ~1 s i parets färger, håll 20 s, tillbaka till stunden före.
  *   forfest     (12-02, ägaren: "Förfest, Middag, Tal, Party? och dirigenten skall få samma information") festens show, lagret av
  *               (w = 0) - men dirigenten får stunden i informationen (kedjan/input.ts stund) och håller sig under full fart,
- *               och röken är av (effects.ts). Golv och tak 0 och 40 % (STUND_GOLV_TAK).
+ *               och röken är av (effects.ts). Golv och tak 0 och 40 % (STUND_RATTAR).
  * STUNDEN SÄTTER TAKET (12-02, ägaren: "förfest middag och tal vill jag ju att vi minskar taket", "så du sätter ett värde, inte nya
  * inställningar"): knappen sätter cfg.utGolv och cfg.utTak (rattarna Golv och Tak, output mappar mot dem, kedjan/output.ts) till stundens
- * värden (STUND_GOLV_TAK). 12-07, efter första festen (hyraren: lägena för ljusa; ägaren: "om vi sätter tex middag så skall vi justera Floor
+ * värden (STUND_RATTAR), och 12-07 även cfg.fadeMinS (ratten Uttoning, "extra soft ... såsom lotus"). 12-07, efter första festen (hyraren: lägena för ljusa; ägaren: "om vi sätter tex middag så skall vi justera Floor
  * och Roof till kanske 1 - 20%"): förfest 0 och 40 %, middag 1 och 20 %, tal 1 och 10 % (förr bara taket: 60, 50 och 25 %), alla andra
  * stunder 0 och 100 %. Inget sparas per stund: rattarna är desamma, och den som drar i dem ändrar dem.
- * Middag och tal har därför inget eget tak i lagret längre (förr 50 och 25 % här).
+ * Talet har därför inget eget tak i lagret längre (förr 25 % här).
  * Lagret blandas in i STEG 1 (effekten): festens ljus (efter energin) * (1 - w) + stundens ljus * w. Stundens ljus följer inte
  * släckgränsen eller ingången (tal utan musik ska lysa). Övergångar: w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s) -
  * långsammare än uttoningen (0,25 s), så nedgången blir aldrig snabbare än i dag (låst regel). Dirigenten kör vidare under, så
@@ -54,18 +56,19 @@ export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
   const cur = cfg.moment ?? "fest";
   const ny: Moment = m !== "fest" && m === cur ? "fest" : m;
   cfg.moment = ny;
-  const gt = STUND_GOLV_TAK[ny] ?? FEST_GOLV_TAK;   // STUNDEN SÄTTER GOLVET OCH TAKET (se ovan)
-  cfg.utGolv = gt[0]; cfg.utTak = gt[1];
+  const r = STUND_RATTAR[ny] ?? FEST_RATTAR;   // STUNDEN SÄTTER GOLVET, TAKET OCH UTTONINGEN (se ovan)
+  cfg.utGolv = r[0]; cfg.utTak = r[1]; cfg.fadeMinS = r[2];
   return ny;
 }
-/** Stundens golv och tak (andelar av lampans kalibrerade område, som cfg.utGolv/utTak). Övriga stunder (första dansen, tårtan, showen,
- *  labbet) = 0 och 1 som festen, annars följde talets tak med in i tårtan. */
-const STUND_GOLV_TAK: Record<string, readonly [number, number] | undefined> = { forfest: [0, 0.4], middag: [0.01, 0.2], tal: [0.01, 0.1] };
-const FEST_GOLV_TAK: readonly [number, number] = [0, 1];
+/** Stundens rattar: golv och tak (andelar av lampans kalibrerade område, som cfg.utGolv/utTak) och uttoningen (s, cfg.fadeMinS).
+ *  Övriga stunder (första dansen, tårtan, showen, labbet) = festens värden, annars följde talets tak med in i tårtan. */
+const STUND_RATTAR: Record<string, readonly [number, number, number] | undefined> = { forfest: [0, 0.4, 0.25], middag: [0.01, 0.2, 1], tal: [0.01, 0.1, 0.25] };
+const FEST_RATTAR: readonly [number, number, number] = [0, 1, 0.25];   // uttoningen 0,25 s = standarden (config.ts fadeMinS)
+// Middagens uttoning 1 s (bänk 12-07, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild docs/kedjan/bild/middag-foljer-musiken-160345.png)
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const SHOW_TOP = 0.95;   // showen: lampans tak (output lägger sina 95 % ovanpå)
-const MIDDAG_TOP = 1, TAL_TOP = 1, DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern; middag och tal: taket är rattens (STUND_GOLV_TAK, förr 0,5 och 0,25 här)
-const VOL_TAU_S = 5, VOL_REF = 0.2;   // middagens volym: följd över 5 s, ladans musik har level-median ~0,19
+const TAL_TOP = 1, DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern; talet: taket är rattens (STUND_RATTAR, förr 0,25 här)
+const VOL_TAU_S = 5, VOL_REF = 0.2;   // musikens volym till showen och labbet: följd över 5 s, ladans musik har level-median ~0,19
 const SECT: [number, number, number][] = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
 const toV = (fx: FixtureConfig | undefined, share: number) => lampLevel(fx, Math.max(0, Math.min(1, share)));   // ljusandel -> lampans nivå (output.ts)
 
@@ -90,7 +93,7 @@ export class MomentLayer {
       else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) { m = this.beforeTartan; cfg.moment = m; }
     }
     this.puff = m === "forstadans" && this.live !== "forstadans";
-    const fest = m === "fest" || m === "forfest";   // förfest = festens show (lagret av)
+    const fest = m === "fest" || m === "forfest" || m === "middag";   // förfest och middag = festens show (lagret av)
     const entering = this.w <= 0 && !fest;
     this.live = m;
     if (this.w <= 0 && fest) return false;
@@ -125,10 +128,7 @@ export class MomentLayer {
   private target(m: Moment, i: number, n: number, theme: number[], nowWall: number): [number, number, number] {
     const t = nowWall / 1000;
     let sect = theme[i % theme.length], share: number;
-    if (m === "middag") {
-      const breath = 0.85 + 0.15 * Math.sin((2 * Math.PI * t) / 10 + i * 1.3);
-      share = MIDDAG_TOP * (0.6 + 0.4 * Math.min(1, this.vol / VOL_REF)) * breath;
-    } else if (m === "tal") {
+    if (m === "tal") {
       sect = theme[0]; share = TAL_TOP;
     } else if (m === "forstadans") {
       sect = 1;
