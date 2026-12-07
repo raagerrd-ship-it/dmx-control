@@ -562,7 +562,10 @@
       <input type="range" min="0" max="100" step="1" id="lvlUtTak" style="flex:1;margin:0 10px">
       <span class="val" id="lvlUtTakV">–</span>
     </div>
-    <div class="status" style="margin-top:2px;margin-bottom:8px">Lampans ljus mappas om mellan golvet och taket. Nära varandra = liten dynamik, 0 och 100 % = full dynamik (standard). En släckt lampa förblir släckt. Knapparna ställer båda reglagen: Förfest 0 och 40 %, Middag 1 och 20 %, Tal 1 och 10 %, Fest 0 och 100 %. De ställer också Uttoning: Middag 1 s, övriga 0,25 s.</div>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Lampans ljus mappas om mellan golvet och taket. Nära varandra = liten dynamik, 0 och 100 % = full dynamik (standard). En släckt lampa förblir släckt. Knapparna ställer båda reglagen: Förfest 0 och 40 %, Middag 1 och 20 %, Tal 1 och 10 %, Fest 0 och 100 %. De ställer också Uttoning (Middag 1 s, övriga 0,25 s) och Drop och Minidrop (av i Middag och Tal, på i övriga).</div>
+    <label class="tgl"><span>Drop</span><input type="checkbox" id="tDrop"></label>
+    <label class="tgl"><span>Minidrop</span><input type="checkbox" id="tMiniDrop"></label>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Av = dropet (det vita och lookbytet) respektive minidropet (den korta stöten) tänds inte. Knapparna för kvällens lägen ställer dem.</div>
     <div class="row"><label>Lägsta nivå</label>
       <input type="range" min="0" max="50" step="1" id="lvlFloor" style="flex:1;margin:0 10px">
       <span class="val" id="lvlFloorV">–</span>
@@ -1103,6 +1106,7 @@ function syncLevelUi(cfg) {
   { const m = Math.round(cfg.minOnMs ?? 150); setR("lvlMinOn", m); setV("lvlMinOnV", m + " ms"); }
   { const m = Math.round(cfg.chMinOnMs ?? 100); setR("lvlChMinOn", m); setV("lvlChMinOnV", m + " ms"); }
   { const m = Math.round(cfg.lookFadeMs ?? 0); setR("lvlLookFade", m); setV("lvlLookFadeV", m + " ms"); }
+  { const d = document.getElementById("tDrop"), mi = document.getElementById("tMiniDrop"); if (d) d.checked = cfg.drop !== false; if (mi) mi.checked = cfg.miniDrop !== false; }
 }
 (function wireLevel() {
   let t = null;
@@ -1126,6 +1130,8 @@ function syncLevelUi(cfg) {
   bind("lvlMinOn", "lvlMinOnV", (v) => v + " ms", (v) => ({ type: "setMinOn", value: v }));
   bind("lvlChMinOn", "lvlChMinOnV", (v) => v + " ms", (v) => ({ type: "setChMinOn", value: v }));
   bind("lvlLookFade", "lvlLookFadeV", (v) => v + " ms", (v) => ({ type: "setLookFade", value: v }));
+  document.getElementById("tDrop").onchange = (e) => send({ type: "setDrop", value: e.target.checked });
+  document.getElementById("tMiniDrop").onchange = (e) => send({ type: "setMiniDrop", value: e.target.checked });
 })();
 
 /* LED-ring (WS2812 på vredet) — visas bara om hårdvaran är konfigurerad. */
