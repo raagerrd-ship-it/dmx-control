@@ -30,7 +30,7 @@ const KN = ["DROP", "KNAPP", "EFFEKT", "HMINI", "HREFR"], puffS = [], puffKn = [
 const vill = [0, 0, 0, 0, 0], nara = [0, 0, 0, 0, 0], puffar = [], drops = [], minis = [];
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
-  const rel = off / SR * 1000, ms = EPOCH + rel; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const rel = off / SR * 1000, ms = EPOCH + rel; an.setVirtualClock(process.env.ROK_EPOKFEL ? ms : rel);   /* MÄTFÄLLA 48 rättad 12-08 (talen 12-07 mättes med felet; ROK_EPOKFEL=1 = som då) */ Date.now = () => ms; performance.now = () => ms - EPOCH;
   hoppKick = false; const fr = hopp.analys(buf); hopp.koppla(fr);
   const kick = !!fr.kick; if (kick && !hoppKick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);
   if (!kick && ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;

@@ -16,6 +16,37 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-08 (schemalagda körningen, ingen arena; EN motorändring committad: knippan STUND i kedjan/dmxDirigent.ts, INTE utlagd; ladan kör ladan24 = d9bde877):
+UPPDRAG: inga nya i todo. LAGET 12-07 kväll: ladan24 (knapparna skriver golv/tak/uttoning/drop/minidrop, Middag följer musiken, Tal = Middag) väntar på ägarens öga;
+  ägaren 21:50: "den följer takten musiken grymt, effektval är bra i 9 av 10 fall". Natten mätte de nya lägena på ALLA sex långa (huvudsessionen mätte 160345, 5 min).
+BASLINJE natt.py (tools/natt/2026-12-08.json, rad i scoreboard): varje kolumn lika med 2026-12-07 -> kvällens fem commits rör inte Fest. ren-2026-12-03 gäller.
+LÄGENA I BÄNKEN (nytt tools/natt/stundkvall.mjs: hela kedjan, 8 lampor, stunden tryckt med pressMoment; json i .arena/natt1208/stund-*.json; ordning
+  151659/160345/171840/193040/193818/200719, mätt från 15 s):
+  tänd kanal median DMX  Fest 28/25/60/44/55/40   Förfest 24/19/32/27/31/29   Middag 23/20/31/29/32/28;  högst 255 / 107 (= tak 40 %) / 62 (= tak 20 %)
+  riggens svängning per s (median)  Fest 29/16/64/58/62/51   Förfest 12/4/21/15/17/17   Middag 4/2/9/8/10/9
+  uppsteg >= 30 DMX per min  Fest 254-570   Förfest 52-156   Middag 1-14;  drop/minidrop tända  Fest 43/304   Förfest 0/307   Middag 0/0;  strobe-kanalen 0 överallt
+  lookbyten per min  Fest 1,9-3,6   Förfest 1,7-2,8   Middag 0,9-1,7.  Svarta sträckor >= 5 s (151659 386-416 s, 160345 194/258/410 s) är tysta partier, lika i alla lägen.
+BRISTER: (1) MIDDAG TRYCKT MITT I FESTEN (STUND_TRYCK=60/105/150/240 s, 24 tryck): i 23 spelade en festlook (kickregn, gallop, tryckvag, minnet ...) och den STOD KVAR
+  1-121 s (median 21 s, 9 av 24 över 25 s; 160345 60 s: kickregn 121 s) - switchLook väljer lugnt först vid nästa byte, och med stund 3 är tier alltid lugn så
+  bara sektionsbytet öppnar. (2) Middag bärs av två looker: kaskad 45 % och twin 30 % av 76 min; 12 av 19 lugna väljs, aldrig: airglow, andrum, aurora, breathe,
+  gryning, mullra, rullandning. Inte rört (ägarens öga på ladan24 först). (3) Fest: samma tre som 12-07.
+IDÉ, HÅLLER - KOD (commit i natt, backup-tagg backup/fore-stund-knippa-20261208, ingen flagga): knippan STUND (STUND FEL + SLAG) i kedjan/dmxDirigent.ts:
+  stund 3 och looken som spelas är inte lugn (och en lugn effekt är påslagen, lugnFinns) -> byte på nästa etta. MÅLMÅTTET: festens look efter trycket
+  1-121 s -> 0-2,6 s (median 1,1 s) i 24 av 24. AV-LÄGET: Fest och Förfest 12 av 12 stundkvall-json identiska, natt.py --snabb --tag stund json-lik baslinjen
+  (mixar, korpus, kvall, ljusLag, sektionLag). Middag från start: startlooken wave (10-27 s i 4 av 6) borta, byten 8/17/6/8/36/25 -> 8/17/6/8/36/29.
+  Ingen domare (regel 1: ändringen syns bara vid knapptrycket i Middag; Fest är orörd). REDO FÖR LADAN: python tools\ladan.py (frys om först; ladan24 = d9bde877).
+MÄTFÄLLA 48 LEVER I dmxDump-FAMILJEN (dmxDump, dmxDumpMoment, momentBench, rokkvall före i natt m.fl. - `grep -l "setVirtualClock(ms)" tools/*.mjs`): analysatorn får
+  EPOCH + t, basnotens ålder (ctx.bassNoteAge, sedan 11-29 ur frame.bassNoteAtMs) blir -1,7e9 s, droppar räknar 0 * exp(1,2e9) = NaN på två lampor och riggen står
+  SVART resten av filen (160345 Förfest: svart 62 % / 321 s i sträck med felet, 10 % / 12,7 s utan; 193818 Fest 72 % med felet, 0,5 % utan). Slagfasen är också
+  godtycklig där. md5-jämförelser före/efter håller (samma fel på båda sidor), LJUSMÅTT ur de verktygen håller inte - huvudsessionens Middag/Förfest-tal 12-07
+  (160345, 5 min) kan vara tagna så. showTight, konsertReplay, concertBench och domaren har rätt klocka. stundkvall och rokkvall rättade (STUND_EPOKFEL / ROK_EPOKFEL = gamla).
+  Rökmätningen 12-07 körd om med rätt klocka: 43 drop, 19 puffar, 17 med rök - samma tal. Motorn själv har inte felet (en klocka på Pi:n).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) ägarens ord om ladan24 styr (Middag / Tal, Förfest, uttoning 1 s eller 0,5 s); säger ägaren nej till STUND-knippan: git revert, taggen finns;
+  (b) vill ägaren ha fler looker i Middag: mät varför de sju aldrig väljs (lookvalHook.mjs med stund 3) innan något ändras; (c) KORT_DIPP, LAND_REFRANG, CARRY_FRAS,
+  DROPPAR_HALVA väntar fortfarande; (d) ingen arena utan ARENA-uppdrag; (e) byt klockan i dmxDump-familjen bara på huvudsessionens ord (md5-referenser flyttar sig).
+
 NATTEN 2026-12-07 (schemalagda körningen, ingen arena, ingen motorkod och inget ljusprov; HEAD 639a986b = ladan23 + gästsidans rökknapp, engine/src orörd sedan e2d6c7a0):
 UPPDRAG: inga nya i todo. Ägarens ord 12-06 21:50 (LAGET): "har inte rökmaskinen kört på något drop eller liknande alls" - huvudsessionen mätte 160345 (4 puffar)
   och väntar på en bild av /setup. Natten mätte samma sak på ALLA sex långa (nedan). KLART 2026-12-07: NÄSTA 12-06 (d) - de 7 DROP-bytena i korta dippar är
