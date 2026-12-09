@@ -16,6 +16,32 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-09 (schemalagda körningen, ingen arena, ingen motorkod; HEAD ccabf8b3 = ladan25 fryst 12-08 kväll, INTE utlagd; ladan kör ladan24 = d9bde877; inget ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. KLART 2026-12-09: NÄSTA 12-08 (b) mätt - varför Middag bärs av två looker och sju lugna aldrig väljs (se BRISTER). Ändrat: ingenting (ägarens öga först).
+BASLINJE natt.py (tools/natt/2026-12-09.json, rad i scoreboard): varje kolumn lika med 2026-12-08 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
+MIDDAGENS LOOKVAL (nytt tools/natt/middagval.mjs = preload-krok på stundkvall.mjs: fångar dirigentens loggrader i switchLook + vilka lugna som klarar krav/är taggade
+  för delen; json i .arena/natt1209/val-*.json, tabell .arena/natt1209/valtab.py; alla sex långa, 76 min, 111 lookbyten, HEAD med STUND-knippan):
+  tid per look: kaskad 49 %, twin 25 %, sokljus 7, mono 5, pendel 5, sangare 4, tide 2, övriga < 1 % (12 unika av 19). Vägar: rank 64, manus-igen 42, toggle 5.
+  Byten per del: high 47, low 46, intro 11, break 4, build 3.
+BRISTER: (1) REFRÄNGEN HAR EN LUGN LOOK: bara kaskad är tier lugn + section high -> snittet tier x sektionspool = 1 i alla 47 high-byten (43 kaskad, 4 twin via
+  toggle-vägen). 151659: kaskad 476 av 530 s. (2) TWIN ÄR ENDA LUGNA TOGGLE: i en toggle-låt (manusTog, tydlig basgång/låst takt) är toggle-poolen = [twin] i både
+  low och high -> 193818 twin 965 av 1717 s. (3) DE SJU ALDRIG VALDA: taggade för delar som knappt förekommer (intro 11, break 4, build 3 byten): breathe och
+  rullandning (intro/break) i snittet 15 gånger, förlorar rankningen (MANUS_TOP 2 + släkt med ankaret); airglow kravfall bright < 0,40 i 48 av 111, i snittet 10;
+  aurora CALM_ONLY (bpm < 90: 7 byten); andrum bara break (4); gryning och mullra bara build (3, stjarnor 2 / flod 1 tog dem). tide kravfall bass < 0,30 i 90 av 111.
+IDÉ, VÄNTAR PÅ ÄGARENS ORD (aldrig committad, ingen flagga; patch tools/natt/prov/middaghigh-20261209.patch, EN rad i kedjan/dmxDirigent.ts switchLook):
+  MIDDAG_HIGH - i middag (md) är refrängens sektionspool high + low. Byggd i .arena/natt1209/a (src ur arbetskopian med tar --exclude).
+  MÅLMÅTTET: kaskad 49 -> 12 % av tiden; största look twin 31 %; unika per fil 3/7/4/5/9/8 -> 8/8/6/8/10/10 (totalt 12 -> 12, samma sju aldrig valda);
+  byten 3/14/8/14/29/34 -> 21/22/9/16/30/40 (hook: 111 -> 147, 1,5 -> 1,9 per min); hålltid median 27/29/31/19/19/16 -> 20/20/19/20/19/20 s; kortaste 160345 7,1 -> 4,1 s;
+  hårda uppsteg/min 3,5/2,4/9,3/7,9/10,1/16 -> 1,6/0,2/3,6/5,0/8,2/5,4; tak 62 håller, ejLugn tom, drop/mini/strobe 0. high-byten väljer nu kaskad 18, twin 15, drift 14,
+  pendel 12, sangare 8, sokljus 8, mono 8, tide 1. AV-LÄGET: Fest och Förfest 12 av 12 stundkvall-json identiska (bas-*/prov-* i .arena/natt1209).
+  Ingen domare (den dömer dansgolvets show; Fest orörd). Rör inte brist (2).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till MIDDAG_HIGH: `git apply --ignore-whitespace tools/natt/prov/middaghigh-20261209.patch` (från repo-roten), bygg, kör om
+  stundkvall fest/forfest (ska vara identiska) och committa med backup-tagg; vill ägaren även bryta twin i toggle-låtar: toggle-vägen i middag kan få hela lugna poolen
+  (mät först); (b) vill ägaren se de sju: de behöver sektionstaggen low (breathe, rullandning, airglow, andrum) - en i taget, ägarens öga; (c) KORT_DIPP, LAND_REFRANG,
+  CARRY_FRAS, DROPPAR_HALVA väntar; (d) ingen arena utan ARENA-uppdrag; (e) inga fler logikprov i Fest-dirigenten utan ägarens öga.
+
 NATTEN 2026-12-08 (schemalagda körningen, ingen arena; EN motorändring committad: knippan STUND i kedjan/dmxDirigent.ts, INTE utlagd; ladan kör ladan24 = d9bde877):
 UPPDRAG: inga nya i todo. LAGET 12-07 kväll: ladan24 (knapparna skriver golv/tak/uttoning/drop/minidrop, Middag följer musiken, Tal = Middag) väntar på ägarens öga;
   ägaren 21:50: "den följer takten musiken grymt, effektval är bra i 9 av 10 fall". Natten mätte de nya lägena på ALLA sex långa (huvudsessionen mätte 160345, 5 min).
