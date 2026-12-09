@@ -1,0 +1,11 @@
+--- a/pi-dmx/engine/src/kedjan/dmxDirigent.ts
++++ b/pi-dmx/engine/src/kedjan/dmxDirigent.ts
+@@ -486,7 +486,7 @@
+         // SEKTIONSPOOL (DMX_SECTION_SWITCH): skar med sektionens looker (registry.SECTION_POOLS). 'build' och 'break' har egna
+         // effekter (stegring/andrum) som gar fore tiern; for high/low/intro ar snittet med tier-poolen forsta valet.
+         if (secKey) {
+-          const secList = sectionPool(secKey);
++          const secList = md && secKey === 'high' ? [...sectionPool('high'), ...sectionPool('low')] : sectionPool(secKey);   // MIDDAG: refrängen har bara EN lugn look taggad (kaskad) - i middagen får den också versens lugna (natt 12-09: kaskad 49 % av tiden)
+           const own = (secKey === 'build' || secKey === 'break') ? enabled(secList).filter(req) : [];
+           const cut = pool.filter((m) => secList.includes(m));
+           if (own.length) pool = own; else if (cut.length) pool = cut;
