@@ -7,6 +7,7 @@ import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -18,8 +19,40 @@ const UT_ENHET = process.argv[2];   // Pi:n: mixerns kort, t.ex. plughw:FLOW8. U
 fs.writeFileSync(SVEPFIL, wav(svep()));
 fs.mkdirSync(SPAR, { recursive: true });
 
+// Prov hemma utan mixer (2026-12-10, datorns högtalare trasiga): `sonos:<adress>` spelar svepet i ett Sonos-rum.
+// Sonos hämtar filen själv över vanlig http (se "vidare" nedan) och får tillbaka sin kö efteråt. Volymen rörs inte.
+const SONOS = UT_ENHET && UT_ENHET.startsWith("sonos:") ? UT_ENHET.slice(6) : null;
+async function sonos(act, args = "") {
+  const r = await fetch(`http://${SONOS}:1400/MediaRenderer/AVTransport/Control`, {
+    method: "POST", headers: { "content-type": "text/xml; charset=utf-8", soapaction: `"urn:schemas-upnp-org:service:AVTransport:1#${act}"` },
+    body: `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${act} xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"><InstanceID>0</InstanceID>${args}</u:${act}></s:Body></s:Envelope>` });
+  const t = await r.text();
+  if (!r.ok) throw new Error("Sonos svarade " + r.status + " på " + act);
+  return t;
+}
+const falt = (xml, namn) => (xml.match(new RegExp(`<${namn}>([^<]*)`)) || [])[1] || "";
+const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
+async function spelaSonos() {
+  const min = Object.values(os.networkInterfaces()).flat().find((a) => a.family === "IPv4" && !a.internal).address;
+  const fore = await sonos("GetMediaInfo");   // fälten läggs tillbaka som de kom (redan XML-kodade)
+  await sonos("SetAVTransportURI", `<CurrentURI>http://${min}:8443/svep.wav</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>`);
+  try {
+    await sonos("Play", "<Speed>1</Speed>");
+    let borjat = false;
+    for (const slut = Date.now() + 25000; Date.now() < slut; await vanta(200)) {
+      const lage = falt(await sonos("GetTransportInfo"), "CurrentTransportState");
+      if (lage === "PLAYING") borjat = true; else if (borjat) return;
+    }
+    throw new Error(borjat ? "Sonos slutade aldrig spela" : "Sonos började aldrig spela");
+  } finally {
+    await sonos("Stop").catch(() => {});
+    await sonos("SetAVTransportURI", `<CurrentURI>${falt(fore, "CurrentURI")}</CurrentURI><CurrentURIMetaData>${falt(fore, "CurrentURIMetaData")}</CurrentURIMetaData>`).catch(() => {});
+  }
+}
+
 let spelar = false;
 function spelaSvep() {
+  if (SONOS) return spelaSonos();
   return new Promise((klar, fel) => {
     const p = process.platform === "win32"
       ? spawn("powershell", ["-NoProfile", "-Command", `(New-Object System.Media.SoundPlayer '${SVEPFIL}').PlaySync()`])
@@ -81,6 +114,13 @@ if (fs.existsSync(cert) && fs.existsSync(key)) {
   const saker = https.createServer({ cert: fs.readFileSync(cert), key: fs.readFileSync(key) }, medLogg);
   saker.on("tlsClientError", (e, s) => logg(s, "https misslyckades: " + (e.code || e.message)));
   const vidare = http.createServer((req, res) => {
+    if (req.url === "/svep.wav") {   // Sonos hämtar svepet här; den godtar inte ett eget certifikat
+      logg(req.socket, req.method + " /svep.wav " + (req.headers.range || ""));
+      const fil = fs.readFileSync(SVEPFIL), m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
+      const a = m ? Number(m[1]) : 0, b = m && m[2] ? Math.min(Number(m[2]), fil.length - 1) : fil.length - 1;
+      res.writeHead(m ? 206 : 200, { "content-type": "audio/wav", "accept-ranges": "bytes", "content-length": b - a + 1, ...(m ? { "content-range": `bytes ${a}-${b}/${fil.length}` } : {}) });
+      return res.end(req.method === "HEAD" ? undefined : fil.subarray(a, b + 1));
+    }
     logg(req.socket, "http, skickas till https");
     res.writeHead(301, { location: "https://" + (req.headers.host || "").replace(/:\d+$/, "") + ":8443" + req.url }); res.end();
   });
