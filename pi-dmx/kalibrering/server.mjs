@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -69,8 +70,22 @@ async function svara(req, res) {
   }
 }
 
-http.createServer(svara).listen(8442, "127.0.0.1", () => console.log("prov på egna datorn: http://localhost:8442"));
+const logg = (s, vad) => console.log(new Date().toTimeString().slice(0, 8), (s.remoteAddress || "?").replace("::ffff:", ""), vad);
+const medLogg = (req, res) => { logg(req.socket, req.method + " " + req.url); return svara(req, res); };
+
+http.createServer(medLogg).listen(8442, "127.0.0.1", () => console.log("prov på egna datorn: http://localhost:8442"));
 const cert = path.join(HAR, "cert.pem"), key = path.join(HAR, "key.pem");
-if (fs.existsSync(cert) && fs.existsSync(key))
-  https.createServer({ cert: fs.readFileSync(cert), key: fs.readFileSync(key) }, svara).listen(8443, () => console.log("telefonen: https://<adress>:8443"));
-else console.log("cert.pem och key.pem saknas - ingen https, telefonen kan inte mäta");
+if (fs.existsSync(cert) && fs.existsSync(key)) {
+  // EN port för telefonen. Skriver man adressen utan https:// provar telefonen vanlig http, och en ren https-port
+  // svarar då med tystnad ("sidan kan inte nås"). Första byten avgör: 22 = https, annars skickas man vidare till https.
+  const saker = https.createServer({ cert: fs.readFileSync(cert), key: fs.readFileSync(key) }, medLogg);
+  saker.on("tlsClientError", (e, s) => logg(s, "https misslyckades: " + (e.code || e.message)));
+  const vidare = http.createServer((req, res) => {
+    logg(req.socket, "http, skickas till https");
+    res.writeHead(301, { location: "https://" + (req.headers.host || "").replace(/:\d+$/, "") + ":8443" + req.url }); res.end();
+  });
+  net.createServer((s) => {
+    s.on("error", () => {});
+    s.once("data", (b) => { s.pause(); s.unshift(b); (b[0] === 22 ? saker : vidare).emit("connection", s); process.nextTick(() => s.resume()); });
+  }).listen(8443, () => console.log("telefonen: https://<adress>:8443"));
+} else console.log("cert.pem och key.pem saknas - ingen https, telefonen kan inte mäta");
