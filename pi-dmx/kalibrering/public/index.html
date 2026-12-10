@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mät rummet</title>
+<style>
+  :root { --yta:#ffffff; --black:#1a1a1a; --dov:#666666; --linje:#e7e7e7; --bas:#c2c2c2; --medel:#257de0; --enskild:#9c9c9c; --fel:#dc3c3d; }
+  @media (prefers-color-scheme: dark) { :root { --yta:#191919; --black:#efefef; --dov:#9c9c9c; --linje:#303030; --bas:#474747; --medel:#338ced; --enskild:#666666; } }
+  body { margin:0; padding:16px; background:var(--yta); color:var(--black); font:16px/1.5 system-ui, sans-serif; max-width:560px; margin:auto; }
+  h1 { font-size:22px; font-weight:500; margin:0 0 4px; }
+  p { margin:0 0 12px; color:var(--dov); font-size:14px; }
+  button { font:inherit; padding:14px 18px; border-radius:8px; border:1px solid var(--bas); background:transparent; color:var(--black); }
+  #mat { width:100%; font-size:18px; background:var(--medel); border-color:var(--medel); color:#fff; }
+  button:disabled { opacity:.5; }
+  #status { min-height:1.5em; color:var(--black); font-size:15px; margin:12px 0; }
+  #status.fel { color:var(--fel); }
+  .forklaring { display:flex; gap:16px; font-size:12px; color:var(--dov); margin:8px 0 4px; }
+  .forklaring i { display:inline-block; width:14px; height:0; border-top:2px solid; vertical-align:middle; margin-right:5px; }
+  canvas { width:100%; height:260px; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; margin-top:12px; }
+  th, td { text-align:right; padding:5px 4px; border-bottom:1px solid var(--linje); font-weight:400; }
+  th { color:var(--dov); font-size:12px; } th:first-child, td:first-child { text-align:left; }
+  td.osaker { color:var(--dov); }
+  #rad2 { display:flex; justify-content:space-between; align-items:center; margin-top:16px; font-size:13px; color:var(--dov); }
+</style>
+</head>
+<body>
+<h1>Mät rummet</h1>
+<p>Ställ dig på dansgolvet, håll telefonen i brösthöjd med mikrofonen fri och tryck. En ton glider från bas till diskant i åtta sekunder. Mät på tre eller fyra platser.</p>
+<button id="mat">Mät här</button>
+<div id="status"></div>
+<div class="forklaring"><span><i style="color:var(--medel)"></i>medel</span><span><i style="color:var(--enskild)"></i>varje mätning</span></div>
+<canvas id="kurva" role="img" aria-label="Rummets kurva i decibel från 40 Hz till 16 kHz, en linje per mätning och en för medel">Kurvan står i tabellen under.</canvas>
+<table id="tabell"></table>
+<div id="rad2"><span id="telefon"></span><button id="om">Börja om</button></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const matningar = [];   // svaren från servern, ett per plats
+const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
+function status(t, fel) { $("status").textContent = t; $("status").className = fel ? "fel" : ""; }
+
+async function mat() {
+  $("mat").disabled = true;
+  let stream, ctx;
+  try {
+    if (!navigator.mediaDevices) throw new Error("Telefonen släpper bara fram mikrofonen på en säker sida (https).");
+    status("Väntar på mikrofonen …");
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const s = stream.getAudioTracks()[0].getSettings();
+    ctx = new AudioContext({ sampleRate: 48000 });
+    const kod = "class R extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('r',R)";
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([kod], { type: "application/javascript" })));
+    const kalla = ctx.createMediaStreamSource(stream), tar = new AudioWorkletNode(ctx, "r"), tyst = ctx.createGain(), bitar = [];
+    tar.port.onmessage = (e) => bitar.push(e.data);
+    tyst.gain.value = 0; kalla.connect(tar); tar.connect(tyst); tyst.connect(ctx.destination);   // måste nå utgången för att grafen ska gå
+    await vanta(400);
+    status("Svepet spelas, stå still …");
+    const sv = await (await fetch("api/svep", { method: "POST" })).json();
+    if (!sv.ok) throw new Error(sv.fel);
+    await vanta(700);
+    kalla.disconnect();
+    let n = 0; for (const b of bitar) n += b.length;
+    const pcm = new Int16Array(n); let o = 0;
+    for (const b of bitar) for (let i = 0; i < b.length; i++) pcm[o++] = Math.max(-32768, Math.min(32767, Math.round(b[i] * 32767)));
+    status("Räknar …");
+    const telefon = { brusdampning: s.noiseSuppression, ekoslackning: s.echoCancellation, autoniva: s.autoGainControl, takt: ctx.sampleRate };
+    const svar = await (await fetch("api/matning", { method: "POST", headers: { "content-type": "application/octet-stream", "x-rate": String(ctx.sampleRate), "x-telefon": encodeURIComponent(JSON.stringify(telefon)) }, body: pcm.buffer })).json();
+    if (!svar.ok) throw new Error(svar.fel);
+    matningar.push(svar);
+    const pa = [s.noiseSuppression && "brusdämpning", s.echoCancellation && "ekosläckning", s.autoGainControl && "automatisk nivå"].filter(Boolean);
+    $("telefon").textContent = pa.length ? "Telefonen har kvar: " + pa.join(", ") : "Telefonen bearbetar inte ljudet";
+    status("Mätning " + matningar.length + " klar. Starkast " + svar.toppDbfs + " dB av fullt" + (svar.klipper ? " – mikrofonen klipper, sänk volymen och mät om." : "."), svar.klipper);
+    rita();
+  } catch (e) {
+    status(e.name === "NotAllowedError" ? "Mikrofonen är inte tillåten för den här sidan." : String(e.message || e), true);
+  } finally {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    if (ctx) ctx.close();
+    $("mat").disabled = false;
+  }
+}
+
+function medel(nyckel) {   // medel i dB per band över alla mätningar
+  return matningar[0][nyckel].map((b, i) => ({ hz: b.hz, db: matningar.reduce((s, m) => s + m[nyckel][i].db, 0) / matningar.length, osaker: matningar.some((m) => m[nyckel][i].osaker) }));
+}
+function rita() {
+  const c = $("kurva"), css = getComputedStyle(document.documentElement), f = (n) => css.getPropertyValue(n).trim();
+  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const v = 34, h = 8, t = 8, b = 22, DB = 20;
+  const x = (hz) => v + (W - v - h) * Math.log(hz / 40) / Math.log(20000 / 40), y = (db) => t + (H - t - b) * (DB - Math.max(-DB, Math.min(DB, db))) / (2 * DB);
+  g.font = "12px system-ui, sans-serif"; g.lineWidth = 1;
+  for (const db of [-20, -10, 0, 10, 20]) {
+    g.strokeStyle = f(db === 0 ? "--bas" : "--linje"); g.beginPath(); g.moveTo(v, y(db) + .5); g.lineTo(W - h, y(db) + .5); g.stroke();
+    g.fillStyle = f("--dov"); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText((db > 0 ? "+" : "") + db, v - 6, y(db));
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const [hz, namn] of [[62, "62"], [250, "250"], [1000, "1k"], [4000, "4k"], [16000, "16k Hz"]]) g.fillText(namn, x(hz), H - b + 6);
+  if (!matningar.length) { $("tabell").innerHTML = ""; return; }
+  const linje = (p, farg, bredd) => { g.strokeStyle = farg; g.lineWidth = bredd; g.lineJoin = g.lineCap = "round"; g.beginPath(); p.forEach((r, i) => (i ? g.lineTo(x(r.hz), y(r.db)) : g.moveTo(x(r.hz), y(r.db)))); g.stroke(); };
+  for (const m of matningar) linje(m.ters, f("--enskild"), 1);
+  linje(medel("ters"), f("--medel"), 2);
+  const mb = medel("band");
+  for (const r of mb) { g.fillStyle = f("--yta"); g.beginPath(); g.arc(x(r.hz), y(r.db), 6, 0, 7); g.fill(); g.fillStyle = f("--medel"); g.beginPath(); g.arc(x(r.hz), y(r.db), 4, 0, 7); g.fill(); }
+  const tal = (d) => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toFixed(1);
+  $("tabell").innerHTML = "<tr><th>Band</th><th>Medel, dB</th><th>Skillnad mellan mätningarna</th></tr>" + mb.map((r, i) => {
+    const alla = matningar.map((m) => m.band[i].db), spr = Math.max(...alla) - Math.min(...alla);
+    return "<tr><td>" + (r.hz >= 1000 ? r.hz / 1000 + " kHz" : r.hz + " Hz") + "</td><td" + (r.osaker ? ' class="osaker"' : "") + ">" + tal(r.db) + (r.osaker ? " (osäker, för svagt)" : "") + "</td><td>" + (matningar.length > 1 ? spr.toFixed(1) + " dB" : "–") + "</td></tr>";
+  }).join("");
+}
+
+$("mat").onclick = mat;
+$("om").onclick = () => { matningar.length = 0; status(""); rita(); };
+addEventListener("resize", rita);
+rita();
+</script>
+</body>
+</html>
