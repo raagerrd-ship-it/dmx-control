@@ -16,6 +16,34 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-10 (schemalagda körningen, ingen arena, ingen motorkod; HEAD 3b29fcca = ladan25 + nattens verktyg 12-09, INTE utlagd; ladan kör ladan24 = d9bde877; inget ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. KLART 2026-12-10: NÄSTA 12-09 (a) "mät först" - toggle-vägen i Middag mätt (se IDÉ). Ändrat: ingenting (ägarens ord först).
+BASLINJE natt.py (tools/natt/2026-12-10.json, rad i scoreboard): varje kolumn lika med 2026-12-09 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
+MÄTFEL I GÅR, RÄTTAT: 12-09 års Middag-tal (kaskad 49 %, twin 25 %, byten 3/14/8/14/29/34 och MIDDAG_HIGH 12 %) togs på .arena/fas1/skarv/lang-*.wav (en arenas
+  kopior med samma filnamn, INTE samma ljud - `find` gav dem först). Bevisat: stundkvall på skarv-kopian = .arena/natt1209/bas-171840-forfest.json byte för byte.
+  I natt är ALLT kört på de riktiga (tools/ladan-2026-11-13|14/, samma som 12-08), bas och prov med samma anrop (.arena/natt1210/kor.sh, tab.py).
+  Slutsatserna står sig, talen flyttar sig: bas kaskad 45 % / twin 30 % (= 12-08), MIDDAG_HIGH kaskad 11 % / twin 33 %. FÄLLA: ta alltid inspelningarna ur tools/ladan-2026-11-1*/.
+MIDDAG, FYRA VARIANTER (sex långa, 76 min, ordning 151659/160345/171840/193040/193818/200719; json .arena/natt1210/<v>-<fil>-middag.json + val-<v>-<fil>.json):
+  bas (HEAD):           kaskad 45 %, twin 30 %, pendel 7, sangare 6, mono 6; störst per fil kaskad 63/70/54 %, twin 46/48 %, kaskad 51 %; byten 8/17/6/8/36/29 = 104 (0,9-1,7/min); unika 5/8/4/5/11/7
+  a MIDDAG_HIGH:        twin 33 %, drift 12, kaskad 11, pendel 11, mono 10, sangare 9, sokljus 9; störst twin 23, drift 23, drift 31, twin 46, twin 52, twin 20 %; byten 21/24/8/10/36/38 = 137; unika 8/8/6/7/11/8
+  b HIGH + TOGGLE:      kaskad 17 %, sokljus 16, pendel 16, drift 14, sangare 13, twin 10, mono 10; störst pendel 19, drift 23, drift 31, kaskad 27, pendel 21, kaskad 21 %; byten 24/24/8/16/63/41 = 176 (1,7-2,8/min); unika 9/8/6/7/11/8
+  c TOGGLE ensam:       kaskad 63 % (störst 54-71 % i alla sex) - sämre än bas, faller.
+  Gemensamt: tak 62 håller, ejLugn tom, drop/mini/strobe 0, svart rigg lika (4,7/8,0 % = tysta partier). Hårda uppsteg/min bas 2,4/1,4/7,8/7,7/9,3/13,5 -> b 1,3/0/5,9/5,6/5,5/9,0.
+  Hålltid median bas 27/17/50/22/19/20 -> b 18/17/40/20/17/20 s; kortaste 10/7,8/14,9/1,1/0,3/2,3 -> 2/4,1/13,9/1,1/0,3/2,3 s.
+BRISTER (Middag, riktiga inspelningarna): (1) refrängen = kaskad (enda lugna taggad high): 45 % av tiden; (2) toggle-låtar = twin: 193040 46 %, 193818 48 % (828 av 1717 s) - i 13 av 17
+  byten i en toggle-låt blev det twin; (3) MIDDAG_HIGH ensam flyttar bara problemet: twin blir störst (33 %) och 193818 går 48 -> 52 %.
+IDÉ, VÄNTAR PÅ ÄGARENS ORD (aldrig committad, ingen flagga; patch tools/natt/prov/middagtoggle-20261210.patch, EN rad, läggs OVANPÅ middaghigh-20261209.patch):
+  MIDDAG_TOGGLE - i middag räknas en ensam lugn toggle (twin) inte som en pool: `clearBass = toggles.length > (md ? 1 : 0)`. Då rankas hela lugna poolen och twin
+  behåller basgångens boost. Med HIGH (variant b): ingen look över 31 % i någon fil, twin 30 -> 10 %, kaskad 45 -> 17 %, sju looker på 10-17 %.
+  PRISET: byten 104 -> 176 på 76 min (1,4 -> 2,3/min; 193818 36 -> 63), för i en toggle-låt blev varje sektionsbyte förr "twin igen". Ensam (c) gör den kaskad till 63 %.
+  AV-LÄGET: Fest och Förfest 12 av 12 stundkvall-json identiska mot nattens egen bas (b och c). Ingen domare (den dömer dansgolvets show; Fest orörd).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till fler looker i Middag: lägg in BÅDA patcharna (middaghigh + middagtoggle, `git apply --ignore-whitespace` från repo-roten), bygg,
+  kör om .arena/natt1210/kor.sh bas/b för fest+forfest (ska vara identiska) och committa med backup-tagg; bara HIGH ensam avråds (twin tar över); (b) de sju aldrig valda
+  (breathe, rullandning, airglow, andrum, aurora, gryning, mullra) är samma sju i alla fyra varianter - sektionstaggen low, en i taget, bara på ägarens ord;
+  (c) KORT_DIPP, LAND_REFRANG, CARRY_FRAS, DROPPAR_HALVA väntar; (d) ingen arena utan ARENA-uppdrag; (e) inga fler logikprov i Fest-dirigenten utan ägarens öga.
+
 NATTEN 2026-12-09 (schemalagda körningen, ingen arena, ingen motorkod; HEAD ccabf8b3 = ladan25 fryst 12-08 kväll, INTE utlagd; ladan kör ladan24 = d9bde877; inget ord från ägaren sedan 12-08 20:15):
 UPPDRAG: inga nya i todo. KLART 2026-12-09: NÄSTA 12-08 (b) mätt - varför Middag bärs av två looker och sju lugna aldrig väljs (se BRISTER). Ändrat: ingenting (ägarens öga först).
 BASLINJE natt.py (tools/natt/2026-12-09.json, rad i scoreboard): varje kolumn lika med 2026-12-08 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
