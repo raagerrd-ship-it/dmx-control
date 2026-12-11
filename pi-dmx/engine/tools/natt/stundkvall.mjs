@@ -20,6 +20,8 @@ cfg.fixtures = Array.from({ length: 8 }, (_, i) => ({ name: "Par " + (i + 1), ad
 for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
 const TRYCK = process.env.STUND_TRYCK ? Number(process.env.STUND_TRYCK) : -1;   // STUND_TRYCK=<s>: festen går, knappen trycks vid <s>; svaret = hur länge festens look står kvar
 if (moment && moment !== "fest" && TRYCK < 0) pressMoment(cfg, moment);
+if (process.env.STUND_FADE) cfg.fadeMinS = Number(process.env.STUND_FADE);   // natt 12-11: ratten Uttoning dragen efter knapptrycket (samma fält som /setup)
+const TAKT = !!process.env.STUND_TAKT, lMin = new Float64Array(8).fill(1e9), lMax = new Float64Array(8), taktLook = new Map(); let taktSek = -1, taktLk = "";   // STUND_TAKT=1: svängning per LAMPA och sekund, per look (fältet taktLook)
 let tryckt = false, tryckLook = "", tryckTier = "";
 let hoppKick = false;
 const acfg = JSON.parse(JSON.stringify(defaultConfig)); const an = new Analyser(acfg); an.clock = new BeatFeed(); an.setGainLock(true, 1);
@@ -57,6 +59,9 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   if (!nagon) { if (svartNu === 0) svartFran = rel; svartRutor++; svartNu += dt; if (svartNu > svartLangst) svartLangst = svartNu; } else { if (svartNu >= 5) svarta.push([+(svartFran / 1000).toFixed(1), +svartNu.toFixed(1), svartLook, +svartNiva.toFixed(3)]); svartNu = 0; }
   if (!nagon) { svartLook = String(rendera.dirigent?.val?.effekt ?? ""); svartNiva = fr.level ?? fr.energy ?? 0; }
   const medel = sum / L, si = Math.floor(rel / 1000);
+  if (TAKT) { if (si !== taktSek) { if (taktSek >= 0 && taktLk) { let a = taktLook.get(taktLk); if (!a) taktLook.set(taktLk, a = []); let sv = 0, nn = 0; for (let k = 0; k < L; k++) { if (lMax[k] > 0) { sv += lMax[k] - lMin[k]; nn++; } } if (nn) a.push(sv / nn); }
+      taktSek = si; lMin.fill(1e9); lMax.fill(0); taktLk = String(rendera.dirigent?.val?.effekt ?? ""); }
+    for (let k = 0; k < L; k++) { const m = prev[k]; if (m < lMin[k]) lMin[k] = m; if (m > lMax[k]) lMax[k] = m; } }
   if (si !== sekIdx) { if (sekIdx >= 0) sving.push(sekMax - sekMin); sekIdx = si; sekMin = sekMax = medel; } else { if (medel < sekMin) sekMin = medel; if (medel > sekMax) sekMax = medel; }
   const dir = rendera.dirigent, v = dir?.val, lk = String(v?.effekt ?? dir?.smartMode ?? "");
   if (lk !== look) { if (look) { hall.push((rel - lookStart) / 1000); byten++; } look = lk; lookStart = rel; }
@@ -73,4 +78,5 @@ process.stdout.write(JSON.stringify({ wav: wav.split(/[\\/]/).pop(), stund: mome
   tandMedian: pct(hist, 0.5), tandP95: pct(hist, 0.95), tandMax: pct(hist, 1), slacktPct: +(100 * slackt / lampRutor).toFixed(1), svartPct: +(100 * svartRutor / (lampRutor / L)).toFixed(1), svartLangstS: +svartLangst.toFixed(1),
   svingMedian: +med(sving).toFixed(1), svingP90: +([...sving].sort((a, b) => a - b)[Math.floor(sving.length * 0.9)] ?? 0).toFixed(1), hardaStegPerMin: +(hardaSteg / min).toFixed(1), strobeRutor: strobe,
   dropTanda: drops, miniTanda: minis, dropLookPct: +(100 * dropLookRutor / (lampRutor / L)).toFixed(1), byten, bytenPerMin: +(byten / min).toFixed(2), hallMedianS: +med(hall).toFixed(1), hallKortastS: +(hall.length ? Math.min(...hall) : 0).toFixed(1),
+  ...(TAKT ? { taktLook: [...taktLook.entries()].map(([k, a]) => [k, a.length, +med(a).toFixed(1), EFFECT_MAP.get(k)?.tier ?? "?"]).sort((x, y) => y[1] - x[1]) } : {}),
   svarta, unika: lookar.length, ejLugn: lookar.filter((x) => x[2] !== "lugn").map((x) => x[0] + " " + x[1] + " s"), lookar }) + "\n");
