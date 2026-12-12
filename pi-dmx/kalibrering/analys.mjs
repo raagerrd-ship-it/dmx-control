@@ -105,9 +105,16 @@ export function analysera(y, rate) {
   // 2. Effekt per band: inspelningen över svepets tid mot svepet självt.
   let MS = 1 << 16; while (MS < x.length) MS <<= 1;
   const steg = rate / MS, py = effekt(y, start, start + x.length, MS), px = effekt(x, 0, x.length, MS);
-  // 3. Rummets brus: det som låg i inspelningen strax före tonen, räknat om till svepets längd.
-  const brusTill = start + nFore - Math.round(0.05 * rate), brusFran = Math.max(0, brusTill - rate);
-  const brusN = brusTill - brusFran, pb = brusN >= 0.2 * rate ? effekt(y, brusFran, brusTill, MS) : null;
+  // 3. Rummets brus: den TYSTASTE kvartssekunden före tonen, räknad om till svepets längd.
+  // (12-12, ägarens fem mätningar: hela sekunden före tonen innehöll knapptrycket och handen på telefonen,
+  // -50 dBFS mot rummets -72. Det gav falska "för svagt" och drog bort bas som fanns: ett tersband hamnade på -18 dB.)
+  const brusN = Math.round(0.25 * rate), brusSlut = start + nFore - Math.round(0.05 * rate), hopp = Math.round(0.05 * rate);
+  let brusFran = -1, tystast = Infinity;
+  for (let a = 0; a + brusN <= brusSlut; a += hopp) {
+    let s = 0; for (let i = a; i < a + brusN; i++) s += y[i] * y[i];
+    if (s < tystast) { tystast = s; brusFran = a; }
+  }
+  const pb = brusFran >= 0 ? effekt(y, brusFran, brusFran + brusN, MS) : null;
 
   const rad = (hz, bredd) => {
     const lo = hz / bredd, hi = Math.min(hz * bredd, F1, 0.45 * rate), sy = summa(py, steg, lo, hi);
