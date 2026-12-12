@@ -16,6 +16,28 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-12 (schemalagda körningen, ingen arena, ingen motorkod; HEAD c2c20a61, engine/src orörd sedan 5c106160 = ladan25, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. NÄSTA 12-11 (a)-(f) väntar alla på ägarens ord -> natten kontrollerade gårdagens underlag för (f): är de "jämna" lookerna (chase 9 %, linjalen 11 %) verkligen platta, eller är måttet blint för löpare?
+BASLINJE natt.py (tools/natt/2026-12-12.json, rad i scoreboard): varje kolumn lika med 2026-12-11 (json skiljer bara datum/tidS/git). ren-2026-12-03 gäller för Fest.
+NYTT MÅTT TAKTBUNDENHET (stundkvall.mjs STUND_BIND=<ms>, fältet taktBind per look: uppsteg DMX/s över alla lampor, andel av uppstegen inom +-<ms> från en kick i analysatorn,
+  andel av tiden i samma fönster, lyft = kvoten, kickar/s; utan flaggan är utdata lik 12-11 - kontrollerat 12 av 12 json). Sex långa, 76 min, fönster 75 ms, körskript .arena/natt1212/kor.sh, tabell tab.py.
+  Alla looker: 64 % av uppstegen vid kick, 49 % av tiden -> lyft 1,31 (Fest) / 1,30 (Förfest). OBS analysatorn ger 3,1-3,9 kickar/s här (fler än slagen), så lyftet har tak nära 2.
+  Fest, lyft (svängning % av tak):    linjalen 1,78 (19), frasraknare 1,66 (3), eko 1,60 (7), slagga 1,48 (35), vagbrytare 1,47 (50), party 1,43, minnet 1,42, gallop 1,31, backbeat 1,30, kickregn 1,28,
+    varannan 1,21, tryckvag 1,20, sopa 1,20, dansparet 1,18 (50), droppar 1,10, stege 1,10, chase 1,06 (12), duel 0,89 (47; 50 s), svall 0,88 (48).
+  Förfest: linjalen 1,62 (11), motor 1,62, slagga 1,58 (38), frasraknare 1,51, kickregn 1,47 (39), minnet 1,42, gallop 1,26, duel 1,23, drops 1,22, basgang 1,18 (14), varannan 1,10, dansparet 1,10 (44),
+    svall 1,03 (2; tyst avsnitt), chase 1,02 (9; 201 s), droppar 0,99 (15; 160 s), tryckvag 0,86 (23; 55 s).
+BRISTER: (1) RÄTTELSE AV 12-11: linjalen är inte platt - liten svängning per lampa men 80-85 % av uppstegen på kicken, bäst av alla. Svängningsmåttet (max - min per lampa och sekund) missgynnar
+  looker där ljuset flyttar sig; läs båda måtten. (2) chase platt i BÅDA måtten (lyft 1,06 / 1,02, svängning 12 / 9 %), 201 s i Förfest. (3) Förfest: droppar 0,99 och tryckvag 0,86 - under tak 40 %
+  syns deras slag inte mot kicken. dansparet/duel/svall har hög svängning men lågt lyft = de slår på annat än kicken (inte nödvändigtvis fel; fönstret mäter bara kick).
+IDÉ, FÖRKASTAD (aldrig i src; variant i kopia av bygget .arena/natt1212/a/dist, en rad i effects/chase.js): CHASE_SLAG - chase stegar alltid per slag (mclk) i stället för per basnot när
+  bassline >= 0,6 (nästan alltid på ladans musik, se kommentaren i dmxDirigent.ts rad 108). Hypotes: basnotssteget är skälet till att chase inte följer kicken. FEL: lyft 1,06 -> 1,12 (Fest, 62 s) /
+  1,02 -> 1,05 (Förfest, 201 s), uppsteg 130 -> 78 / 75 -> 61 % av tak per s, svängning 12 -> 7 / 9 -> 8 %. Lookar och byten identiska 12 av 12. Mindre ljus, ingen takt vunnen. Ingen domare (regel 1).
+  Chases platthet sitter alltså inte i stegklockan; kvar att titta på om ägaren vill: svansen (exp(-d*1,6): en lampa av åtta bär ljuset) och att formen (audio/treble) inte har någon kickterm som väger.
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn (3,1-3,9 kickar/s är onset-räkningen, känt). 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a)-(e) som 12-11; (f) ersätts: vill ägaren ha mer takt i Förfest eller gallra - chase är kandidaten (platt i båda måtten), INTE linjalen; rör chase bara på hans ord, en i taget;
+  (g) använd STUND_TAKT=1 + STUND_BIND=75 ihop när en look ska bedömas för takt.
+
 NATTEN 2026-12-11 (schemalagda körningen, ingen arena, ingen motorkod; HEAD 5fa9f88c = ladan25 + kalibreringens mätsida, engine/src orörd sedan 5c106160, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren sedan 12-08 20:15):
 UPPDRAG: inga nya i todo. NÄSTA 12-10 (a)-(e) väntar alla på ägarens ord -> natten mätte i stället LAGET avsnitt 4 fråga 000 (a) och (c): syns takten i Förfest och Middag, och vad gör uttoning 0,5 s mot 1 s i Middag.
 BASLINJE natt.py (tools/natt/2026-12-11.json, rad i scoreboard): varje kolumn lika med 2026-12-10 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
