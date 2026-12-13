@@ -32,30 +32,9 @@ export function total(rum, manuell, auto) {
 }
 
 /**
- * Hur starkt musiken spelas, ur mixerns USB-ljud. Matas med rå 16-bitars ljud (kanaler i tur och ordning),
- * svarar en gång per sekund med nivån i dB av fullt, utjämnad över cirka en halv minut.
+ * Musikens nivå, utjämnad. Nivån kommer från motorn (analysatorn), ett medel per fråga i dB av fullt; här jämnas den som effekt
+ * med andelen k per fråga (2 s mellan frågorna och k = 2/30 ger cirka en halv minut). Svar: den utjämnade effekten (inte dB).
+ * Tysta stunder matas inte in (analysatorns tystnad), så en paus mellan två låtar drar inte ner nivån.
  */
-export class Nivamatare {
-  constructor(kanaler, lyssnaPa, rate = 48000, minneS = 30) {
-    this.kan = kanaler; this.pa = lyssnaPa; this.rate = rate; this.k = 1 / minneS;
-    this.sum = 0; this.n = 0; this.p = null; this.rest = Buffer.alloc(0);
-  }
-  /** Svar: en lista med nivåer, en per hel sekund som blev klar. */
-  mata(buf) {
-    const ram = this.kan * 2, ut = [];
-    if (this.rest.length) buf = Buffer.concat([this.rest, buf]);
-    const hela = buf.length - (buf.length % ram);
-    for (let o = 0; o < hela; o += ram) {
-      for (const c of this.pa) { const v = buf.readInt16LE(o + c * 2) / 32768; this.sum += v * v; }
-      if (++this.n === this.rate) {
-        const nu = this.sum / (this.n * this.pa.length);
-        this.p = this.p === null ? nu : this.p + (nu - this.p) * this.k;
-        this.sum = 0; this.n = 0;
-        ut.push(Math.round(10 * Math.log10(Math.max(this.p, 1e-12)) * 10) / 10);
-      }
-    }
-    this.rest = buf.subarray(hela);
-    return ut;
-  }
-}
+export const jamna = (effekt, db, k) => { const nu = 10 ** (db / 10); return effekt === null ? nu : effekt + (nu - effekt) * k; };
 export const RAKT = BAND.map(() => 0);

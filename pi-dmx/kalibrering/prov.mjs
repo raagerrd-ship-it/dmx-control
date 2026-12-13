@@ -78,10 +78,10 @@ lika("mål: 6 dB under fest 0, vid fest -2, 6 dB över -4, och aldrig mer", [dk.
 lika("paus i musiken: rör inget", dk.autoMal(-55, -20), null);
 let a2 = 0, steg2 = 0; while (a2 !== -4 && steg2 < 99) { a2 = dk.autoSteg(a2, -4); steg2++; }
 lika("full sänkning tar åtta steg (80 s), ett halvt dB i taget", [steg2, dk.autoSteg(-1, -1), dk.autoSteg(-3, 0)], [8, -1, -2.5]);
-const ljud = Buffer.alloc(3 * 48000 * 20), topp = 0.25;   // 3 s, tio kanaler, en ton på -12 dB av fullt i de två sista
-for (let i = 0; i < 3 * 48000; i++) { const v = Math.round(topp * Math.sin(2 * Math.PI * 1000 * i / 48000) * 32767); ljud.writeInt16LE(v, i * 20 + 16); ljud.writeInt16LE(v, i * 20 + 18); ljud.writeInt16LE(30000, i * 20); }
-const mt = new dk.Nivamatare(10, [8, 9]), svar2 = [...mt.mata(ljud.subarray(0, 70001)), ...mt.mata(ljud.subarray(70001))];
-lika("nivåmätaren: en ton på -12 dB i huvudmixen ger -15 dB, en gång per sekund, andra kanaler räknas inte", svar2, [-15.1, -15.1, -15.1]);
+let ef = null; for (let i = 0; i < 200; i++) ef = dk.jamna(ef, i < 100 ? -30 : -20, 2 / 30);
+lika("nivån jämnas: första värdet gäller direkt, och 200 s efter ett lyft på 10 dB står den på det nya", [10 * Math.log10(dk.jamna(null, -30, 2 / 30)), Math.round(100 * Math.log10(ef)) / 10], [-30, -20]);
+let ef2 = dk.jamna(null, -30, 2 / 30); for (let i = 0; i < 15; i++) ef2 = dk.jamna(ef2, -20, 2 / 30);
+lika("nivån jämnas: en halv minut efter lyftet har den gått cirka två tredjedelar av vägen (i effekt)", Math.round(10 * Math.log10(ef2)), -22);
 // Karaoke: mikrofonernas ingångar skickas till effekt 1, och av betyder att inget skickas.
 lika("karaoke på: uttag 1 och 2 skickas till effekt 1 på -10 dB", mx.karaokeBytes([0, 1], true).map((b) => [...b]), [[0xb0, 16, mx.nivaTillCc(-10)], [0xb1, 16, mx.nivaTillCc(-10)]]);
 lika("karaoke av: inget skickas (0), också från 7/8", mx.karaokeBytes([5], false).map((b) => [...b]), [[0xb5, 16, 0]]);

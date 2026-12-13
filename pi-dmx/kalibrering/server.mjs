@@ -14,11 +14,17 @@ import { fileURLToPath } from "node:url";
 import { analysera, svep, svepSek, wav, BAND } from "./analys.mjs";
 import { forslag, MAL_STANDARD } from "./forslag.mjs";
 import { hittaMixer, stallBand, stallNiva, stallBegransare, stallKaraoke, INGANGAR } from "./mixer.mjs";
-import { autoMal, autoSteg, total, Nivamatare, STEG, RAKT } from "./diskant.mjs";
+import { autoMal, autoSteg, total, jamna, STEG, RAKT } from "./diskant.mjs";
 
 const HAR = path.dirname(fileURLToPath(import.meta.url));
 const SVEPFIL = path.join(HAR, "svep.wav"), SPAR = path.join(HAR, "matningar"), MALFIL = path.join(HAR, "mal.json");
-const UT_ENHET = process.argv[2];   // Pi:n: mixerns kort, t.ex. plughw:FLOW8. Utan = datorns vanliga utgång
+const UT_ENHET = process.argv[2];   // för prov: en annan utgång, eller sonos:<adress>. Utan = mixern om den sitter i USB, annars datorns vanliga utgång
+// MOTORN BREDVID (port 80 på boxen). Tre saker går dit, och bara dit: "nu spelas ett svep" (ingången lämnar tystnad till analysatorn
+// så länge, annars blir svepet kickar, en minidrop och en låtgräns i ljuset - bänk 12-13), musikens nivå och kvällens stund.
+// Finns ingen motor (prov på datorn) händer inget.
+const MOTOR = "http://127.0.0.1";
+const motor = async (vag, kropp) => (await fetch(MOTOR + vag, { signal: AbortSignal.timeout(1500), ...(kropp ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(kropp) } : {}) })).json();
+const tystILjuset = (ms) => motor("/api/input/tyst", { ms }).catch(() => {});
 fs.writeFileSync(SVEPFIL, wav(svep()));
 fs.mkdirSync(SPAR, { recursive: true });
 
@@ -68,7 +74,7 @@ const spara = () => fs.writeFileSync(LAGEFIL, JSON.stringify(minne));
 // Nivån ut och begränsaren minns vi INTE över en omstart: står nivån fel i minnet kan ett tryck på +5 bli ett stort hopp.
 let niva = null, begr = null;
 let karaoke = false;   // om mikrofonerna just nu skickas till effekten (det senaste vi ställde)
-let auto = 0, hort = null;   // diskantens sänkning av sig själv (dB), och hur starkt musiken spelas nu (dB av fullt, null = hör inget)
+let auto = 0, hort = null;   // diskantens sänkning av sig själv (dB), och hur starkt musiken spelas nu (motorns nivå i dB av fullt, utjämnad cirka en halv minut; null = motorn hör inget)
 const stallAllt = (rum = minne.rum) => stallBand(total(rum, minne.manuell, auto));
 const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt: minne.rum, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget, diskant: STEG.indexOf(minne.manuell), auto, fest: minne.fest, hort, mikar: minne.mikar, karaoke }; };
 const stallLjudlage = async (pa) => { await stallKaraoke(minne.mikar, pa); karaoke = pa; };
@@ -82,7 +88,7 @@ function spelaSvep() {
   return new Promise((klar, fel) => {
     const p = process.platform === "win32"
       ? spawn("powershell", ["-NoProfile", "-Command", `(New-Object System.Media.SoundPlayer '${SVEPFIL}').PlaySync()`])
-      : spawn("aplay", ["-q", ...(UT_ENHET ? ["-D", UT_ENHET] : []), SVEPFIL]);
+      : spawn("aplay", ["-q", ...(UT_ENHET ? ["-D", UT_ENHET] : hittaMixer() ? ["-D", "plughw:" + hittaMixer().kort] : []), SVEPFIL]);
     p.on("error", fel);
     p.on("exit", (kod) => (kod === 0 ? klar() : fel(new Error("uppspelningen slutade med kod " + kod))));
   });
@@ -112,7 +118,8 @@ async function svara(req, res) {
       spelar = true;
       // Rummet mäts alltid utan diskantsänkningen, annars räknas den in i rummets kurva.
       const sankt = minne.rum && Math.min(minne.manuell, auto) < 0 && hittaMixer();
-      try { if (sankt) await stallBand(minne.rum); await spelaSvep(); } finally { spelar = false; if (sankt) await stallAllt().catch(() => {}); }
+      // Motorn får veta före (hela svepet och lite till) och efter (en halv sekund efterklang, sedan lyssnar ljuset igen).
+      try { if (sankt) await stallBand(minne.rum); await tystILjuset((svepSek() + 3) * 1000); await spelaSvep(); } finally { spelar = false; await tystILjuset(500); if (sankt) await stallAllt().catch(() => {}); }
       return json(res, 200, { ok: true, sek: svepSek() });
     }
     if (req.method === "POST" && url === "/api/matning") {   // rå 16-bitars mono, takten i x-rate
@@ -149,7 +156,7 @@ async function svara(req, res) {
       if (url === "/api/karaoke") { await stallLjudlage(!!inn.pa); return json(res, 200, lage()); }   // prov från /setup; annars sköter boxens knapp det
       if (url === "/api/fest") {      // ägaren: "så här starkt är fest". Utan festnivå sänks inget av sig självt.
         if (inn.bort) { minne.fest = null; auto = 0; spara(); if (minne.rum && hittaMixer()) await stallAllt(); return json(res, 200, lage()); }
-        if (hort === null) return json(res, 400, { ok: false, fel: "jag hör ingen musik från mixern" });
+        if (hort === null) return json(res, 400, { ok: false, fel: "boxen hör ingen musik" });
         minne.fest = hort; spara(); return json(res, 200, lage());
       }
       if (url === "/api/niva") {
@@ -167,22 +174,15 @@ async function svara(req, res) {
   }
 }
 
-// Lyssnar på mixerns USB-ljud för att veta hur starkt det spelas. Tio kanaler, de två sista är huvudmixen.
-// (Enligt LetsKetchup/flow8-web-remote tas den före de nio banden, så vår egen sänkning hörs inte här. Inte provat.)
-function lyssna() {
-  const m = hittaMixer();
-  if (!m) return void setTimeout(lyssna, 30000);
-  const matare = new Nivamatare(10, [8, 9]), p = spawn("arecord", ["-q", "-D", "plughw:" + m.kort, "-c", "10", "-f", "S16_LE", "-r", "48000", "-t", "raw"]);
-  p.stdout.on("data", (b) => { for (const n of matare.mata(b)) hort = n; });
-  p.on("error", () => {});
-  p.on("close", (kod) => { hort = null; console.log("lyssningen på mixern slutade (kod " + kod + "), nytt försök om 30 s"); setTimeout(lyssna, 30000); });
-}
-lyssna();
-// KVÄLLENS KNAPP PÅ BOXEN: motorn (port 80) vet vilken stund som gäller. Vi frågar varannan sekund, och när stunden
-// blir eller slutar vara karaoke ställs mikrofonernas effekt. Motorn vet inget om mixern, och finns ingen motor händer inget.
-let stund = null;
+// MUSIKENS NIVÅ OCH KVÄLLENS STUND KOMMER FRÅN MOTORN (12-13, en källa per storhet: förr lyssnade vi själva på mixerns USB-ljud,
+// med en egen mätare och en egen tystnad bredvid analysatorns, och höll mixerns inspelning upptagen för ljusets framtida ingång).
+// Vi frågar varannan sekund. Nivån är analysatorns råa nivå på boxens ingång, medel sedan förra frågan; tystnaden är analysatorns.
+// När stunden blir eller slutar vara karaoke ställs mikrofonernas effekt. Motorn vet inget om mixern.
+let stund = null, effekt = null;   // effekt = nivån som utjämnad effekt (se jamna)
 setInterval(async () => {
-  let ny; try { ny = (await (await fetch("http://127.0.0.1/api/moment", { signal: AbortSignal.timeout(1500) })).json()).moment; } catch { return; }
+  try { const n = await motor("/api/niva"); if (!n.tyst && Number.isFinite(n.db)) { effekt = jamna(effekt, n.db, 2 / 30); hort = Math.round(100 * Math.log10(effekt)) / 10; } else if (n.db === null) { effekt = null; hort = null; } }
+  catch { effekt = null; hort = null; }
+  let ny; try { ny = (await motor("/api/moment")).moment; } catch { return; }
   if (typeof ny !== "string" || ny === stund) return;
   const var_ = stund === "karaoke", blir = ny === "karaoke", forsta = stund === null; stund = ny;
   if (forsta ? blir : var_ !== blir) await stallLjudlage(blir).catch((e) => console.log("karaoke kunde inte ställas: " + e.message));

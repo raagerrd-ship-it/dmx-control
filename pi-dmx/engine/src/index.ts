@@ -173,6 +173,14 @@ if (process.env.DMX_RECORDER === "1") {
   recorder.noteTrack("ladan-0", "dmx");
   recorder.start();
 }
+// NIVÅN TILL LJUDPROGRAMMET (12-13, en källa per storhet): analysatorns råa nivå (frame.inputRms) samlas per hopp och lämnas som
+// ett medel sedan förra frågan (GET /api/niva). Två tal i en fast Float64Array: inget skräp per hopp.
+const nivaSum = new Float64Array(2);   // [summan av rms i kvadrat, antal hopp]
+const lasNiva = () => {
+  const n = nivaSum[1], db = n > 0 ? Math.round(100 * Math.log10(Math.max(nivaSum[0] / n, 1e-12))) / 10 : null;
+  nivaSum[0] = 0; nivaSum[1] = 0;
+  return { db, tyst: latestFrame ? latestFrame.silent : true };
+};
 capture.on("chunk", (samples: Float32Array) => {
   // MATNING BARA VID FELSOKNING (2026-10-04, agaren): runtimeHealth ar ren diagnostik (/api/health-log); watchdogens /health
   // bygger pa lastChunkAt och paverkas inte. PUT /api/debug/verbose {enabled:true} slar pa tidtagningen.
@@ -189,6 +197,7 @@ capture.on("chunk", (samples: Float32Array) => {
   longRec.push(samples);     // langinspelningen (knappen i /setup; en null-koll i vila, se longRecord.ts)
   inputMeter.push(samples);  // ingångsmätaren (/setup; en jämförelse i vila)
   latestFrame = frame;
+  nivaSum[0] += frame.inputRms * frame.inputRms; nivaSum[1]++;   // nivån till ljudprogrammet (lasNiva)
   lastChunkAt = Date.now();
 
   hopp.koppla(frame);   // latgransen, klockans utfall och kicken (registerKick) till motorn (hopp.ts)
@@ -397,6 +406,8 @@ const serverDeps = {
     return "";
   },
   recoverAudio: () => capture.recover(),
+  tystInput: (ms: number) => capture.tyst(ms),
+  lasNiva,
   getDmxConnected: () => dmx.isConnected(),
 
   getFogStatus: () => output.getFogStatus(),           // rökmaskinen bor i output (ritningen steg 6)
