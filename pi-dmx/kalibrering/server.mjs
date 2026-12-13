@@ -88,9 +88,11 @@ const json = (res, kod, o) => { res.writeHead(kod, { "content-type": "applicatio
 async function svara(req, res) {
   try {
     const url = req.url.split("?")[0];
-    if (req.method === "GET" && (url === "/" || url === "/index.html")) {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      return res.end(fs.readFileSync(path.join(HAR, "public", "index.html")));
+    // "/" är hyrarens enkla sida, "/setup" ägarens (ägaren 12-13: tak, mål och rattar hör hemma under /setup).
+    const SIDOR = { "/": ["index.html", "text/html"], "/index.html": ["index.html", "text/html"], "/setup": ["setup.html", "text/html"], "/mat.js": ["mat.js", "text/javascript"] };
+    if (req.method === "GET" && SIDOR[url]) {
+      res.writeHead(200, { "content-type": SIDOR[url][1] + "; charset=utf-8", "cache-control": "no-store" });
+      return res.end(fs.readFileSync(path.join(HAR, "public", SIDOR[url][0])));
     }
     if (req.method === "POST" && url === "/api/svep") {
       if (spelar) return json(res, 409, { ok: false, fel: "ett svep spelas redan" });
