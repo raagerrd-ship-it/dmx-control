@@ -24,6 +24,8 @@
   td.osaker { color:var(--dov); }
   h2 { font-size:17px; font-weight:500; margin:24px 0 6px; }
   #rad li { margin:0 0 8px; font-size:15px; } #rad { padding-left:20px; margin:8px 0; }
+  .steg { display:flex; align-items:center; gap:6px; margin:6px 0 14px; } .steg button { padding:10px 0; width:52px; font-size:15px; }
+  .steg b { flex:1; text-align:center; font-weight:500; font-variant-numeric:tabular-nums; }
   #knappar { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } #knappar button { padding:10px 14px; font-size:15px; }
   #rad2 { display:flex; justify-content:space-between; align-items:center; margin-top:16px; font-size:13px; color:var(--dov); }
 </style>
@@ -44,6 +46,12 @@
   <p id="mixerrad" style="margin-top:12px"></p>
   <div id="knappar"><button id="stall">Ställ mixern</button><button id="rakt">Raka band</button><button id="sparamal">Spara som mål</button></div>
 </div>
+<h2>Nivå och begränsare</h2>
+<p id="nivarad"></p>
+<div>Ut från Flow 8</div>
+<div class="steg" id="niva"><button data-d="-5">−5</button><button data-d="-1">−1</button><b></b><button data-d="1">+1</button><button data-d="5">+5</button></div>
+<div>Begränsare (taket)</div>
+<div class="steg" id="begr"><button data-d="-3">−3</button><button data-d="-1">−1</button><b></b><button data-d="1">+1</button><button data-d="3">+3</button></div>
 <div id="rad2"><span id="telefon"></span><button id="om">Börja om</button></div>
 
 <script>
@@ -158,6 +166,27 @@ $("sparamal").onclick = async () => {
   try { await post("api/mal", { mal: medel("band").map((r) => Math.round(r.db * 10) / 10) }); await visaForslag(); status("Målet är sparat."); }
   catch (e) { status(String(e.message || e), true); }
 };
+
+// Nivån ut och begränsaren. Mixern svarar inte över USB: första trycket ställer ett känt läge, sedan stegas det.
+const START = { niva: -20, begr: 0 }, GRANS = { niva: [-70, 10], begr: [-30, 0] }, VAG = { niva: "api/niva", begr: "api/begransare" };
+let L = null;
+function visaNiva() {
+  for (const k of ["niva", "begr"]) {
+    const kand = L && L[k] !== null;
+    $(k).querySelector("b").textContent = kand ? tal(L[k]) + " dB" : "okänd";
+    for (const b of $(k).querySelectorAll("button")) b.disabled = !L || !L.mixer;
+  }
+  $("nivarad").textContent = !L ? "" : !L.mixer ? "Ingen mixer är ansluten med USB."
+    : L.niva === null || L.begr === null ? "Jag vet inte var reglagen står. Första trycket ställer nivån på −20 dB och begränsaren på 0 dB, sedan stegar knapparna."
+    : "Spela det starkaste du vill tillåta. Höj nivån tills den röda lampan på slutsteget eller basarna blinkar, och sänk sedan begränsaren tills den slutar.";
+}
+for (const k of ["niva", "begr"]) $(k).onclick = async (e) => {
+  const d = Number(e.target.dataset.d); if (!d) return;
+  const kand = L[k] !== null, ny = kand ? Math.max(GRANS[k][0], Math.min(GRANS[k][1], Math.round(L[k]) + d)) : START[k];
+  if (!kand && !confirm((k === "niva" ? "Ställa ut från Flow 8 på " : "Ställa begränsaren på ") + ny + " dB? Ljudet kan ändras tvärt.")) return;
+  try { L = await post(VAG[k], { db: ny }); visaNiva(); } catch (err) { status(String(err.message || err), true); }
+};
+fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaNiva(); }).catch(() => {});
 
 $("mat").onclick = mat;
 $("om").onclick = () => { matningar.length = 0; status(""); rita(); };

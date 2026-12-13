@@ -62,4 +62,12 @@ f = forslag(kurva([0, 0, 0, 0, 0, 4, 0, 0, 0]), MAL_STANDARD, [0, 0, 0, 0, 0, -2
 lika("räknar från det banden redan står på", f.eq[5], -6);
 const os = kurva([8, 0, 0, 0, 0, 0, 0, 0, 0]); os[0].osaker = true; f = forslag(os);
 lika("osäkert band: inget råd, bandet rörs inte", [f.rattar.length, f.eq[0]], [0, 0]);
+// Nivån ut och begränsaren.
+const mx = await import("./mixer.mjs");
+lika("nivån: -70, 0 och +10 dB", [[...mx.nivaBytes(-70)], [...mx.nivaBytes(0)], [...mx.nivaBytes(10)]], [[0xb7, 7, 1], [0xb7, 7, 111], [0xb7, 7, 127]]);
+lika("nivån kan aldrig bli av (CC 0)", mx.nivaTillCc(-200), 1);
+lika("nivåns steg är under 0,7 dB", Math.abs(mx.ccTillNiva(mx.nivaTillCc(-20)) + 20) < 0.35, true);
+lika("begränsaren: -30, -6 och 0 dB", [[...mx.begrBytes(-30)], [...mx.begrBytes(-6)], [...mx.begrBytes(0)]], [[0xb7, 8, 0], [0xb7, 8, 102], [0xb7, 8, 127]]);
+kastar = 0; for (const g of [() => mx.nivaBytes(11), () => mx.nivaBytes(NaN), () => mx.begrBytes(1), () => mx.begrBytes(-31)]) try { g(); } catch { kastar++; }
+lika("tal utanför reglagens område vägras", kastar, 4);
 console.log(fel ? "PROV FEL" : "PROV OK"); process.exit(fel ? 1 : 0);

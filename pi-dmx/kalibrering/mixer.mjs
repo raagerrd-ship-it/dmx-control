@@ -31,13 +31,35 @@ export function hittaMixer() {
   return port ? { kort: Number(m[1]), midi: "/dev/snd/" + port } : null;
 }
 
-/** Ställer de nio banden. Svar: värdena i dB som mixern fick (rundade till dess steg). */
-export async function stallBand(db) {
-  const bitar = bandBytes(db), mixer = hittaMixer();
+async function skicka(bitar) {
+  const mixer = hittaMixer();
   if (!mixer) throw new Error("ingen mixer ansluten");
   const fd = fs.openSync(mixer.midi, fs.constants.O_WRONLY);
   try {
     for (const b of bitar) { fs.writeSync(fd, b); await new Promise((r) => setTimeout(r, PAUS_MS)); }
   } finally { fs.closeSync(fd); }
-  return bitar.map((b) => Math.round(ccTillDb(b[2]) * 100) / 100);
 }
+const rund = (v) => Math.round(v * 100) / 100;
+
+/** Ställer de nio banden. Svar: värdena i dB som mixern fick (rundade till dess steg). */
+export async function stallBand(db) {
+  const bitar = bandBytes(db);
+  await skicka(bitar);
+  return bitar.map((b) => rund(ccTillDb(b[2])));
+}
+
+// HUVUDUTGÅNGENS NIVÅ OCH BEGRÄNSARE (2026-12-13, ägaren: "bygg nivån ut och begränsaren också").
+// Nivån är mixerns huvudreglage: CC 7, 0 = av, 1-127 = -70..+10 dB. Begränsaren är taket för hur starkt
+// mixern släpper ut: CC 8, 0-127 = -30..0 dB, där 0 dB är högst upp (minst ingrepp). Samma tal i manualen och hos de tre på GitHub.
+export const NIVA = { min: -70, max: 10 }, BEGR = { min: -30, max: 0 };
+export const nivaTillCc = (db) => Math.max(1, Math.min(127, 1 + Math.round((db - NIVA.min) * 126 / (NIVA.max - NIVA.min))));
+export const ccTillNiva = (cc) => NIVA.min + (cc - 1) * (NIVA.max - NIVA.min) / 126;
+export const begrTillCc = (db) => Math.max(0, Math.min(127, Math.round((db - BEGR.min) * 127 / (BEGR.max - BEGR.min))));
+export const ccTillBegr = (cc) => BEGR.min + cc * (BEGR.max - BEGR.min) / 127;
+const tal = (db, g) => { if (!Number.isFinite(db) || db < g.min || db > g.max) throw new Error(`ett tal mellan ${g.min} och ${g.max} dB krävs`); return db; };
+export const nivaBytes = (db) => Buffer.from([MAIN, 7, nivaTillCc(tal(db, NIVA))]);
+export const begrBytes = (db) => Buffer.from([MAIN, 8, begrTillCc(tal(db, BEGR))]);
+
+/** Svar: det mixern fick, i dB. */
+export async function stallNiva(db) { const b = nivaBytes(db); await skicka([b]); return rund(ccTillNiva(b[2])); }
+export async function stallBegransare(db) { const b = begrBytes(db); await skicka([b]); return rund(ccTillBegr(b[2])); }
