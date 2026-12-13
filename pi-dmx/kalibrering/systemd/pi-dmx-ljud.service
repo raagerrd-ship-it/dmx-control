@@ -1,0 +1,25 @@
+[Unit]
+Description=Ljudprogrammet bredvid motorn (matning av rummet, mixern over USB)
+# Efter motorn: stunden och musikens niva hamtas darifran. Finns ingen motor vantar programmet bara.
+After=audio-dmx-engine.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pi-dmx-ljud
+# Heap-tak 48 MB: en matning av langsta langd (20 s) tar 84 MB RSS med det taket (matt pa datorn 12-13),
+# darfor MemoryMax 128 MB. Boxen har 512 MB och motorn gar forst.
+ExecStart=/opt/node24/bin/node --max-old-space-size=48 server.mjs
+Restart=always
+RestartSec=5
+MemoryMax=128M
+
+# KARNA 0 (2026-12-13, agaren: ljudprogrammet ska inte krocka med lamporna). Motorn har karna 1-2 och
+# dmx-helper och ljudinfangningen den isolerade karna 3. Lagre prioritet an allt annat pa boxen.
+CPUAffinity=0
+Nice=10
+IOSchedulingClass=idle
+
+User=root
+
+[Install]
+WantedBy=multi-user.target

@@ -48,15 +48,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export function applyInputRouting(input: "aux" | "mic") {
   // Hela analoga kedjan sätts explicit — restore tappar även Aux-amp/mixins.
   const sw = input === "aux"
-    ? "amixer -c 0 -q set 'AUX Jack' on; amixer -c 0 -q set 'Onboard MIC' off; amixer -c 0 -q set 'MIC Jack' off; " +
+    ? "amixer -c Zero -q set 'AUX Jack' on; amixer -c Zero -q set 'Onboard MIC' off; amixer -c Zero -q set 'MIC Jack' off; " +
       // INGANGSNIVA (ladan 2026-10-07, agaren: "mycket battre nu"): Aux 53 (0 dB) + Mixin PGA +6/+3 dB overstyrde - 22-29 % av
       // samplen klippta, nastan varje sekund i 0 dBFS, nivaskillnaderna nadde aldrig analysatorn. Aux 49 = -6 dB, PGA 3 = 0 dB.
       // 10-08: klippte FORTFARANDE vid -6 dB (live niva 0,71-0,86, ~2,5 dB spann); 12 dB lagre gav 16,5 dB fall och ~9 dB spann
       // => klippningen satt i kodekens forstarkning, inte i mixern. Aux 41 = -18 dB STANDARD (agaren i ladan 10-08).
-      "amixer -c 0 -q set 'Aux' 41 on; amixer -c 0 -q set 'Mixin PGA' 3; amixer -c 0 -q set 'Mixin Left Aux Left' on; amixer -c 0 -q set 'Mixin Right Aux Right' on"
-    : "amixer -c 0 -q set 'Onboard MIC' on; amixer -c 0 -q set 'AUX Jack' off; amixer -c 0 -q set 'MIC Jack' off; " +
-      "amixer -c 0 -q set 'Aux' 0 off; amixer -c 0 -q set 'Mixin Left Aux Left' off; amixer -c 0 -q set 'Mixin Right Aux Right' off";
-  spawn("sh", ["-c", `alsactl restore 0 -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
+      "amixer -c Zero -q set 'Aux' 41 on; amixer -c Zero -q set 'Mixin PGA' 3; amixer -c Zero -q set 'Mixin Left Aux Left' on; amixer -c Zero -q set 'Mixin Right Aux Right' on"
+    : "amixer -c Zero -q set 'Onboard MIC' on; amixer -c Zero -q set 'AUX Jack' off; amixer -c Zero -q set 'MIC Jack' off; " +
+      "amixer -c Zero -q set 'Aux' 0 off; amixer -c Zero -q set 'Mixin Left Aux Left' off; amixer -c Zero -q set 'Mixin Right Aux Right' off";
+  spawn("sh", ["-c", `alsactl restore Zero -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
     .on("error", (e) => console.error("[audioInput] spawn:", (e as Error).message));   // annars kraschar ett spawn-fel hela root-processen
 }
 
@@ -69,6 +69,10 @@ export interface ServerDeps {
   longRecord?: { start(seconds: number): unknown; stop(): unknown; status(): unknown; mark(kind: string): unknown; editMark?(i: number, kind: string | null): unknown; lastPath?(): string };
   /** Ingångsmätaren (inputMeter.ts): nivån de senaste 3 s och ett WAV-klipp av det råa ljudet. */
   inputMeter?: { status(): { state: string; peakDb: number; rmsDb: number; crestDb: number; nowDb: number }; wav(seconds: number): Buffer };
+  /** Ingången lämnar tystnad i ms framåt (0 = slut nu): ljudprogrammets mätsvep (audio.ts tyst). */
+  tystInput?: (ms: number) => void;
+  /** Musikens nivå ur analysatorn (frame.inputRms) sedan förra anropet, och analysatorns tystnad (frame.silent). */
+  lasNiva?: () => { db: number | null; tyst: boolean };
   /** True om ljud-pipelinen bearbetat en frame nyligen (för watchdog /health). */
   getHealthy: () => boolean;
   /** Diagnos när getHealthy() är false: "audio" | "audio-safe" | "dmx" | "". */
@@ -237,6 +241,11 @@ export async function startServer(
   // det råa ljudet Pi:n hör just nu (spelas i webbläsaren); POST las {mixer} låser nuvarande nivå med ägarens anteckning om mixern,
   // POST las {clear:true} tar bort låsningen.
   app.get("/api/input/level", async () => ({ ...(deps.inputMeter?.status() ?? { state: "saknas" }), input: deps.cfg.audioInput, cal: deps.cfg.inputCal ?? null }));
+  // LJUDPROGRAMMET BREDVID MOTORN (kalibrering/, 12-13): POST tyst {ms} = ingången lämnar tystnad så länge (mätsvepet, audio.ts tyst);
+  // GET niva = musikens nivå ur analysatorn sedan förra frågan (db av fullt, null = inget ljud har kommit) och analysatorns tystnad.
+  // En källa: diskantautomatiken frågar här i stället för att själv lyssna på mixern.
+  app.post("/api/input/tyst", async (req) => { deps.tystInput?.(Math.max(0, Number((req.body as Record<string, unknown> | null)?.ms) || 0)); return { ok: true }; });
+  app.get("/api/niva", async () => deps.lasNiva?.() ?? { db: null, tyst: true });
   app.get("/api/input/klipp.wav", async (req, reply) => {
     if (!deps.inputMeter) return reply.code(404).send({ ok: false });
     const s = Math.max(1, Math.min(8, Number((req.query as Record<string, unknown>)?.s ?? 4) || 4));

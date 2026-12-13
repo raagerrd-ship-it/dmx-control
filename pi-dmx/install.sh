@@ -51,7 +51,7 @@ ensure_line "dtparam=spi=on"
 sed -i '/^dtoverlay=iqaudio-codec$/d' "$CFG"
 ensure_line "dtoverlay=rpi-codeczero"
 ensure_line "force_turbo=1"
-# HDMI audio off — keeps the codec as card 0 (card order is otherwise random)
+# HDMI audio off. Kortet anges med NAMN (Zero) i motorn och i asound.conf: med mixern i USB finns två kort (12-13)
 sed -i 's/^dtoverlay=vc4-kms-v3d$/dtoverlay=vc4-kms-v3d,noaudio/' "$CFG"
 
 echo "==> [3/9] /boot cmdline — isolate CPU3 for dmx-helper, drop serial console"
@@ -138,7 +138,7 @@ EOF_SVC
 install -Dm644 /dev/stdin /etc/asound.conf <<'EOF_ASND'
 pcm.!default {
   type asym
-  capture.pcm "hw:0,0"
+  capture.pcm "hw:CARD=Zero,DEV=0"
 }
 EOF_ASND
 
@@ -188,6 +188,16 @@ if [ ! -f /etc/audio-dmx/tls/cert.pem ]; then
   openssl req -x509 -newkey rsa:2048 -keyout /etc/audio-dmx/tls/key.pem     -out /etc/audio-dmx/tls/cert.pem -days 3650 -nodes -subj "/CN=pi-dmx.local" 2>/dev/null
 fi
 
+# LJUDPROGRAMMET (kalibrering/, 2026-12-13): egen tjanst pa karna 0 med lag prioritet, sa att det aldrig delar karna med motorn.
+# Rummets installning (lage.json), agarens mal (mal.json) och matningarna ligger kvar over en uppdatering.
+# Samma certifikat som motorns port 443, sa att telefonen bara behover godkanna ett.
+mkdir -p /opt/pi-dmx-ljud
+rsync -a --delete --exclude lage.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
+  "$REPO_DIR/kalibrering/" /opt/pi-dmx-ljud/
+install -m600 /etc/audio-dmx/tls/key.pem /opt/pi-dmx-ljud/key.pem
+install -m644 /etc/audio-dmx/tls/cert.pem /opt/pi-dmx-ljud/cert.pem
+install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-ljud.service" /etc/systemd/system/pi-dmx-ljud.service
+
 # Gammal BLE-sidovagn (borttagen 2026-10-18) - städa bort den om den finns kvar från en äldre installation.
 if [ -f /etc/systemd/system/pi-dmx-ble.service ]; then
   systemctl disable --now pi-dmx-ble 2>/dev/null || true
@@ -212,9 +222,9 @@ echo "  ✓ deploy: engine v$ENG_VER @ $GIT_SHA ($GIT_BRANCH)"
 
 echo "==> [8/8] enable + start services"
 systemctl daemon-reload
-systemctl enable --now cpu-performance codec-zero-linein dmx-helper audio-dmx-engine pi-dmx-watchdog.timer
+systemctl enable --now cpu-performance codec-zero-linein dmx-helper audio-dmx-engine pi-dmx-watchdog.timer pi-dmx-ljud
 # enable --now does not restart already-running units — force the new build live.
-systemctl restart dmx-helper audio-dmx-engine
+systemctl restart dmx-helper audio-dmx-engine pi-dmx-ljud
 
 echo
 echo "Done. Reboot once so /boot config + isolcpus take effect:"

@@ -44,7 +44,7 @@ export interface FixtureConfig {
 
 export interface EngineConfig {
   audio: {
-    device: string;       // "hw:0,0" — Codec Zero (line-in via 3.5mm AUX)
+    device: string;       // "hw:CARD=Zero,DEV=0" — Codec Zero (line-in via 3.5mm AUX). Kortets NAMN, inte numret: med mixern i USB finns två kort och ordningen är slumpad (12-13)
     rate: number;         // 48000
     channels: 1 | 2;      // 2 for stereo line-in (summed to mono internally)
   };
@@ -199,7 +199,7 @@ export interface EngineConfig {
 }
 
 export const defaultConfig: EngineConfig = {
-  audio: { device: "hw:0,0", rate: 48000, channels: 2 },
+  audio: { device: "hw:CARD=Zero,DEV=0", rate: 48000, channels: 2 },
   fft: { size: 512, hop: 128 },
   detection: {
     autoGainTarget: 0.5,

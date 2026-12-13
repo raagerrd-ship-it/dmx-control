@@ -216,6 +216,13 @@ export class AudioCapture extends EventEmitter {
   }
 
 
+  /** MÄTSVEPET (2026-12-13, ägaren: ljudprogrammet ska inte "krocka" med lamporna): ljudprogrammet bredvid motorn (kalibrering/)
+   *  säger till innan det spelar sitt svep genom mixern, och ingången lämnar tystnad så länge. Analysatorn ser en vanlig paus
+   *  i stället för 22 kickar, en minidrop och en låtgräns (bänk 12-13), och lamporna tonar ner som vid tystnad.
+   *  ms = hur länge från nu (0 = slut nu), högst 15 s så att ingången aldrig kan bli stående tyst. */
+  private tystTill = 0;
+  tyst(ms: number): void { this.tystTill = ms > 0 ? Date.now() + Math.min(15000, ms) : 0; }
+
   private onData(buf: Buffer) {
     // Concat leftover + new; slice into fixed chunks; keep remainder.
     const combined = this.leftover.length
@@ -248,7 +255,9 @@ export class AudioCapture extends EventEmitter {
       if (staleMs > AudioCapture.STALE_MS) continue;   // katastrofal stall → lucka slår gammalt ljud
 
       combined.copy(this.stage, 0, chunkStart, offset);
-      this.emit("chunk", this.toMonoFloat32(this.stage16, 0));
+      const hopp = this.toMonoFloat32(this.stage16, 0);
+      if (this.tystTill !== 0) { if (Date.now() < this.tystTill) hopp.fill(0); else this.tystTill = 0; }   // mätsvepet (se tyst)
+      this.emit("chunk", hopp);
     }
     this.leftover = offset === combined.length ? AudioCapture.EMPTY : combined.subarray(offset);
   }
