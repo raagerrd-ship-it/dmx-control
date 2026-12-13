@@ -63,3 +63,15 @@ export const begrBytes = (db) => Buffer.from([MAIN, 8, begrTillCc(tal(db, BEGR))
 /** Svar: det mixern fick, i dB. */
 export async function stallNiva(db) { const b = nivaBytes(db); await skicka([b]); return rund(ccTillNiva(b[2])); }
 export async function stallBegransare(db) { const b = begrBytes(db); await skicka([b]); return rund(ccTillBegr(b[2])); }
+
+// KARAOKE (2026-12-13, ägaren: "lite effekt på mic ingången" - "Första, och ja en fjärde knapp"): mikrofonernas ingångar
+// skickas till mixerns effekt 1 (CC 16 på ingångens egen MIDI-kanal). Bara det rörs: vilken effekt som ligger i effekt 1
+// väljer ägaren i mixerappen, och ingångarnas nivå, ton och förstärkning står som de står.
+// Ingångarna räknas 0-5: uttag 1, 2, 3, 4, 5/6 och 7/8 (MIDI-kanal 1-6).
+export const INGANGAR = ["1", "2", "3", "4", "5/6", "7/8"];
+const SKICKA_DB = -10;   // hur starkt mikrofonen skickas till effekten i karaoke. Ett första förslag, ställs efter ägarens öra.
+export function karaokeBytes(mikar, pa) {
+  if (!Array.isArray(mikar) || mikar.some((m) => !Number.isInteger(m) || m < 0 || m >= INGANGAR.length)) throw new Error("ingångar 0-5 krävs");
+  return mikar.map((m) => Buffer.from([0xb0 + m, 16, pa ? nivaTillCc(SKICKA_DB) : 0]));   // 0 = av: ingenting skickas till effekten
+}
+export async function stallKaraoke(mikar, pa) { await skicka(karaokeBytes(mikar, pa)); }

@@ -82,4 +82,9 @@ const ljud = Buffer.alloc(3 * 48000 * 20), topp = 0.25;   // 3 s, tio kanaler, e
 for (let i = 0; i < 3 * 48000; i++) { const v = Math.round(topp * Math.sin(2 * Math.PI * 1000 * i / 48000) * 32767); ljud.writeInt16LE(v, i * 20 + 16); ljud.writeInt16LE(v, i * 20 + 18); ljud.writeInt16LE(30000, i * 20); }
 const mt = new dk.Nivamatare(10, [8, 9]), svar2 = [...mt.mata(ljud.subarray(0, 70001)), ...mt.mata(ljud.subarray(70001))];
 lika("nivåmätaren: en ton på -12 dB i huvudmixen ger -15 dB, en gång per sekund, andra kanaler räknas inte", svar2, [-15.1, -15.1, -15.1]);
+// Karaoke: mikrofonernas ingångar skickas till effekt 1, och av betyder att inget skickas.
+lika("karaoke på: uttag 1 och 2 skickas till effekt 1 på -10 dB", mx.karaokeBytes([0, 1], true).map((b) => [...b]), [[0xb0, 16, mx.nivaTillCc(-10)], [0xb1, 16, mx.nivaTillCc(-10)]]);
+lika("karaoke av: inget skickas (0), också från 7/8", mx.karaokeBytes([5], false).map((b) => [...b]), [[0xb5, 16, 0]]);
+lika("inga mikrofoner valda: inga kommandon", mx.karaokeBytes([], true).length, 0);
+kastar = false; try { mx.karaokeBytes([6], true); } catch { kastar = true; } lika("USB/BT-kanalen och okända ingångar vägras", kastar, true);
 console.log(fel ? "PROV FEL" : "PROV OK"); process.exit(fel ? 1 : 0);

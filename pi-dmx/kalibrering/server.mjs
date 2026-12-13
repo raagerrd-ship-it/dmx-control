@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { analysera, svep, svepSek, wav, BAND } from "./analys.mjs";
 import { forslag, MAL_STANDARD } from "./forslag.mjs";
-import { hittaMixer, stallBand, stallNiva, stallBegransare } from "./mixer.mjs";
+import { hittaMixer, stallBand, stallNiva, stallBegransare, stallKaraoke, INGANGAR } from "./mixer.mjs";
 import { autoMal, autoSteg, total, Nivamatare, STEG, RAKT } from "./diskant.mjs";
 
 const HAR = path.dirname(fileURLToPath(import.meta.url));
@@ -61,14 +61,17 @@ function lasMal() { try { const m = JSON.parse(fs.readFileSync(MALFIL, "utf8"));
 // Minnet ligger i en fil, så att en omstart av programmet inte glömmer rummets inställning:
 //   rum = rummets nio band (null = aldrig ställda härifrån), manuell = hyrarens diskantratt i dB, fest = festnivån i dB av fullt.
 const LAGEFIL = path.join(HAR, "lage.json");
-let minne = { rum: null, manuell: 0, fest: null };
-try { const m = JSON.parse(fs.readFileSync(LAGEFIL, "utf8")); minne = { rum: nioTal(m.rum) ? m.rum : null, manuell: STEG.includes(m.manuell) ? m.manuell : 0, fest: Number.isFinite(m.fest) ? m.fest : null }; } catch {}
+const godaMikar = (v) => Array.isArray(v) && v.every((m) => Number.isInteger(m) && m >= 0 && m < INGANGAR.length);
+let minne = { rum: null, manuell: 0, fest: null, mikar: [] };   // mikar = ingångarna mikrofonerna sitter i (0-5), för karaoke
+try { const m = JSON.parse(fs.readFileSync(LAGEFIL, "utf8")); minne = { rum: nioTal(m.rum) ? m.rum : null, manuell: STEG.includes(m.manuell) ? m.manuell : 0, fest: Number.isFinite(m.fest) ? m.fest : null, mikar: godaMikar(m.mikar) ? m.mikar : [] }; } catch {}
 const spara = () => fs.writeFileSync(LAGEFIL, JSON.stringify(minne));
 // Nivån ut och begränsaren minns vi INTE över en omstart: står nivån fel i minnet kan ett tryck på +5 bli ett stort hopp.
 let niva = null, begr = null;
+let karaoke = false;   // om mikrofonerna just nu skickas till effekten (det senaste vi ställde)
 let auto = 0, hort = null;   // diskantens sänkning av sig själv (dB), och hur starkt musiken spelas nu (dB av fullt, null = hör inget)
 const stallAllt = (rum = minne.rum) => stallBand(total(rum, minne.manuell, auto));
-const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt: minne.rum, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget, diskant: STEG.indexOf(minne.manuell), auto, fest: minne.fest, hort }; };
+const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt: minne.rum, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget, diskant: STEG.indexOf(minne.manuell), auto, fest: minne.fest, hort, mikar: minne.mikar, karaoke }; };
+const stallLjudlage = async (pa) => { await stallKaraoke(minne.mikar, pa); karaoke = pa; };
 // Nivån får aldrig hoppa upp: högst 5 dB per tryck, och första gången (okänt läge) högst -20 dB.
 // Ett fel här hörs i högtalarna på full effekt, därför en gräns också i servern och inte bara på sidan.
 const NIVA_START = -20, NIVA_STEG = 5;
@@ -125,7 +128,7 @@ async function svara(req, res) {
       return json(res, 200, { namn, ...svar });
     }
     if (req.method === "GET" && url === "/api/lage") return json(res, 200, lage());
-    if (req.method === "POST" && ["/api/forslag", "/api/band", "/api/diskant", "/api/fest", "/api/niva", "/api/begransare", "/api/mal"].includes(url)) {
+    if (req.method === "POST" && ["/api/forslag", "/api/band", "/api/diskant", "/api/mikar", "/api/karaoke", "/api/fest", "/api/niva", "/api/begransare", "/api/mal"].includes(url)) {
       const inn = JSON.parse((await kropp(req, 1 << 16)).toString("utf8"));
       if (url === "/api/forslag") return json(res, 200, { ...lage(), ...forslag(inn.band, lasMal() || MAL_STANDARD, minne.rum || undefined) });
       if (url === "/api/band") {
@@ -138,6 +141,12 @@ async function svara(req, res) {
         try { await stallAllt(minne.rum || RAKT); } catch (e) { minne.manuell = fore; throw e; }
         minne.rum ||= RAKT; spara(); return json(res, 200, lage());
       }
+      if (url === "/api/mikar") {     // ägaren: vilka ingångar mikrofonerna sitter i
+        if (!godaMikar(inn.mikar)) return json(res, 400, { ok: false, fel: "ingångar 0-5 krävs" });
+        if (karaoke && hittaMixer()) await stallLjudlage(false);   // de gamla ingångarna ska inte bli kvar med effekt
+        minne.mikar = [...new Set(inn.mikar)].sort(); spara(); return json(res, 200, lage());
+      }
+      if (url === "/api/karaoke") { await stallLjudlage(!!inn.pa); return json(res, 200, lage()); }   // prov från /setup; annars sköter boxens knapp det
       if (url === "/api/fest") {      // ägaren: "så här starkt är fest". Utan festnivå sänks inget av sig självt.
         if (inn.bort) { minne.fest = null; auto = 0; spara(); if (minne.rum && hittaMixer()) await stallAllt(); return json(res, 200, lage()); }
         if (hort === null) return json(res, 400, { ok: false, fel: "jag hör ingen musik från mixern" });
@@ -169,6 +178,16 @@ function lyssna() {
   p.on("close", (kod) => { hort = null; console.log("lyssningen på mixern slutade (kod " + kod + "), nytt försök om 30 s"); setTimeout(lyssna, 30000); });
 }
 lyssna();
+// KVÄLLENS KNAPP PÅ BOXEN: motorn (port 80) vet vilken stund som gäller. Vi frågar varannan sekund, och när stunden
+// blir eller slutar vara karaoke ställs mikrofonernas effekt. Motorn vet inget om mixern, och finns ingen motor händer inget.
+let stund = null;
+setInterval(async () => {
+  let ny; try { ny = (await (await fetch("http://127.0.0.1/api/moment", { signal: AbortSignal.timeout(1500) })).json()).moment; } catch { return; }
+  if (typeof ny !== "string" || ny === stund) return;
+  const var_ = stund === "karaoke", blir = ny === "karaoke", forsta = stund === null; stund = ny;
+  if (forsta ? blir : var_ !== blir) await stallLjudlage(blir).catch((e) => console.log("karaoke kunde inte ställas: " + e.message));
+}, 2000);
+
 // Var tionde sekund: ett litet steg mot den sänkning som nivån motiverar. Inte under ett svep, inte utan festnivå.
 setInterval(async () => {
   if (spelar || minne.fest === null || hort === null || !minne.rum) return;
@@ -197,6 +216,7 @@ if (fs.existsSync(cert) && fs.existsSync(key)) {
       res.writeHead(m ? 206 : 200, { "content-type": "audio/wav", "accept-ranges": "bytes", "content-length": b - a + 1, ...(m ? { "content-range": `bytes ${a}-${b}/${fil.length}` } : {}) });
       return res.end(req.method === "HEAD" ? undefined : fil.subarray(a, b + 1));
     }
+    if (req.url === "/api/lage") { res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" }); return res.end(JSON.stringify(lage())); }   // boxens gästsida (http) frågar om mixern finns
     logg(req.socket, "http, skickas till https");
     res.writeHead(301, { location: "https://" + (req.headers.host || "").replace(/:\d+$/, "") + ":8443" + req.url }); res.end();
   });
