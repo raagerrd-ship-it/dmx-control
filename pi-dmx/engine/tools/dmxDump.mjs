@@ -13,6 +13,7 @@ cfg.mode = process.env.DUMP_MODE || "smart"; cfg.energyDrivesMode = true;   // D
  cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true;
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
+if (process.env.DUMP_MOMENT) (await imp("moment.js")).pressMoment(cfg, process.env.DUMP_MOMENT);   // DUMP_MOMENT=<stund> trycker kvällens knapp före start (12-13, beviset för karaoke = fest)
 if (gL !== undefined && gL !== "-") cfg.fixtures[Number(gL)].cal.gamma = Number(gV);
 if (tL !== undefined && tL !== "-") cfg.fixtures[Number(tL)].cal.top = Number(tV);
 const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = fx.address - 1; return roles.map((_, i) => base + i); });

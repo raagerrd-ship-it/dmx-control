@@ -463,7 +463,9 @@
     <div class="mom-grid">
       <button type="button" data-m="forfest">Förfest</button>
       <button type="button" data-m="middag">Middag / Tal</button>
-      <button type="button" data-m="fest" style="grid-column:1 / -1">Fest</button>
+      <button type="button" data-m="fest" id="momFest" style="grid-column:1 / -1">Fest</button>
+      <!-- KARAOKE (12-13, ägaren: "ja en fjärde knapp"): festens ljus, och ljudprogrammet lägger effekt på mikrofonerna. Syns bara när mixern sitter i USB. -->
+      <button type="button" data-m="karaoke" id="momKaraoke" style="display:none">Karaoke</button>
     </div>
     <div style="display:flex;justify-content:center;gap:8px">
       <button type="button" class="mom-small" style="margin:8px 0 0" data-m="forstadans">Första dansen</button>
@@ -878,6 +880,14 @@ function setMomentUi(m) {
   curMoment = m || "fest";
   momentCard.querySelectorAll("button[data-m]").forEach((b) => b.classList.toggle("on", b.dataset.m === curMoment));
 }
+// Karaoke-knappen visas när ljudprogrammet (kalibrering/, port 8443) säger att mixern är ansluten. Finns inget ljudprogram händer inget.
+function kollaMixer() {
+  fetch("http://" + location.hostname + ":8443/api/lage").then((r) => r.json()).then((l) => {
+    document.getElementById("momKaraoke").style.display = l.mixer ? "" : "none";
+    document.getElementById("momFest").style.gridColumn = l.mixer ? "" : "1 / -1";
+  }).catch(() => {});
+}
+kollaMixer(); setInterval(kollaMixer, 30000);
 momentCard.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-m]"); if (!b) return;
   const m = b.dataset.m;
