@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { analysera, svep, svepSek, wav, BAND } from "./analys.mjs";
 import { forslag, MAL_STANDARD } from "./forslag.mjs";
 import { hittaMixer, stallBand, stallNiva, stallBegransare } from "./mixer.mjs";
+import { autoMal, autoSteg, total, Nivamatare, STEG, RAKT } from "./diskant.mjs";
 
 const HAR = path.dirname(fileURLToPath(import.meta.url));
 const SVEPFIL = path.join(HAR, "svep.wav"), SPAR = path.join(HAR, "matningar"), MALFIL = path.join(HAR, "mal.json");
@@ -57,8 +58,17 @@ async function spelaSonos() {
 const nioTal = (v) => Array.isArray(v) && v.length === BAND.length && v.every((x) => Number.isFinite(x));
 function lasMal() { try { const m = JSON.parse(fs.readFileSync(MALFIL, "utf8")); return nioTal(m) ? m : null; } catch { return null; } }
 // Det banden står på. Mixern svarar inte över USB, så det är känt först när vi själva har ställt dem.
-let stallt = null, niva = null, begr = null;   // samma sak för nivån ut och begränsaren
-const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget }; };
+// Minnet ligger i en fil, så att en omstart av programmet inte glömmer rummets inställning:
+//   rum = rummets nio band (null = aldrig ställda härifrån), manuell = hyrarens diskantratt i dB, fest = festnivån i dB av fullt.
+const LAGEFIL = path.join(HAR, "lage.json");
+let minne = { rum: null, manuell: 0, fest: null };
+try { const m = JSON.parse(fs.readFileSync(LAGEFIL, "utf8")); minne = { rum: nioTal(m.rum) ? m.rum : null, manuell: STEG.includes(m.manuell) ? m.manuell : 0, fest: Number.isFinite(m.fest) ? m.fest : null }; } catch {}
+const spara = () => fs.writeFileSync(LAGEFIL, JSON.stringify(minne));
+// Nivån ut och begränsaren minns vi INTE över en omstart: står nivån fel i minnet kan ett tryck på +5 bli ett stort hopp.
+let niva = null, begr = null;
+let auto = 0, hort = null;   // diskantens sänkning av sig själv (dB), och hur starkt musiken spelas nu (dB av fullt, null = hör inget)
+const stallAllt = (rum = minne.rum) => stallBand(total(rum, minne.manuell, auto));
+const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt: minne.rum, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget, diskant: STEG.indexOf(minne.manuell), auto, fest: minne.fest, hort }; };
 // Nivån får aldrig hoppa upp: högst 5 dB per tryck, och första gången (okänt läge) högst -20 dB.
 // Ett fel här hörs i högtalarna på full effekt, därför en gräns också i servern och inte bara på sidan.
 const NIVA_START = -20, NIVA_STEG = 5;
@@ -97,7 +107,9 @@ async function svara(req, res) {
     if (req.method === "POST" && url === "/api/svep") {
       if (spelar) return json(res, 409, { ok: false, fel: "ett svep spelas redan" });
       spelar = true;
-      try { await spelaSvep(); } finally { spelar = false; }
+      // Rummet mäts alltid utan diskantsänkningen, annars räknas den in i rummets kurva.
+      const sankt = minne.rum && Math.min(minne.manuell, auto) < 0 && hittaMixer();
+      try { if (sankt) await stallBand(minne.rum); await spelaSvep(); } finally { spelar = false; if (sankt) await stallAllt().catch(() => {}); }
       return json(res, 200, { ok: true, sek: svepSek() });
     }
     if (req.method === "POST" && url === "/api/matning") {   // rå 16-bitars mono, takten i x-rate
@@ -113,10 +125,24 @@ async function svara(req, res) {
       return json(res, 200, { namn, ...svar });
     }
     if (req.method === "GET" && url === "/api/lage") return json(res, 200, lage());
-    if (req.method === "POST" && ["/api/forslag", "/api/band", "/api/niva", "/api/begransare", "/api/mal"].includes(url)) {
+    if (req.method === "POST" && ["/api/forslag", "/api/band", "/api/diskant", "/api/fest", "/api/niva", "/api/begransare", "/api/mal"].includes(url)) {
       const inn = JSON.parse((await kropp(req, 1 << 16)).toString("utf8"));
-      if (url === "/api/forslag") return json(res, 200, { ...lage(), ...forslag(inn.band, lasMal() || MAL_STANDARD, stallt || undefined) });
-      if (url === "/api/band") { stallt = await stallBand(inn.db); return json(res, 200, lage()); }
+      if (url === "/api/forslag") return json(res, 200, { ...lage(), ...forslag(inn.band, lasMal() || MAL_STANDARD, minne.rum || undefined) });
+      if (url === "/api/band") {
+        if (!nioTal(inn.db)) return json(res, 400, { ok: false, fel: "nio tal krävs" });
+        await stallAllt(inn.db); minne.rum = inn.db; spara(); return json(res, 200, lage());
+      }
+      if (url === "/api/diskant") {   // hyrarens ratt. Har banden aldrig ställts härifrån utgår vi från raka.
+        if (!(inn.steg in STEG)) return json(res, 400, { ok: false, fel: "steg 0, 1 eller 2" });
+        const fore = minne.manuell; minne.manuell = STEG[inn.steg];
+        try { await stallAllt(minne.rum || RAKT); } catch (e) { minne.manuell = fore; throw e; }
+        minne.rum ||= RAKT; spara(); return json(res, 200, lage());
+      }
+      if (url === "/api/fest") {      // ägaren: "så här starkt är fest". Utan festnivå sänks inget av sig självt.
+        if (inn.bort) { minne.fest = null; auto = 0; spara(); if (minne.rum && hittaMixer()) await stallAllt(); return json(res, 200, lage()); }
+        if (hort === null) return json(res, 400, { ok: false, fel: "jag hör ingen musik från mixern" });
+        minne.fest = hort; spara(); return json(res, 200, lage());
+      }
       if (url === "/api/niva") {
         if (inn.db > (niva === null ? NIVA_START : niva + NIVA_STEG + 0.5)) return json(res, 400, { ok: false, fel: niva === null ? `första gången högst ${NIVA_START} dB` : `höj högst ${NIVA_STEG} dB åt gången` });
         niva = await stallNiva(inn.db); return json(res, 200, lage());
@@ -131,6 +157,27 @@ async function svara(req, res) {
     json(res, 500, { ok: false, fel: String(e.message || e) });
   }
 }
+
+// Lyssnar på mixerns USB-ljud för att veta hur starkt det spelas. Tio kanaler, de två sista är huvudmixen.
+// (Enligt LetsKetchup/flow8-web-remote tas den före de nio banden, så vår egen sänkning hörs inte här. Inte provat.)
+function lyssna() {
+  const m = hittaMixer();
+  if (!m) return void setTimeout(lyssna, 30000);
+  const matare = new Nivamatare(10, [8, 9]), p = spawn("arecord", ["-q", "-D", "plughw:" + m.kort, "-c", "10", "-f", "S16_LE", "-r", "48000", "-t", "raw"]);
+  p.stdout.on("data", (b) => { for (const n of matare.mata(b)) hort = n; });
+  p.on("error", () => {});
+  p.on("close", (kod) => { hort = null; console.log("lyssningen på mixern slutade (kod " + kod + "), nytt försök om 30 s"); setTimeout(lyssna, 30000); });
+}
+lyssna();
+// Var tionde sekund: ett litet steg mot den sänkning som nivån motiverar. Inte under ett svep, inte utan festnivå.
+setInterval(async () => {
+  if (spelar || minne.fest === null || hort === null || !minne.rum) return;
+  const mal = autoMal(hort, minne.fest);
+  if (mal === null) return;
+  const fore = Math.min(minne.manuell, auto);
+  auto = autoSteg(auto, mal);
+  if (Math.min(minne.manuell, auto) !== fore) await stallAllt().catch((e) => console.log("diskanten kunde inte ställas: " + e.message));
+}, 10000);
 
 const logg = (s, vad) => console.log(new Date().toTimeString().slice(0, 8), (s.remoteAddress || "?").replace("::ffff:", ""), vad);
 const medLogg = (req, res) => { logg(req.socket, req.method + " " + req.url); return svara(req, res); };

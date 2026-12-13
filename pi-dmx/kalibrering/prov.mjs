@@ -70,4 +70,16 @@ lika("nivåns steg är under 0,7 dB", Math.abs(mx.ccTillNiva(mx.nivaTillCc(-20))
 lika("begränsaren: -30, -6 och 0 dB", [[...mx.begrBytes(-30)], [...mx.begrBytes(-6)], [...mx.begrBytes(0)]], [[0xb7, 8, 0], [0xb7, 8, 102], [0xb7, 8, 127]]);
 kastar = 0; for (const g of [() => mx.nivaBytes(11), () => mx.nivaBytes(NaN), () => mx.begrBytes(1), () => mx.begrBytes(-31)]) try { g(); } catch { kastar++; }
 lika("tal utanför reglagens område vägras", kastar, 4);
+// Diskanten: ratten, sänkningen av sig själv och nivåmätaren.
+const dk = await import("./diskant.mjs");
+lika("ratten mjukast sänker 2, 4 och 8 kHz 4 dB", dk.total([1, 0, 0, 0, 0, -2, 0, 3, 0], -4, 0), [1, 0, 0, 0, 0, -6, -4, -1, 0]);
+lika("den starkaste av ratten och automatiken gäller, de läggs inte ihop", [dk.total(dk.RAKT, -2, -3.5)[6], dk.total(dk.RAKT, -4, -1)[6], dk.total(dk.RAKT, 0, 0)[6]], [-3.5, -4, 0]);
+lika("mål: 6 dB under fest 0, vid fest -2, 6 dB över -4, och aldrig mer", [dk.autoMal(-26, -20), dk.autoMal(-20, -20), dk.autoMal(-14, -20), dk.autoMal(0, -20), dk.autoMal(-40, -20)], [0, -2, -4, -4, 0]);
+lika("paus i musiken: rör inget", dk.autoMal(-55, -20), null);
+let a2 = 0, steg2 = 0; while (a2 !== -4 && steg2 < 99) { a2 = dk.autoSteg(a2, -4); steg2++; }
+lika("full sänkning tar åtta steg (80 s), ett halvt dB i taget", [steg2, dk.autoSteg(-1, -1), dk.autoSteg(-3, 0)], [8, -1, -2.5]);
+const ljud = Buffer.alloc(3 * 48000 * 20), topp = 0.25;   // 3 s, tio kanaler, en ton på -12 dB av fullt i de två sista
+for (let i = 0; i < 3 * 48000; i++) { const v = Math.round(topp * Math.sin(2 * Math.PI * 1000 * i / 48000) * 32767); ljud.writeInt16LE(v, i * 20 + 16); ljud.writeInt16LE(v, i * 20 + 18); ljud.writeInt16LE(30000, i * 20); }
+const mt = new dk.Nivamatare(10, [8, 9]), svar2 = [...mt.mata(ljud.subarray(0, 70001)), ...mt.mata(ljud.subarray(70001))];
+lika("nivåmätaren: en ton på -12 dB i huvudmixen ger -15 dB, en gång per sekund, andra kanaler räknas inte", svar2, [-15.1, -15.1, -15.1]);
 console.log(fel ? "PROV FEL" : "PROV OK"); process.exit(fel ? 1 : 0);

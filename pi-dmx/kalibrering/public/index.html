@@ -15,6 +15,8 @@
   button:disabled { opacity:.5; }
   #status { min-height:3em; font-size:16px; margin:14px 0; }
   #status.fel { color:var(--fel); }
+  #diskant { margin-top:28px; } #diskant div { display:flex; gap:8px; margin-top:6px; }
+  #diskant button { padding:12px 0; font-size:15px; } #diskant button.vald { background:var(--medel); border-color:var(--medel); color:#fff; }
 </style>
 </head>
 <body>
@@ -29,6 +31,9 @@
 <button id="mat"></button>
 <div id="status"></div>
 <button id="rakt" hidden>Ta bort inställningen</button>
+<div id="diskant" hidden>Diskant
+  <div><button data-s="0">Normal</button><button data-s="1">Mjukare</button><button data-s="2">Mjukast</button></div>
+</div>
 
 <script src="mat.js"></script>
 <script>
@@ -59,6 +64,13 @@ $("rakt").onclick = async () => {
   try { await post("api/band", { db: RAKT }); matningar = []; knapp(); $("rakt").hidden = true; status("Inställningen är borttagen."); }
   catch (e) { status(felText(e), true); }
 };
+// Diskantratten: sänker 2-8 kHz ovanpå rummets inställning. Visas bara när mixern är ansluten.
+const visaDiskant = (l) => { $("diskant").hidden = !l.mixer; for (const b of $("diskant").querySelectorAll("button")) b.className = Number(b.dataset.s) === l.diskant ? "vald" : ""; };
+$("diskant").onclick = async (e) => {
+  if (!e.target.dataset.s) return;
+  try { visaDiskant(await post("api/diskant", { steg: Number(e.target.dataset.s) })); } catch (err) { status(felText(err), true); }
+};
+fetch("api/lage").then((r) => r.json()).then(visaDiskant).catch(() => {});
 knapp();
 </script>
 </body>

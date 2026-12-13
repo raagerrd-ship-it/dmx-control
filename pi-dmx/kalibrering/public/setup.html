@@ -53,6 +53,9 @@
 <div class="steg" id="niva"><button data-d="-5">−5</button><button data-d="-1">−1</button><b></b><button data-d="1">+1</button><button data-d="5">+5</button></div>
 <div>Begränsare (taket)</div>
 <div class="steg" id="begr"><button data-d="-3">−3</button><button data-d="-1">−1</button><b></b><button data-d="1">+1</button><button data-d="3">+3</button></div>
+<h2>Diskant när volymen ökar</h2>
+<p id="festrad"></p>
+<div id="knappar2" style="display:flex;gap:8px"><button id="fest" style="padding:10px 14px;font-size:15px">Det här är festnivå</button><button id="festbort" style="padding:10px 14px;font-size:15px">Ta bort festnivån</button></div>
 <div id="rad2"><span id="telefon"></span><button id="om">Börja om</button></div>
 
 <script src="mat.js"></script>
@@ -156,7 +159,19 @@ for (const k of ["niva", "begr"]) $(k).onclick = async (e) => {
   if (!kand && !confirm((k === "niva" ? "Ställa ut från Flow 8 på " : "Ställa begränsaren på ") + ny + " dB? Ljudet kan ändras tvärt.")) return;
   try { L = await post(VAG[k], { db: ny }); visaNiva(); } catch (err) { status(String(err.message || err), true); }
 };
-fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaNiva(); }).catch(() => {});
+// Festnivån: så starkt som musiken spelar när du trycker. Därifrån sänker boxen diskanten av sig själv, långsamt.
+function visaFest() {
+  if (!L) return;
+  const ratt = ["normal", "mjukare", "mjukast"][L.diskant];
+  $("festrad").textContent = (L.hort === null ? "Jag hör ingen musik från mixern (ingen mixer i USB, eller tyst)." : "Musiken ligger på " + tal(L.hort) + " dB av fullt.")
+    + (L.fest === null ? " Ingen festnivå är satt, så inget sänks av sig självt. Spela så starkt som en fest brukar gå och tryck på knappen."
+      : " Festnivån är " + tal(L.fest) + " dB. Boxen sänker nu diskanten " + Math.abs(Math.min(L.auto, [0, -2, -4][L.diskant])).toFixed(1) + " dB (hyrarens ratt står på " + ratt + ").");
+  $("fest").disabled = L.hort === null; $("festbort").disabled = L.fest === null;
+}
+$("fest").onclick = async () => { try { L = await post("api/fest", {}); visaFest(); } catch (e) { status(felText(e), true); } };
+$("festbort").onclick = async () => { try { L = await post("api/fest", { bort: true }); visaFest(); } catch (e) { status(felText(e), true); } };
+const hamtaLage = () => fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaNiva(); visaFest(); }).catch(() => {});
+hamtaLage(); setInterval(hamtaLage, 3000);
 
 $("mat").onclick = mat;
 $("om").onclick = () => { matningar.length = 0; status(""); rita(); };
