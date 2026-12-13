@@ -30,4 +30,36 @@ for (const [rate, fordroj, brus] of [[48000, 1.234, 0.0005], [44100, 0.4, 0.0005
 }
 const tom = analysera(new Float64Array(12 * RATE).map(() => 0.01 * slump()), RATE);
 console.log("bara brus:", tom.ok ? "FEL, hittade ett svep" : tom.fel); if (tom.ok) fel++;
+// Mixerns nio band: rätt byte, och rundningen till mixerns steg.
+const { bandBytes, dbTillCc, ccTillDb } = await import("./mixer.mjs");
+const { forslag, MAL_STANDARD } = await import("./forslag.mjs");
+const lika = (namn, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(ok ? "ok  " : "FEL ", namn, ok ? "" : JSON.stringify(a) + " != " + JSON.stringify(b)); if (!ok) fel++; };
+lika("rakt = 64 i alla band", bandBytes([0, 0, 0, 0, 0, 0, 0, 0, 0]).map((b) => [...b]), [11, 12, 13, 14, 15, 16, 17, 18, 19].map((cc) => [0xb7, cc, 64]));
+lika("ytterlägena", [dbTillCc(15), dbTillCc(-15), dbTillCc(40), dbTillCc(-40)], [127, 1, 127, 0]);
+lika("-3 dB i 62 Hz och +3 dB i 16 kHz", [[...bandBytes([-3, 0, 0, 0, 0, 0, 0, 0, 3])[0]], [...bandBytes([-3, 0, 0, 0, 0, 0, 0, 0, 3])[8]]], [[0xb7, 11, 51], [0xb7, 19, 77]]);
+lika("ett steg är under 0,25 dB", Math.abs(ccTillDb(dbTillCc(-3)) + 3) < 0.125, true);
+let kastar = false; try { bandBytes([0, 0, 0]); } catch { kastar = true; } lika("fel antal band vägras", kastar, true);
+
+// Förslagen: en kurva som ligger på målet ger inga råd; kända fel ger rätt råd och rätt band.
+const kurva = (plus) => BAND.map((hz, i) => ({ hz, db: MAL_STANDARD[i] + plus[i], osaker: false }));
+let f = forslag(kurva([0, 0, 0, 0, 0, 0, 0, 0, 0]));
+lika("på målet: inga råd, raka band", [f.rattar.length, f.eq], [0, [0, 0, 0, 0, 0, 0, 0, 0, 0]]);
+f = forslag(kurva([5, 5, 5, 5, 5, 5, 5, 5, 5]));
+lika("starkare överallt är inget fel", [f.rattar.length, f.eq], [0, [0, 0, 0, 0, 0, 0, 0, 0, 0]]);
+f = forslag(kurva([6, 6, 0, 0, 0, 0, 0, 0, 0]));
+lika("bas 6 dB för stark: slutsteget upp, banden sänker", [f.rattar.map((r) => r.ratt), f.rattar[0].db > 0, f.eq.slice(0, 3)], [["slutsteg"], true, [-6, -6, 0]]);
+f = forslag(kurva([0, 0, 0, 0, 0, 0, -5, -5, -5]));
+lika("svag diskant: L-potten upp, lyft högst 3 dB", [f.rattar.map((r) => r.ratt), f.rattar[0].db < 0, f.eq.slice(6)], [["l-pot"], true, [3, 3, 3]]);
+f = forslag(kurva([0, 5, 0, 0, 0, 0, 0, 0, 0]));
+lika("puckel vid 125 Hz: LPF", [f.rattar.map((r) => r.ratt), f.eq[1]], [["lpf"], -5]);
+f = forslag(kurva([0, -5, 0, 0, 0, 0, 0, 0, 0]));
+lika("hål vid 125 Hz: LPF åt andra hållet", [f.rattar.map((r) => r.ratt), f.rattar[0].db < 0, f.eq[1]], [["lpf"], true, 3]);
+f = forslag(kurva([0, 0, 0, 0, 0, 1.5, -14, 0, 0]));
+lika("små fel rörs inte, och ett djupt hål lyfts högst 3 dB", [f.eq[5], f.eq[6]], [0, 3]);
+f = forslag(kurva([0, 0, 0, 0, 0, 14, 0, 0, 0]));
+lika("en topp sänks högst 9 dB", f.eq[5], -9);
+f = forslag(kurva([0, 0, 0, 0, 0, 4, 0, 0, 0]), MAL_STANDARD, [0, 0, 0, 0, 0, -2, 0, 0, 0]);
+lika("räknar från det banden redan står på", f.eq[5], -6);
+const os = kurva([8, 0, 0, 0, 0, 0, 0, 0, 0]); os[0].osaker = true; f = forslag(os);
+lika("osäkert band: inget råd, bandet rörs inte", [f.rattar.length, f.eq[0]], [0, 0]);
 console.log(fel ? "PROV FEL" : "PROV OK"); process.exit(fel ? 1 : 0);

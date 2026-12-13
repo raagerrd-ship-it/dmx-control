@@ -1,0 +1,43 @@
+// STYRNING AV FLOW 8 ÖVER USB (2026-12-13, ägaren: "bygg styrningen av de nio banden över USB").
+// Mixern är ett vanligt USB-MIDI-kort. Linux ger det en rå port under /dev/snd, och dit skrivs kommandona
+// som de är, tre byte per band. Inga beroenden.
+// Kommandona ur mixerns manual, och lika i andras program på GitHub (abelroes/flow-8-midi, JamboPE/Flow8Control,
+// d0xt0p/flow8-control; lästa som facit 12-13, ingen kod därifrån): huvudutgången är MIDI-kanal 8,
+// CC 11-19 är de nio banden, 0-127 = -15..+15 dB med 64 = 0.
+// Mixern svarar inte över USB (deras prov och manualen). Den som ställer måste alltså själv minnas vad som gäller.
+import fs from "node:fs";
+import { BAND } from "./analys.mjs";
+
+const MAIN = 0xb7, CC_FORSTA = 11;   // 0xB0 = Control Change, + kanal 8 (räknad från 0: 7)
+const PAUS_MS = 40;                  // mellan kommandona, som d0xt0p gör; nio band tar en tredjedels sekund
+
+export const dbTillCc = (db) => Math.max(0, Math.min(127, Math.round(64 + db * 63 / 15)));
+/** Det mixern faktiskt får: ett steg är 0,24 dB. */
+export const ccTillDb = (cc) => (cc - 64) * 15 / 63;
+
+/** Nio kommandon, ett per band, i bandens ordning. */
+export function bandBytes(db) {
+  if (!Array.isArray(db) || db.length !== BAND.length || db.some((v) => !Number.isFinite(v))) throw new Error("nio tal i dB krävs");
+  return db.map((v, i) => Buffer.from([MAIN, CC_FORSTA + i, dbTillCc(v)]));
+}
+
+/** Var mixern sitter, eller null. `kort` är ljudkortets nummer (samma för `aplay -D plughw:<kort>`). */
+export function hittaMixer() {
+  let kort;
+  try { kort = fs.readFileSync("/proc/asound/cards", "utf8"); } catch { return null; }   // inte Linux
+  const m = /^\s*(\d+)\s+\[[^\]]*\]:.*FLOW/im.exec(kort);
+  if (!m) return null;
+  const port = fs.readdirSync("/dev/snd").filter((f) => f.startsWith(`midiC${m[1]}D`)).sort()[0];
+  return port ? { kort: Number(m[1]), midi: "/dev/snd/" + port } : null;
+}
+
+/** Ställer de nio banden. Svar: värdena i dB som mixern fick (rundade till dess steg). */
+export async function stallBand(db) {
+  const bitar = bandBytes(db), mixer = hittaMixer();
+  if (!mixer) throw new Error("ingen mixer ansluten");
+  const fd = fs.openSync(mixer.midi, fs.constants.O_WRONLY);
+  try {
+    for (const b of bitar) { fs.writeSync(fd, b); await new Promise((r) => setTimeout(r, PAUS_MS)); }
+  } finally { fs.closeSync(fd); }
+  return bitar.map((b) => Math.round(ccTillDb(b[2]) * 100) / 100);
+}

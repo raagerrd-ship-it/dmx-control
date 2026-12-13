@@ -1,4 +1,4 @@
-// KALIBRERING AV LJUDET - mätsidan. Första versionen (2026-12-10): bara mätningen, inget ställs i mixern.
+// KALIBRERING AV LJUDET - mätsidan. 2026-12-10: mätningen. 2026-12-13: förslagen (forslag.mjs) och mixerns nio band över USB (mixer.mjs).
 //   node kalibrering/server.mjs [aplay-enhet]
 // Sidan (public/index.html) spelar in med telefonens mikrofon medan den här spelar svepet, och får kurvan tillbaka.
 // Telefonen släpper bara fram mikrofonen på en säker sida, därför https med eget certifikat (cert.pem + key.pem
@@ -11,10 +11,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { analysera, svep, svepSek, wav } from "./analys.mjs";
+import { analysera, svep, svepSek, wav, BAND } from "./analys.mjs";
+import { forslag, MAL_STANDARD } from "./forslag.mjs";
+import { hittaMixer, stallBand } from "./mixer.mjs";
 
 const HAR = path.dirname(fileURLToPath(import.meta.url));
-const SVEPFIL = path.join(HAR, "svep.wav"), SPAR = path.join(HAR, "matningar");
+const SVEPFIL = path.join(HAR, "svep.wav"), SPAR = path.join(HAR, "matningar"), MALFIL = path.join(HAR, "mal.json");
 const UT_ENHET = process.argv[2];   // Pi:n: mixerns kort, t.ex. plughw:FLOW8. Utan = datorns vanliga utgång
 fs.writeFileSync(SVEPFIL, wav(svep()));
 fs.mkdirSync(SPAR, { recursive: true });
@@ -49,6 +51,14 @@ async function spelaSonos() {
     await sonos("SetAVTransportURI", `<CurrentURI>${falt(fore, "CurrentURI")}</CurrentURI><CurrentURIMetaData>${falt(fore, "CurrentURIMetaData")}</CurrentURIMetaData>`).catch(() => {});
   }
 }
+
+// Målkurvan: ägarens egen om han har sparat en (en mätning av en inställning han tycker låter rätt), annars förslaget.
+// Mäts målet och rummet med samma telefon tar telefonens egen kurva ut sig själv.
+const nioTal = (v) => Array.isArray(v) && v.length === BAND.length && v.every((x) => Number.isFinite(x));
+function lasMal() { try { const m = JSON.parse(fs.readFileSync(MALFIL, "utf8")); return nioTal(m) ? m : null; } catch { return null; } }
+// Det banden står på. Mixern svarar inte över USB, så det är känt först när vi själva har ställt dem.
+let stallt = null;
+const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt, mal: eget || MAL_STANDARD, egetMal: !!eget }; };
 
 let spelar = false;
 function spelaSvep() {
@@ -96,6 +106,15 @@ async function svara(req, res) {
       fs.writeFileSync(path.join(SPAR, namn + ".pcm"), b);   // rå inspelning sparas, så att mätningen går att räkna om
       fs.writeFileSync(path.join(SPAR, namn + ".json"), JSON.stringify({ rate, telefon, ...svar }, null, 1));
       return json(res, 200, { namn, ...svar });
+    }
+    if (req.method === "GET" && url === "/api/lage") return json(res, 200, lage());
+    if (req.method === "POST" && (url === "/api/forslag" || url === "/api/band" || url === "/api/mal")) {
+      const inn = JSON.parse((await kropp(req, 1 << 16)).toString("utf8"));
+      if (url === "/api/forslag") return json(res, 200, { ...lage(), ...forslag(inn.band, lasMal() || MAL_STANDARD, stallt || undefined) });
+      if (url === "/api/band") { stallt = await stallBand(inn.db); return json(res, 200, lage()); }
+      if (!nioTal(inn.mal)) return json(res, 400, { ok: false, fel: "nio tal krävs" });
+      fs.writeFileSync(MALFIL, JSON.stringify(inn.mal));
+      return json(res, 200, lage());
     }
     json(res, 404, { ok: false, fel: "finns inte" });
   } catch (e) {
