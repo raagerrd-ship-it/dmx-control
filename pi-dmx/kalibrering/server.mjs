@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { analysera, svep, svepSek, wav, BAND } from "./analys.mjs";
 import { forslag, MAL_STANDARD } from "./forslag.mjs";
-import { hittaMixer, stallBand } from "./mixer.mjs";
+import { hittaMixer, stallBand, stallNiva, stallBegransare } from "./mixer.mjs";
 
 const HAR = path.dirname(fileURLToPath(import.meta.url));
 const SVEPFIL = path.join(HAR, "svep.wav"), SPAR = path.join(HAR, "matningar"), MALFIL = path.join(HAR, "mal.json");
@@ -57,8 +57,11 @@ async function spelaSonos() {
 const nioTal = (v) => Array.isArray(v) && v.length === BAND.length && v.every((x) => Number.isFinite(x));
 function lasMal() { try { const m = JSON.parse(fs.readFileSync(MALFIL, "utf8")); return nioTal(m) ? m : null; } catch { return null; } }
 // Det banden står på. Mixern svarar inte över USB, så det är känt först när vi själva har ställt dem.
-let stallt = null;
-const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt, mal: eget || MAL_STANDARD, egetMal: !!eget }; };
+let stallt = null, niva = null, begr = null;   // samma sak för nivån ut och begränsaren
+const lage = () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget }; };
+// Nivån får aldrig hoppa upp: högst 5 dB per tryck, och första gången (okänt läge) högst -20 dB.
+// Ett fel här hörs i högtalarna på full effekt, därför en gräns också i servern och inte bara på sidan.
+const NIVA_START = -20, NIVA_STEG = 5;
 
 let spelar = false;
 function spelaSvep() {
@@ -108,10 +111,15 @@ async function svara(req, res) {
       return json(res, 200, { namn, ...svar });
     }
     if (req.method === "GET" && url === "/api/lage") return json(res, 200, lage());
-    if (req.method === "POST" && (url === "/api/forslag" || url === "/api/band" || url === "/api/mal")) {
+    if (req.method === "POST" && ["/api/forslag", "/api/band", "/api/niva", "/api/begransare", "/api/mal"].includes(url)) {
       const inn = JSON.parse((await kropp(req, 1 << 16)).toString("utf8"));
       if (url === "/api/forslag") return json(res, 200, { ...lage(), ...forslag(inn.band, lasMal() || MAL_STANDARD, stallt || undefined) });
       if (url === "/api/band") { stallt = await stallBand(inn.db); return json(res, 200, lage()); }
+      if (url === "/api/niva") {
+        if (inn.db > (niva === null ? NIVA_START : niva + NIVA_STEG + 0.5)) return json(res, 400, { ok: false, fel: niva === null ? `första gången högst ${NIVA_START} dB` : `höj högst ${NIVA_STEG} dB åt gången` });
+        niva = await stallNiva(inn.db); return json(res, 200, lage());
+      }
+      if (url === "/api/begransare") { begr = await stallBegransare(inn.db); return json(res, 200, lage()); }
       if (!nioTal(inn.mal)) return json(res, 400, { ok: false, fel: "nio tal krävs" });
       fs.writeFileSync(MALFIL, JSON.stringify(inn.mal));
       return json(res, 200, lage());
