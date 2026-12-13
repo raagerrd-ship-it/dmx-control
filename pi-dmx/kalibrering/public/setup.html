@@ -53,6 +53,11 @@
 <div class="steg" id="niva"><button data-d="-5">−5</button><button data-d="-1">−1</button><b></b><button data-d="1">+1</button><button data-d="5">+5</button></div>
 <div>Begränsare (taket)</div>
 <div class="steg" id="begr"><button data-d="-3">−3</button><button data-d="-1">−1</button><b></b><button data-d="1">+1</button><button data-d="3">+3</button></div>
+<h2>Karaoke</h2>
+<p>Knappen Karaoke på boxens sida skickar mikrofonerna till mixerns effekt 1. Välj själva effekten i mixerappen. Tryck på ingångarna där mikrofonerna sitter.</p>
+<div id="mikar" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+<p id="karaokerad" style="margin-top:10px"></p>
+<button id="karaokeprov" style="padding:10px 14px;font-size:15px"></button>
 <h2>Diskant när volymen ökar</h2>
 <p id="festrad"></p>
 <div id="knappar2" style="display:flex;gap:8px"><button id="fest" style="padding:10px 14px;font-size:15px">Det här är festnivå</button><button id="festbort" style="padding:10px 14px;font-size:15px">Ta bort festnivån</button></div>
@@ -170,7 +175,22 @@ function visaFest() {
 }
 $("fest").onclick = async () => { try { L = await post("api/fest", {}); visaFest(); } catch (e) { status(felText(e), true); } };
 $("festbort").onclick = async () => { try { L = await post("api/fest", { bort: true }); visaFest(); } catch (e) { status(felText(e), true); } };
-const hamtaLage = () => fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaNiva(); visaFest(); }).catch(() => {});
+// Karaoke: vilka ingångar som är mikrofoner, och en knapp för att prova effekten utan boxens knapp.
+const INGANGAR = ["1", "2", "3", "4", "5/6", "7/8"];
+$("mikar").innerHTML = INGANGAR.map((n, i) => '<button data-i="' + i + '" style="padding:10px 14px;font-size:15px">' + n + "</button>").join("");
+function visaKaraoke() {
+  if (!L) return;
+  for (const b of $("mikar").children) { const pa = L.mikar.includes(Number(b.dataset.i)); b.style.background = pa ? "var(--medel)" : ""; b.style.color = pa ? "#fff" : ""; b.style.borderColor = pa ? "var(--medel)" : ""; }
+  $("karaokerad").textContent = !L.mikar.length ? "Ingen ingång är vald, så Karaoke ändrar inget i ljudet än." : L.karaoke ? "Mikrofonerna skickas till effekten nu." : "Mikrofonerna går utan effekt nu.";
+  $("karaokeprov").textContent = L.karaoke ? "Prova: ta bort effekten" : "Prova: lägg på effekten";
+  $("karaokeprov").disabled = !L.mixer || !L.mikar.length;
+}
+$("mikar").onclick = async (e) => {
+  const i = Number(e.target.dataset.i); if (!e.target.dataset.i) return;
+  try { L = await post("api/mikar", { mikar: L.mikar.includes(i) ? L.mikar.filter((m) => m !== i) : [...L.mikar, i] }); visaKaraoke(); } catch (err) { status(felText(err), true); }
+};
+$("karaokeprov").onclick = async () => { try { L = await post("api/karaoke", { pa: !L.karaoke }); visaKaraoke(); } catch (err) { status(felText(err), true); } };
+const hamtaLage = () => fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaNiva(); visaFest(); visaKaraoke(); }).catch(() => {});
 hamtaLage(); setInterval(hamtaLage, 3000);
 
 $("mat").onclick = mat;
