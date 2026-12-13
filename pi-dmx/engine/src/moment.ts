@@ -14,6 +14,9 @@
  *   forfest     (12-02, ägaren: "Förfest, Middag, Tal, Party? och dirigenten skall få samma information") festens show, lagret av
  *               (w = 0) - men dirigenten får stunden i informationen (kedjan/input.ts stund) och håller sig under full fart,
  *               och röken är av (effects.ts). Golv och tak 0 och 40 %, uttoning 0,5 s, drop av och minidrop på (STUND_RATTAR).
+ *   karaoke     (12-13, ägaren: "Kan tex Karaoke mode ställas in? Så det blir lite effekt på mic ingången" - "ja en fjärde knapp")
+ *               ljuset är festens, orört (lagret av, festens rattar, stund 0 till dirigenten). Skillnaden ligger i LJUDET: programmet
+ *               bredvid motorn (kalibrering/) läser stunden och skickar mikrofonerna till mixerns effekt. Motorn vet inget om mixern.
  * STUNDEN SÄTTER TAKET (12-02, ägaren: "förfest middag och tal vill jag ju att vi minskar taket", "så du sätter ett värde, inte nya
  * inställningar"): knappen sätter cfg.utGolv och cfg.utTak (rattarna Golv och Tak, output mappar mot dem, kedjan/output.ts) till stundens
  * värden (STUND_RATTAR), och 12-07 även cfg.fadeMinS (ratten Uttoning, "extra soft ... såsom lotus") och cfg.drop / cfg.miniDrop
@@ -37,7 +40,7 @@ import { Lab4 } from "./lab4.js";
 import { Lab5 } from "./lab5.js";
 import { Lab6 } from "./lab6.js";
 
-export const MOMENTS = ["fest", "forfest", "middag", "forstadans", "tartan", "show", "lab", "lab2", "lab3", "lab4", "lab5", "lab6"] as const;
+export const MOMENTS = ["fest", "forfest", "middag", "karaoke", "forstadans", "tartan", "show", "lab", "lab2", "lab3", "lab4", "lab5", "lab6"] as const;
 export type Moment = typeof MOMENTS[number];
 /** Motorns takt till showen (effects.ts ctx, satt före stunden varje ruta). */
 export interface ShowBeat { beatIdx: number; beatFrac: number; hasBeat: boolean; bassBody: number; bassline: number; bassNoteIdx: number; dropEnv: number; section: string;
@@ -100,7 +103,7 @@ export class MomentLayer {
       else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) { m = this.beforeTartan; cfg.moment = m; }
     }
     this.puff = m === "forstadans" && this.live !== "forstadans";
-    const fest = m === "fest" || m === "forfest" || m === "middag";   // förfest och middag = festens show (lagret av)
+    const fest = m === "fest" || m === "forfest" || m === "middag" || m === "karaoke";   // förfest, middag och karaoke = festens show (lagret av)
     const entering = this.w <= 0 && !fest;
     this.live = m;
     if (this.w <= 0 && fest) return false;
