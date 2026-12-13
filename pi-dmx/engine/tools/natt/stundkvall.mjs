@@ -21,6 +21,7 @@ for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
 const TRYCK = process.env.STUND_TRYCK ? Number(process.env.STUND_TRYCK) : -1;   // STUND_TRYCK=<s>: festen går, knappen trycks vid <s>; svaret = hur länge festens look står kvar
 if (moment && moment !== "fest" && TRYCK < 0) pressMoment(cfg, moment);
 if (process.env.STUND_FADE) cfg.fadeMinS = Number(process.env.STUND_FADE);   // natt 12-11: ratten Uttoning dragen efter knapptrycket (samma fält som /setup)
+if (process.env.STUND_TAK) cfg.utTak = Number(process.env.STUND_TAK);   // natt 12-13: ratten Tak dragen efter knapptrycket (isär: vad i ett läge som kostar takt, taket eller uttoningen)
 const TAKT = !!process.env.STUND_TAKT, lMin = new Float64Array(8).fill(1e9), lMax = new Float64Array(8), taktLook = new Map(); let taktSek = -1, taktLk = "";   // STUND_TAKT=1: svängning per LAMPA och sekund, per look (fältet taktLook)
 // STUND_BIND=<ms> (natt 12-12): taktbundenhet per look - andel av ljusets UPPSTEG (summa DMX över lamporna) som faller inom +-<ms> från en kick i analysatorn,
 // mot andelen av TIDEN som ligger i samma fönster (slumpen). lyft = uppstegsandel / tidsandel: 1 = ljuset bryr sig inte om kicken. Fältet taktBind.

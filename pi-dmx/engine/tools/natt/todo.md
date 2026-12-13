@@ -16,6 +16,29 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-13 (schemalagda körningen, ingen arena, ingen motorkod; HEAD d65d1152, engine/src orörd sedan 5c106160 = ladan25, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren om ljuset sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. NÄSTA 12-12 (a)-(g) väntar på ägarens ord -> natten prövade gårdagens brist (3): "under tak 40 % syns slagen inte mot kicken". Vad i Förfest kostar takt - taket, uttoningen eller lookvalet?
+BASLINJE natt.py (tools/natt/2026-12-13.json, rad i scoreboard): varje kolumn lika med 2026-12-12 (json skiljer bara datum/tidS/git). ren-2026-12-03 gäller för Fest.
+FÖRFEST ISÄRTAGEN (stundkvall.mjs har fått STUND_TAK=<andel> = ratten Tak dragen efter knapptrycket, som STUND_FADE; utan flaggan byte-lik 12-12 - kontrollerat 6 av 6 mot .arena/natt1212/forfest-*.json.
+  Sex långa, 76 min, STUND_TAKT=1 + STUND_BIND=75; json .arena/natt1213/<variant>-<fil>.json, körskript kor.sh; lookar och byten identiska i alla fyra, 24/24/8/16/63/41):
+  variant (tak / uttoning)        svängning % av tak (per fil)          lyft vid kick   uppsteg/s % av tak
+  bas     40 % / 0,5 s  (= knappen)  24,0  (21/12/32/25/26/25)             1,30            189
+  f25     40 % / 0,25 s               27,5  (25/14/37/29/30/28)             1,30            242
+  t100    100 % / 0,5 s               24,7  (22/11/34/26/28/26)             1,31            196
+  t100f25 100 % / 0,25 s              27,8  (25/12/38/29/31/29)             1,31            249        (Fest, 12-11: 32 %)
+  SLUTSATS: av Fest 32 -> Förfest 24 % tar TAKET 0,3-0,7 (ingenting), UTTONINGEN 0,5 s 3,1-3,5, och resten ~4 är dirigenten (drop av + aldrig full fart = andra looker).
+  Lyftet vid kick rörs inte av någon ratt (1,30-1,31): uttoningen gör slagen grundare, inte otajtare. f25 mot bas: hårda uppsteg/min 87/52/156/121/153/124 -> 114/70/188/162/201/167 (+30 %),
+  tänd median 24/19/32/27/31/29 -> 21/18/26/23/27/25.
+  Per look (bas / f25 / t100 / t100f25, svängning % av tak): duel 33/41/34/44, kickregn 39/46/41/45, minnet 26/33/26/31, gallop 38/43/40/45, slagga 38/42/40/44, dansparet 44/49/44/49, stege 25/30/26/32;
+    orörda av båda rattarna: chase 9/9/9/9, linjalen 11/12/11/13, basgang 14/15/14/15, varannan 19/21/20/21, eko 9/10/9/10, svall 2/2/2/2.
+BRISTER: (1) RÄTTELSE AV 12-12 brist (3): droppar (lyft 0,99/1,00/1,00/1,00) och tryckvag (0,86 i alla fyra) är lika platta mot kicken med tak 100 % och uttoning 0,25 s - det är inte Förfests rattar,
+  utan avsnitten de spelar i (160 s / 55 s) eller lookerna själva. (2) chase platt i alla fyra (9 %, lyft 1,02-1,03) - som 12-12. (3) Fest: samma tre som 12-07.
+IDÉ: ingen i natt (ingen kod att föreslå: taket är gratis, uttoningen är ägarens val 12-07 "öka uttoning på förfest ... till 0,5 s" och snabbare föreslås inte; talen är underlag om han frågar).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a)-(g) som 12-12; (h) ska ett läges takt bedömas: tak-ratten behöver inte mätas igen (gratis), uttoningen kostar ~3,5 procentenheter per halvering 0,5 -> 0,25 s;
+  (i) droppar/tryckvag i Förfest: vill ägaren veta varför de är platta, mät samma avsnitt i Fest-läget med lookvalet låst (inte gjort).
+
 NATTEN 2026-12-12 (schemalagda körningen, ingen arena, ingen motorkod; HEAD c2c20a61, engine/src orörd sedan 5c106160 = ladan25, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren sedan 12-08 20:15):
 UPPDRAG: inga nya i todo. NÄSTA 12-11 (a)-(f) väntar alla på ägarens ord -> natten kontrollerade gårdagens underlag för (f): är de "jämna" lookerna (chase 9 %, linjalen 11 %) verkligen platta, eller är måttet blint för löpare?
 BASLINJE natt.py (tools/natt/2026-12-12.json, rad i scoreboard): varje kolumn lika med 2026-12-11 (json skiljer bara datum/tidS/git). ren-2026-12-03 gäller för Fest.
