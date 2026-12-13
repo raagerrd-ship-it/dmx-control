@@ -102,7 +102,7 @@ async function svara(req, res) {
   try {
     const url = req.url.split("?")[0];
     // "/" är hyrarens enkla sida, "/setup" ägarens (ägaren 12-13: tak, mål och rattar hör hemma under /setup).
-    const SIDOR = { "/": ["index.html", "text/html"], "/index.html": ["index.html", "text/html"], "/setup": ["setup.html", "text/html"], "/mat.js": ["mat.js", "text/javascript"] };
+    const SIDOR = { "/": ["index.html", "text/html"], "/index.html": ["index.html", "text/html"], "/setup": ["setup.html", "text/html"], "/mat.js": ["mat.js", "text/javascript"], "/stil.css": ["stil.css", "text/css"] };
     if (req.method === "GET" && SIDOR[url]) {
       res.writeHead(200, { "content-type": SIDOR[url][1] + "; charset=utf-8", "cache-control": "no-store" });
       return res.end(fs.readFileSync(path.join(HAR, "public", SIDOR[url][0])));
