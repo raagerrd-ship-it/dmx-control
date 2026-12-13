@@ -6,6 +6,7 @@
 // RIGGEN (ägaren 12-13):
 //   Flow 8 huvudutgång -> två aktiva basar (the box pro Achat 118 A). På basarna: nivå och delningsfilter (LPF).
 //     Ägaren har nivån på MAX och reglerar i stället med topparna och med ut från Flow 8.
+//     LPF står på cirka 90 Hz (ägaren 12-13). Topparna börjar vid 125 Hz, så mellan dem kan det bli ett hål.
 //   Basarnas utgång med fast högpass 125 Hz -> slutsteg med nivå för vänster och höger -> topparna.
 //   Topparna (2 x 15" + horn med B&C DE35) har en L-pot som sänker hornet mot femtontummarna.
 // Därför: bas mot topp rättas på SLUTSTEGET (basarna står redan på max), diskanten på L-POTTEN,
