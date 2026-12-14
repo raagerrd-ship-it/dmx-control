@@ -246,7 +246,13 @@ export class DmxVal {
   /** Showens fönster (väggklocka, ms): dropen (dropBangUntil), dropens lyft (dropLiftUntil), minidropens stöt (miniBangUntil) och
    *  lyft (miniLiftUntil). miniFore = minidropens stöt som den stod före rutans lyft (stepLifts): stötens mål räknas på den, som förr. */
   dropBangUntil = 0; dropLiftUntil = 0; miniBangUntil = 0; miniLiftUntil = 0; miniFore = 0;
+  /** SÄKER TAKT (12-14, portat från lotus, ägaren "kör"): analysatorns lås (beatClock hasBeat) i TAKT_SAKER.ms i följd med tempot
+   *  inom TAKT_SAKER.andel; släpper direkt. EN källa: dirigentens nycklar och effekten läser den här. */
+  takt = false;
 }
+
+/** Säker takt: låst så här länge (ms) i följd med tempot inom andel (lotus 12-14: efter låtbyten slog takten av/på 12 gånger på 30 s). */
+export const TAKT_SAKER = { ms: 2000, andel: 0.05 };
 
 export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** Rutans val till effekten (samma objekt varje ruta). */
@@ -312,6 +318,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
    *  knippa = reserven: ingen knippa öppnar, looken står kvar). Nycklarna läser rutans villkor (dk, en rad per nyckel i stepDirigent);
    *  SLAG är väntnyckeln. Steg två (valjEffekt = byt): knippans skäl -> switchLook väljer looken ur DMX:s lista. */
   private readonly dir: Dirigent<DmxInfo>;
+  private taktSedan = NaN; private taktBpm = 0;   // SÄKER TAKT: när låset började med nuvarande tempo (NaN = olåst)
   private slagV = false; private slagMaxMs = 0;   // SLAG denna ruta: villkoret (ettan eller ingen säker takt) och längsta väntan
   private bFrame: Frame | null = null; private bBpm = 0; private bTier: Mode[] = []; private bTierName = ''; private bBassClear = false;   // rutans fakta till steg två (byt)
   private bLiveSec = ''; private bMemSection = false; private bTierChanged = false; private bMiddag = false;
@@ -348,6 +355,9 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       else if (idx < this.slagIdx) this.slagIdx = idx;
     }
     this.slagNu = slag;
+    if (!beatLocked(frame)) this.taktSedan = NaN;
+    else if (!(this.taktSedan === this.taktSedan) || Math.abs(frame.bpm - this.taktBpm) > TAKT_SAKER.andel * this.taktBpm) { this.taktSedan = nowWall; this.taktBpm = frame.bpm; }
+    v.takt = beatLocked(frame) && nowWall - this.taktSedan >= TAKT_SAKER.ms;
     if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) return v;   // blackout/testläge: effekten visar mörkt/testläget (som förr)
     this.beatTrust = frame.beatTrust ?? 0;
     let dropHit = this.stepDrop(frame);
@@ -365,7 +375,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     const utanDrop = this.cfg.drop === false, utanMini = this.cfg.miniDrop === false;
     if (utanDrop) { dropHit = false; this.dropBangUntil = 0; this.dropLiftUntil = 0; }
     if (utanMini) { this.miniBangUntil = 0; this.miniLiftUntil = 0; }
-    const hasBeat = beatLocked(frame);
+    const hasBeat = v.takt;
     v.effekt = this.cfg.mode === "smart" ? this.stepDirigent(info, frame, dropHit, hasBeat) : this.cfg.mode;
     this.stepPalette(frame, slag);
     { const dtMs = info.dt * 1000; let cell = this.lookPlayMs.get(this.smartMode); if (!cell) this.lookPlayMs.set(this.smartMode, cell = new Float64Array(1)); cell[0] += dtMs; }   // SPELTIDEN (pickLook: minst spelad)
@@ -534,7 +544,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // basgang - varannat look-byte tas ur toggle-poolen (parvisa/gruppvisa effekter i takt) nar takten ar last och tilliten >= 0,85.
         // LÅTMANUS: med manus avgors det per LAT i stallet for vartannat byte - varannan lat med last takt/tydlig basgang blir en
         // toggle-lat (hela laten samma gruppering); annars hade samma sektionstyp alltid hamnat pa samma paritet.
-        const takt = !allaBuild && beatLocked(frame) && this.beatTrust >= 0.85, bas = !allaBuild && bassClear && (frame.profile.bassline ?? 0) >= CLEAR_BASS_HARD;
+        const takt = !allaBuild && this.val.takt && this.beatTrust >= 0.85, bas = !allaBuild && bassClear && (frame.profile.bassline ?? 0) >= CLEAR_BASS_HARD;
         // EN KLOCKA (entempo m1, 11-09): klockans tillit står på 1,00 vid nästan varje val -> 'låst takt' ensam gjorde VARJE låt till en
         // toggle-låt (lang1815: 6/6 manusval toggles, bas 5/9 med tillit 0,90-1,00). Toggle-låten kräver nu tydlig basgång (bassClear,
         // >= CLEAR_BASS med hysteres) utöver låst takt; hård basgång (bas) räcker ensam som förr.
@@ -862,7 +872,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       } else if (frame.bpm === 0) this.phraseBeat = 0;            // tyst/ej låst → nollställ frasen
       // Räkna bara takter när BPM är PÅLITLIGT (confidence) → palettbytena
       // hamnar på riktiga fraser, inte på ett hoppigt/osäkert tempo.
-      else if (beatTick && beatLocked(frame) && ++this.phraseBeat >= this.phraseBeats) {   // EN TAKTGRIND (steg 13a): förr konfidens > 0,35
+      else if (beatTick && this.val.takt && ++this.phraseBeat >= this.phraseBeats) {   // EN TAKTGRIND (steg 13a): förr konfidens > 0,35
         this.phraseBeat = 0;
         this.pickPalette(frame.profile.bright);
       }

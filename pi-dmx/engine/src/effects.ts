@@ -769,7 +769,7 @@ export class EffectEngine {
     // så den syns, och energiskalningen (calm/intensity) dämpar den ändå i tysta partier
     // så den inte strobar i tystnad. En puls på ~rätt takt är långt bättre än ingen.
     const beatMs = beatPeriod(frame);   // EN taktperiod per ruta (förr räknad fyra gånger)
-    const hasBeat = beatLocked(frame), rawBeatMs = frame.bpm > 0 ? 60000 / frame.bpm : 0;
+    const hasBeat = this.v.takt, rawBeatMs = frame.bpm > 0 ? 60000 / frame.bpm : 0;
     this.rBeatMs = beatMs; this.stepBeatClock(frame); beatEnv = this.rBeatEnv; beatTick = this.tickNow;
     // INGEN TICK-VÄG FÖR HJÄRTSLAGET — med flit. Utan pålitlig takt tiger det hellre
     // än pulsar på lösa kicks: en puls som sitter fel är värre än ingen puls. (Grid-
