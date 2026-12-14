@@ -1,6 +1,8 @@
 [Unit]
-Description=Ljudprogrammet bredvid motorn (matning av rummet, mixern over USB)
-# Efter motorn: stunden och musikens niva hamtas darifran. Finns ingen motor vantar programmet bara.
+Description=Kalibreringen av ljudet (matning av rummet, mixern over USB)
+# PA BEGARAN (2026-12-14, agaren: "den bara ar aktiv nar den anvands"): startas fran boxens /setup (motorn kor systemctl start)
+# och avslutar sig sjalv efter tio minuter utan besok (vila.mjs). Ingen [Install]: tjansten startar aldrig med boxen.
+# Efter motorn: musikens niva hamtas darifran nar sidan fragar.
 After=audio-dmx-engine.service
 
 [Service]
@@ -9,8 +11,9 @@ WorkingDirectory=/opt/pi-dmx-ljud
 # Heap-tak 48 MB: en matning av langsta langd (20 s) tar 84 MB RSS med det taket (matt pa datorn 12-13),
 # darfor MemoryMax 128 MB. Boxen har 512 MB och motorn gar forst.
 ExecStart=/opt/node24/bin/node --max-old-space-size=48 server.mjs
-Restart=always
-RestartSec=5
+Restart=no
+# /run/pi-dmx-ljud finns medan programmet gar: motorn ser dar att kalibreringen ar igang, och sveplaset ligger dar.
+RuntimeDirectory=pi-dmx-ljud
 MemoryMax=128M
 
 # KARNA 0 (2026-12-13, agaren: ljudprogrammet ska inte krocka med lamporna). Motorn har karna 1-2 och
@@ -20,6 +23,3 @@ Nice=10
 IOSchedulingClass=idle
 
 User=root
-
-[Install]
-WantedBy=multi-user.target

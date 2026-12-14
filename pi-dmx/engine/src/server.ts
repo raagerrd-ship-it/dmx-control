@@ -238,7 +238,7 @@ export async function startServer(
   // det råa ljudet Pi:n hör just nu (spelas i webbläsaren); POST las {mixer} låser nuvarande nivå med ägarens anteckning om mixern,
   // POST las {clear:true} tar bort låsningen.
   app.get("/api/input/level", async () => ({ ...(deps.inputMeter?.status() ?? { state: "saknas" }), input: deps.cfg.audioInput, cal: deps.cfg.inputCal ?? null }));
-  ljudprogram.rutter(app);   // ljudprogrammet bredvid motorn: POST /api/input/tyst, GET /api/niva (ljudprogram.ts)
+  ljudprogram.rutter(app, deps.cfg);   // ljudprogrammet bredvid motorn: tystnad, nivå, och start av kalibrering, karaoke och diskant (ljudprogram.ts)
   app.get("/api/input/klipp.wav", async (req, reply) => {
     if (!deps.inputMeter) return reply.code(404).send({ ok: false });
     const s = Math.max(1, Math.min(8, Number((req.query as Record<string, unknown>)?.s ?? 4) || 4));
@@ -282,6 +282,7 @@ export async function startServer(
   app.post("/api/moment", async (req, reply) => {
     const m = ((req.body ?? {}) as Record<string, unknown>).moment;
     if (!isMoment(m)) return reply.code(400).send({ ok: false, error: "moment: fest | forfest | middag | karaoke | forstadans | tartan | show" });
+    if (!ljudprogram.stundGar(deps.cfg, m)) return reply.code(400).send({ ok: false, error: "karaoke kräver mixern (Flow 8) i USB" });
     const now = pressMoment(deps.cfg, m); deps.onConfigChanged?.(); broadcast(); return { ok: true, moment: now };
   });
   app.get("/api/health-log", async () => ({
@@ -563,7 +564,7 @@ export async function startServer(
           if (msg.type === "setIntensity" && typeof msg.value === "number") {
             // Vred/slider 0..1 = ljustaket (stämningarna borttagna 10-11) - samma kontrakt för KY-040 och UI.
             applyIntensity(deps.cfg, msg.value);
-          } else if (msg.type === "setMoment" && isMoment(msg.value)) {
+          } else if (msg.type === "setMoment" && isMoment(msg.value) && ljudprogram.stundGar(deps.cfg, msg.value)) {
             // BRÖLLOPSLÄGET (moment.ts): samma väg som POST /api/moment och de fysiska knapparna; tryck på aktiv stund = fest.
             pressMoment(deps.cfg, msg.value);
           } else if (msg.type === "setThemeColors") {

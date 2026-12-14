@@ -188,7 +188,9 @@ if [ ! -f /etc/audio-dmx/tls/cert.pem ]; then
   openssl req -x509 -newkey rsa:2048 -keyout /etc/audio-dmx/tls/key.pem     -out /etc/audio-dmx/tls/cert.pem -days 3650 -nodes -subj "/CN=pi-dmx.local" 2>/dev/null
 fi
 
-# LJUDPROGRAMMET (kalibrering/, 2026-12-13): egen tjanst pa karna 0 med lag prioritet, sa att det aldrig delar karna med motorn.
+# LJUDPROGRAMMET (kalibrering/, 2026-12-13): egna tjanster pa karna 0 med lag prioritet, sa att det aldrig delar karna med motorn.
+# PA BEGARAN (2026-12-14): inget av det startar med boxen. Kalibreringen (pi-dmx-ljud) startas fran /setup, karaoke
+# (pi-dmx-karaoke@pa/av) kors en gang av motorn, och diskantvakten (pi-dmx-diskant) slas pa och av fran /setup.
 # Rummets installning (lage.json), agarens mal (mal.json) och matningarna ligger kvar over en uppdatering.
 # Samma certifikat som motorns port 443, sa att telefonen bara behover godkanna ett.
 mkdir -p /opt/pi-dmx-ljud
@@ -197,6 +199,8 @@ rsync -a --delete --exclude lage.json --exclude mal.json --exclude matningar --e
 install -m600 /etc/audio-dmx/tls/key.pem /opt/pi-dmx-ljud/key.pem
 install -m644 /etc/audio-dmx/tls/cert.pem /opt/pi-dmx-ljud/cert.pem
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-ljud.service" /etc/systemd/system/pi-dmx-ljud.service
+install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-diskant.service" /etc/systemd/system/pi-dmx-diskant.service
+install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-karaoke@.service" /etc/systemd/system/pi-dmx-karaoke@.service
 
 # Gammal BLE-sidovagn (borttagen 2026-10-18) - städa bort den om den finns kvar från en äldre installation.
 if [ -f /etc/systemd/system/pi-dmx-ble.service ]; then
@@ -222,9 +226,12 @@ echo "  ✓ deploy: engine v$ENG_VER @ $GIT_SHA ($GIT_BRANCH)"
 
 echo "==> [8/8] enable + start services"
 systemctl daemon-reload
-systemctl enable --now cpu-performance codec-zero-linein dmx-helper audio-dmx-engine pi-dmx-watchdog.timer pi-dmx-ljud
+systemctl enable --now cpu-performance codec-zero-linein dmx-helper audio-dmx-engine pi-dmx-watchdog.timer
 # enable --now does not restart already-running units — force the new build live.
-systemctl restart dmx-helper audio-dmx-engine pi-dmx-ljud
+systemctl restart dmx-helper audio-dmx-engine
+# Ljudprogrammet: en aldre installation hade kalibreringen igang jamt. Diskantvakten startas om bara om den ar paslagen.
+systemctl disable --now pi-dmx-ljud 2>/dev/null || true
+systemctl try-restart pi-dmx-diskant 2>/dev/null || true
 
 echo
 echo "Done. Reboot once so /boot config + isolcpus take effect:"
