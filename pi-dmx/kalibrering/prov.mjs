@@ -74,10 +74,6 @@ lika("tal utanför reglagens område vägras", kastar, 4);
 const dk = await import("./diskant.mjs");
 lika("ratten mjukast sänker 2, 4 och 8 kHz 4 dB", dk.total([1, 0, 0, 0, 0, -2, 0, 3, 0], -4, 0), [1, 0, 0, 0, 0, -6, -4, -1, 0]);
 lika("den starkaste av ratten och automatiken gäller, de läggs inte ihop", [dk.total(dk.RAKT, -2, -3.5)[6], dk.total(dk.RAKT, -4, -1)[6], dk.total(dk.RAKT, 0, 0)[6]], [-3.5, -4, 0]);
-lika("mål: 6 dB under fest 0, vid fest -2, 6 dB över -4, och aldrig mer", [dk.autoMal(-26, -20), dk.autoMal(-20, -20), dk.autoMal(-14, -20), dk.autoMal(0, -20), dk.autoMal(-40, -20)], [0, -2, -4, -4, 0]);
-lika("paus i musiken: rör inget", dk.autoMal(-55, -20), null);
-let a2 = 0, steg2 = 0; while (a2 !== -4 && steg2 < 99) { a2 = dk.autoSteg(a2, -4); steg2++; }
-lika("full sänkning tar åtta steg (80 s), ett halvt dB i taget", [steg2, dk.autoSteg(-1, -1), dk.autoSteg(-3, 0)], [8, -1, -2.5]);
 let ef = null; for (let i = 0; i < 200; i++) ef = dk.jamna(ef, i < 100 ? -30 : -20, 2 / 30);
 lika("nivån jämnas: första värdet gäller direkt, och 200 s efter ett lyft på 10 dB står den på det nya", [10 * Math.log10(dk.jamna(null, -30, 2 / 30)), Math.round(100 * Math.log10(ef)) / 10], [-30, -20]);
 let ef2 = dk.jamna(null, -30, 2 / 30); for (let i = 0; i < 15; i++) ef2 = dk.jamna(ef2, -20, 2 / 30);
@@ -87,4 +83,18 @@ lika("karaoke på: uttag 1 och 2 skickas till effekt 1 på -10 dB", mx.karaokeBy
 lika("karaoke av: inget skickas (0), också från 7/8", mx.karaokeBytes([5], false).map((b) => [...b]), [[0xb5, 16, 0]]);
 lika("inga mikrofoner valda: inga kommandon", mx.karaokeBytes([], true).length, 0);
 kastar = false; try { mx.karaokeBytes([6], true); } catch { kastar = true; } lika("USB/BT-kanalen och okända ingångar vägras", kastar, true);
+// Karaokemodulen (karaoke.mjs) mot en låtsad mixer: rätt byte på och av, och ingenting utan mixer eller utan valda ingångar.
+const { karaoke } = await import("./karaoke.mjs");
+let fick = []; const latsas = { mikar: [0, 5], mixer: () => ({ kort: 1 }), stall: async (mikar, pa) => { fick.push(...mx.karaokeBytes(mikar, pa).map((b) => [...b])); } };
+await karaoke("pa", latsas); await karaoke("av", latsas);
+lika("karaokemodulen: på skickar uttag 1 och 7/8 till effekt 1, av tar bort", fick, [[0xb0, 16, mx.nivaTillCc(-10)], [0xb5, 16, mx.nivaTillCc(-10)], [0xb0, 16, 0], [0xb5, 16, 0]]);
+fick = []; const utan = await karaoke("pa", { ...latsas, mixer: () => null }), inga = await karaoke("pa", { ...latsas, mikar: [] });
+lika("karaokemodulen: utan mixer eller utan valda ingångar skickas inget", [fick.length, utan, inga], [0, "ingen mixer ansluten, inget ändrat", "ingen ingång är vald, inget ändrat"]);
+kastar = false; try { await karaoke("kanske", latsas); } catch { kastar = true; } lika("karaokemodulen: annat än pa och av vägras", kastar, true);
+// Vilotiden (vila.mjs): kalibreringen avslutar sig själv när ingen har besökt den, och ett besök skjuter fram slutet.
+const { vila, VILA_MS } = await import("./vila.mjs");
+const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
+let slutade = 0; const besok = vila(() => { slutade = Date.now(); }, 300); const start = Date.now();
+await vanta(200); besok(); await vanta(200); const fore = slutade; await vanta(250);
+lika("vilotiden: tio minuter, ett besök skjuter fram slutet, och sedan tar det slut", [VILA_MS, fore, slutade - start >= 480], [600000, 0, true]);
 console.log(fel ? "PROV FEL" : "PROV OK"); process.exit(fel ? 1 : 0);

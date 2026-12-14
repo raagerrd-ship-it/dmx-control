@@ -487,7 +487,7 @@ const momentButtons: Button[] = [];
 for (const mb of cfg.momentButtons ?? []) {
   if (!isMoment(mb.moment)) continue;
   const b = new Button({ chip: mb.chip, line: mb.line, activeHigh: !!mb.activeHigh });
-  const fire = () => { const now = pressMoment(cfg, mb.moment); console.log(`[stund] knapp ${mb.line} -> ${now}`); scheduleSave(cfg); server?.broadcastConfig(); };
+  const fire = () => { if (!ljudprogram.stundGar(cfg, mb.moment)) return; const now = pressMoment(cfg, mb.moment); console.log(`[stund] knapp ${mb.line} -> ${now}`); scheduleSave(cfg); server?.broadcastConfig(); };
   b.on("press", fire); b.on("longPress", fire);
   b.on("stderr", (s) => console.error("[gpiomon]", s));
   b.start(); momentButtons.push(b);

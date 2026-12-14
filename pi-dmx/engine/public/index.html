@@ -654,6 +654,14 @@
 
 </div>
 <div class="tab-pane" data-pane="mer">
+  <h1 id="ljudH" hidden>Ljud</h1>
+  <div class="card" id="ljudCard" hidden>
+    <div class="status" id="ljudStatus" style="margin-top:0"></div>
+    <div class="fx-actions" style="margin-top:10px"><button class="btn" id="ljudKal">Starta kalibreringen</button></div>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Mätning av rummet, mixerns band, nivå och tak, och mikrofonerna för karaoke. Programmet går bara medan du kalibrerar.</div>
+    <label class="tgl"><span>Lugnare diskant av sig själv</span><input type="checkbox" id="tLjudDiskant"></label>
+    <div class="status" style="margin-top:2px">På = diskanten sänks långsamt när musiken närmar sig festnivån (den sätts i kalibreringen). Av = inget program går för det. Kräver mixern i USB.</div>
+  </div>
   <h1>Ingångsnivå</h1>
   <div class="card" id="inCard">
     <div class="status" style="margin-top:0">Spela en låt med fart. Börja lågt på mixern och öka sakta tills stapeln ligger i det gröna och klippet låter rent. Lås då nivån och skriv av mixerns inställning.</div>
@@ -880,14 +888,26 @@ function setMomentUi(m) {
   curMoment = m || "fest";
   momentCard.querySelectorAll("button[data-m]").forEach((b) => b.classList.toggle("on", b.dataset.m === curMoment));
 }
-// Karaoke-knappen visas när ljudprogrammet (kalibrering/, port 8443) säger att mixern är ansluten. Finns inget ljudprogram händer inget.
-function kollaMixer() {
-  fetch("http://" + location.hostname + ":8443/api/lage").then((r) => r.json()).then((l) => {
+// LJUDPROGRAMMET (ljudprogram.ts, GET /api/ljud): Karaoke-knappen visas när mixern sitter i USB, och kortet Ljud under /setup visar om
+// kalibreringen går och om diskanten sänks av sig själv. Finns inget ljudprogram i motorn händer inget.
+function kollaLjud() {
+  fetch("/api/ljud").then((r) => r.json()).then((l) => {
     document.getElementById("momKaraoke").style.display = l.mixer ? "" : "none";
     document.getElementById("momFest").style.gridColumn = l.mixer ? "" : "1 / -1";
+    const k = document.getElementById("ljudCard"); if (!k) return;
+    document.getElementById("ljudH").hidden = false; k.hidden = false;
+    document.getElementById("ljudKal").textContent = l.kalibrering ? "Öppna kalibreringen" : "Starta kalibreringen";
+    document.getElementById("ljudKal").dataset.gar = l.kalibrering ? "1" : "";
+    document.getElementById("tLjudDiskant").checked = !!l.diskant; document.getElementById("tLjudDiskant").disabled = !l.mixer && !l.diskant;   // slås bara på med mixern i USB
+    document.getElementById("ljudStatus").textContent = (l.mixer ? "Mixern sitter i USB. " : "Ingen mixer i USB. ") + (l.kalibrering ? "Kalibreringen går och stänger sig själv efter tio minuter utan besök." : "Kalibreringen går inte.");
   }).catch(() => {});
 }
-kollaMixer(); setInterval(kollaMixer, 30000);
+kollaLjud(); setInterval(kollaLjud, 30000);
+{ const kal = document.getElementById("ljudKal"), dis = document.getElementById("tLjudDiskant");
+  const oppna = () => { location.href = "https://" + location.hostname + ":8443/setup"; };
+  if (kal) kal.onclick = () => { if (kal.dataset.gar) return oppna(); kal.disabled = true; kal.textContent = "Startar ...";
+    fetch("/api/ljud/kalibrering", { method: "POST" }).then(() => setTimeout(() => { kal.disabled = false; kollaLjud(); }, 4000)).catch(() => { kal.disabled = false; kollaLjud(); }); };
+  if (dis) dis.onchange = () => fetch("/api/ljud/diskant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: dis.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud); }
 momentCard.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-m]"); if (!b) return;
   const m = b.dataset.m;
