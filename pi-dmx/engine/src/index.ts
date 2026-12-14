@@ -543,8 +543,9 @@ if (cfg.intensityKnob) {
   }
 }
 
-// WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). Koden ligger kvar i knobRing.ts men laddas inte (spi-device
-// laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ ringblocket ur git (före 10-18).
+// WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). knobRing.ts togs bort 2026-12-14 (laddades inte; spi-device
+// laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ filen ur taggen
+// backup/fore-dodkod-20261214 och ringblocket ur git (före 10-18).
 cfg.intensityRing = null;
 
 // Rökens drifträknare tickar i RENDERLOOPEN, inte via config-meddelanden — utan
