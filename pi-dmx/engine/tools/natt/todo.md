@@ -1193,7 +1193,7 @@ tokenåtgång och tid. Skriv också vad som INTE gick och varför.
   FAST LOOK (sex jämförelser). Döm etikettändringar med `KR_MODE=<look>` (fast look) + lookbyten/min ur konsertReplay, inte med
   bank.py rakt av. Rattar i tools/konsertReplay.mjs: KR_MODE, KR_SEED (annan lookdragning), KR_TOG (lås toggle-låt-beslutet).
   Analysdomaren har ny spärr: andelen 'high' per fil högst bas + 10 procentenheter (tvavagar.py HIGH_TOL).
-- ÖGONPROV I LADAN (ägaren, i den här ordningen, en i taget): tempohoppen f757d7d; basenergin (spann 24 mot DMX_B_SPAN_DB=36,
+- ÖGONPROV I LADAN (ägaren, i den här ordningen, en i taget): tempohoppen f757d7d; basenergin (spann 24 mot 36; ratten DMX_B_SPAN_DB är borta 12-14, provet kräver en kodändring i effects.ts B_SPAN_K,
   B_PART_DIM 0,7); snabba kanterna (kommer refrängen direkt, släpper den när musiken faller, byter dirigenten för ofta?);
   Övertoning 300 ms i /setup; Uttoning/Minsta på-tid vid behov.
 - ÖPPET FÖR NATTEN (bänk, ingen deploy): (a) UPPBYGGNADEN - en mätning som håller på BÅDA mängderna (b1: det som syns före en
@@ -1211,13 +1211,13 @@ tokenåtgång och tid. Skriv också vad som INTE gick och varför.
 - KODEN ÄNDRAD I KVÄLL, INGET DEPLOYAT I LADAN: (1) TILLITEN i analysatorn (frame.beatTrust, trustStep i analyserClock.ts; 5b2c6de + 17e9760).
   (2) BASENERGIN i analysatorn (frame.bassEnergy / bassEnergyShort = basens nivå under frasens / taktens tak över 36 dB, taket i SLAG ur
   klockan; frame.bassLevel = partiets bastak mot refrängens). effects.ts mäter inte längre basen: pulsens dal (B_LO_S 0,25 s), ljusets spann
-  (B_SPAN_DB 24, provratt DMX_B_SPAN_DB), versens dämpning (B_PART_DIM 0,7) och dropläget ligger på effektsidan.
+  (B_SPAN_DB 24, låst 12-14, ingen provratt), versens dämpning (B_PART_DIM 0,7) och dropläget ligger på effektsidan.
 - ÄGARENS REGEL (11-11): analysatorn ANALYSERAR bara. Inget som formar ljuset (dal som återhämtar sig inom slaget, kurva, topp, uttoning,
   "lyft i 8 s efter drop") får ligga i analysatorn - det är effekt. Gäller alla kommande arenor och nattprov.
 - NY BASLINJE: engine/dist = denna kod. Arenan basenergi (tools/natt/arena-2026-11-11-basenergi/, .arena/basenergi): mot koden före
   (backup/fore-basenergi-i-analysatorn-20261111) +3,4 i bänken och +3,3 på kontrollmängden (takt -0,6, dynamik +5,8, koreografi +2,3).
   Kör ALDRIG bank.py --bas i .arena/basenergi (bas där = gamla koden, redan bänkad).
-- VÄNTAR PÅ ÄGARENS ÖGA I LADAN (i denna ordning): tempohoppen f757d7d; basenergin (spann 24 mot DMX_B_SPAN_DB=36 om riggen mörknar i
+- VÄNTAR PÅ ÄGARENS ÖGA I LADAN (i denna ordning): tempohoppen f757d7d; basenergin (spann 24 mot 36, kräver en kodändring i effects.ts B_SPAN_K sedan 12-14, om riggen mörknar i
   baslösa partier: megamix släckt +1,6 pe; versen på ~65 % vid 6 dB under refrängen = B_PART_DIM).
 - IDÉBANK basenergi (prova ensam, en i taget): a2 percentiltak (takt +4,4: rA 0,349, t90 10 ms - men jitter 33 ms, plattare ljus);
   a3 snabb dal på ett kvarts slag SOM EFFEKTVAL (slagK +3,7 % - men bryter mot fade-down om den går under 250 ms: får inte);

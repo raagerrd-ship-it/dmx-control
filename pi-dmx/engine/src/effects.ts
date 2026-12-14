@@ -262,12 +262,11 @@ const B_PART_DIM = 0.7, B_PART_AT = 0.5;
  *  DMX_B_CURVE/B_TOP/B_RELEASE_MS = basenergins kurva/topp/uttoning (aldrig under E_RELEASE_MS: fade-down låst); DMX_DROP_TOP = energins
  *  topp medan dropens lyft pågår; DMX_MINI_LIFT_FLOOR = minidropens lyft som golv (1 = som i dag). Fönstrets rattar
  *  (DMX_B_LO_S/B_MIN_DB/B_WIN_S/B_SUBW/DROP_WIN_S) är borta: mätningen ligger i analysatorn (frame.bassEnergy). */
-const envN = (k: string, d: number): number => { const v = process.env[k]; return v === undefined || v === '' ? d : Number(v); };
 const PB_CURVE = B_CURVE;   // 12-14: provrattarna DMX_B_CURVE/B_TOP/B_RELEASE_MS/DROP_TOP/MINI_LIFT_FLOOR sattes aldrig någonstans och är nu konstanter med samma värde (ägarens regel: inga flaggor)
 /** LJUSETS SPANN (arenan basenergi 11-11, fusionen): analysatorn mäter basens nivå över BASS_SPAN_DB (36 dB) under taket; ljuset använder
  *  de översta B_SPAN_DB. 24 = bäst i bänken och på kontrollmängden (+3,4 / +3,3) men riggen mörknar i baslösa partier (megamix släckt
- *  +1,6 pe); 36 = robustare (+1,9 / +1,5). PROVRATT för ladan: DMX_B_SPAN_DB. */
-const B_SPAN_K = BASS_SPAN_DB / envN('DMX_B_SPAN_DB', 24);
+ *  +1,6 pe); 36 = robustare (+1,9 / +1,5). Låst till 24 sedan 12-14 (provratten DMX_B_SPAN_DB är borta; ögonprovet mot 36 kräver en kodändring här). */
+const B_SPAN_K = BASS_SPAN_DB / 24;
 const PB_TOP = 0, PB_RELEASE_MS = 0;
 const PD_TOP = 0, PM_LIFT_FLOOR = 1;
 /** BASENERGIN BARA SUB+KICK (opt-in DMX_BASS_SUBKICK=1, porterat från lotus 10-15: ägaren i källaren 'känns dock som att den följer inte bara
