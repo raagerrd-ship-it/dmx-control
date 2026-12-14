@@ -28,6 +28,7 @@ import { EFFECT_MAP, EFFECT_META } from "./effects/registry.js";
 import { logHealth, getHealthLog } from "./healthLog.js";
 import { getRuntimeHealth, getAnalyserCost, getSplitStats } from "./runtimeHealth.js";
 import { getPerf } from "./perfStats.js";
+import { ljudprogram } from "./ljudprogram.js";
 
 
 // Version hämtas från package.json vid startup — ingen build-tid-magi, bara en
@@ -69,10 +70,6 @@ export interface ServerDeps {
   longRecord?: { start(seconds: number): unknown; stop(): unknown; status(): unknown; mark(kind: string): unknown; editMark?(i: number, kind: string | null): unknown; lastPath?(): string };
   /** Ingångsmätaren (inputMeter.ts): nivån de senaste 3 s och ett WAV-klipp av det råa ljudet. */
   inputMeter?: { status(): { state: string; peakDb: number; rmsDb: number; crestDb: number; nowDb: number }; wav(seconds: number): Buffer };
-  /** Ingången lämnar tystnad i ms framåt (0 = slut nu): ljudprogrammets mätsvep (audio.ts tyst). */
-  tystInput?: (ms: number) => void;
-  /** Musikens nivå ur analysatorn (frame.inputRms) sedan förra anropet, och analysatorns tystnad (frame.silent). */
-  lasNiva?: () => { db: number | null; tyst: boolean };
   /** True om ljud-pipelinen bearbetat en frame nyligen (för watchdog /health). */
   getHealthy: () => boolean;
   /** Diagnos när getHealthy() är false: "audio" | "audio-safe" | "dmx" | "". */
@@ -241,11 +238,7 @@ export async function startServer(
   // det råa ljudet Pi:n hör just nu (spelas i webbläsaren); POST las {mixer} låser nuvarande nivå med ägarens anteckning om mixern,
   // POST las {clear:true} tar bort låsningen.
   app.get("/api/input/level", async () => ({ ...(deps.inputMeter?.status() ?? { state: "saknas" }), input: deps.cfg.audioInput, cal: deps.cfg.inputCal ?? null }));
-  // LJUDPROGRAMMET BREDVID MOTORN (kalibrering/, 12-13): POST tyst {ms} = ingången lämnar tystnad så länge (mätsvepet, audio.ts tyst);
-  // GET niva = musikens nivå ur analysatorn sedan förra frågan (db av fullt, null = inget ljud har kommit) och analysatorns tystnad.
-  // En källa: diskantautomatiken frågar här i stället för att själv lyssna på mixern.
-  app.post("/api/input/tyst", async (req) => { deps.tystInput?.(Math.max(0, Number((req.body as Record<string, unknown> | null)?.ms) || 0)); return { ok: true }; });
-  app.get("/api/niva", async () => deps.lasNiva?.() ?? { db: null, tyst: true });
+  ljudprogram.rutter(app);   // ljudprogrammet bredvid motorn: POST /api/input/tyst, GET /api/niva (ljudprogram.ts)
   app.get("/api/input/klipp.wav", async (req, reply) => {
     if (!deps.inputMeter) return reply.code(404).send({ ok: false });
     const s = Math.max(1, Math.min(8, Number((req.query as Record<string, unknown>)?.s ?? 4) || 4));
