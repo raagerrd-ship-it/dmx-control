@@ -9,7 +9,7 @@ import type { EffectDef } from "./types.js";
 // kanske bara får vara Röd, Grön, Blå eller Svart" · "färgen måste alltid vara en annan än vad alla lampor kör" · "lägg på en lång
 // fade out på löparen, gör inget om två lampor smetas" · "tänk att svart är avstängd".
 // EFFEKTEN ÄGER LJUSET (own, types.ts): värdena är andel av lampans ljus, motorn lägger inget på, och 0/0/0 är släckt.
-// Samma räkning som src/lab6.ts 'linjalen' (prov: tools/linjalenProv.mjs jämför dem ruta för ruta).
+// Samma räkning som labb 6:s 'linjalen' (lab6.ts och provet tools/linjalenProv.mjs togs bort 12-14 med labbet; sista provet 12-14: ALLT OK. Finns i taggen backup/fore-labbet-bort-20261214).
 const TOP = 0.95, VOL_TAU_S = 5, VOL_REF = 0.2;                       // som stundernas närvaro (moment.ts): volymen följd över 5 s
 const SECT: [number, number, number][] = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
 const col = (s: number) => SECT[((Math.round(s) % 6) + 6) % 6];
