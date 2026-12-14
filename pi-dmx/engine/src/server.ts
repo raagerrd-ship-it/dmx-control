@@ -278,17 +278,11 @@ export async function startServer(
   // GC-stopp per sort, renderingstid och händelseloopens fördröjning per minut - alltid på (perfStats.ts, 10-16)
   app.get("/api/perf", async () => getPerf());
   // BRÖLLOPSLÄGET (moment.ts): {"moment":"middag"} - samma väg som gästsidans knappar (tryck på aktiv stund = fest).
-  app.get("/api/moment", async () => ({ moment: deps.cfg.moment ?? "fest", themeColors: deps.cfg.themeColors ?? null, lab: (deps.cfg as unknown as { labState?: unknown }).labState ?? null }));
+  app.get("/api/moment", async () => ({ moment: deps.cfg.moment ?? "fest", themeColors: deps.cfg.themeColors ?? null }));
   app.post("/api/moment", async (req, reply) => {
     const m = ((req.body ?? {}) as Record<string, unknown>).moment;
-    if (!isMoment(m)) return reply.code(400).send({ ok: false, error: "moment: fest | forfest | middag | karaoke | forstadans | tartan | show | lab | lab2 | lab3 | lab4 | lab5 | lab6" });
+    if (!isMoment(m)) return reply.code(400).send({ ok: false, error: "moment: fest | forfest | middag | karaoke | forstadans | tartan | show" });
     const now = pressMoment(deps.cfg, m); deps.onConfigChanged?.(); broadcast(); return { ok: true, moment: now };
-  });
-  // LABBET: tvinga en idé ({idea:'manen'}; '' = musiken väljer). Sparas inte (icke-uppräknelig på cfg).
-  app.post("/api/labforce", async (req) => {
-    const idea = String(((req.body ?? {}) as Record<string, unknown>).idea ?? "").replace(/[^a-z]/g, "").slice(0, 20);
-    Object.defineProperty(deps.cfg, "labForce", { value: idea, enumerable: false, configurable: true, writable: true });
-    return { ok: true, idea };
   });
   app.get("/api/health-log", async () => ({
     version: PKG_VERSION,
