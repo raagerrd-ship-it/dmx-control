@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """KULÖR MOT PARTI, MÅTTEN OCH BILDEN (2026-12-16): läser två utfiler från kulorParti.mjs (före, efter; samma inspelning).
-  python tools/kulorPartiMatt.py <fore.json> <efter.json> [--bild ut.png --fran mm:ss --till mm:ss]
+  python tools/kulorPartiMatt.py <fore.json> <efter.json> [<nu.json>] [--bild ut.png --fran mm:ss --till mm:ss --titel text --rader 'rubrik|rubrik|rubrik']
 Mått per bygge:
   1. Kulörbyten och hur många som ligger inom ett slag från ett parti- eller lookbyte, vid en låtgräns (familjen byts), eller mitt i
      ett parti. GRUND = effekternas grundkulör (beslutet). RIGG = det lamporna visar: ljuset per kulörsektor i fönster om 2 s, ett byte
@@ -79,14 +79,15 @@ def skriv(n, m):
 if __name__ == '__main__':
     a = sys.argv[1:]; fs = [x for x in a if x.endswith('.json')]
     D = [json.load(io.open(f, encoding='utf-8')) for f in fs]; M = [matt(d) for d in D]
-    for n, m in zip(('FÖRE', 'EFTER'), M): skriv(n, m)
+    for n, m in zip(('FÖRE', 'EFTER', 'NU'), M): skriv(n, m)
     if '--bild' in a:
         import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
         from matplotlib.patches import Patch
         sek = lambda s: int(s.split(':')[0]) * 60 + float(s.split(':')[1])
         t0, t1 = sek(a[a.index('--fran') + 1]), sek(a[a.index('--till') + 1])
-        fig, ax = plt.subplots(2, 1, figsize=(15, 7.6), sharex=True)
-        for axx, d, m, rub in zip(ax, D, M, ('FÖRE (kulören stegar var 16:e slag)', 'EFTER (kulören följer partiet)')):
+        RUB = a[a.index('--rader') + 1].split('|') if '--rader' in a else (u'FÖRE (kulören stegar var 16:e slag)', u'EFTER (kulören följer partiet)')
+        fig, ax = plt.subplots(len(D), 1, figsize=(15, 3.8 * len(D)), sharex=True)
+        for axx, d, m, rub in zip(ax, D, M, RUB):
             rows = [x for x in d['rows'] if t0 <= x[T] < t1]; i0 = next(i for i, x in enumerate(d['rows']) if x[T] >= t0)
             def band(y, h, vals, farg, text=None):
                 i = 0
@@ -117,8 +118,8 @@ if __name__ == '__main__':
             axx.set_title(rub, loc='left', fontsize=10); axx.set_xlim(t0, t1)
             for s in ('top', 'right', 'left'): axx.spines[s].set_visible(False)
         steg = 15 if t1 - t0 <= 300 else 30
-        ax[1].set_xticks([t for t in range(int(t0 // steg * steg), int(t1) + 1, steg) if t >= t0]); ax[1].set_xticklabels([mmss(t) for t in ax[1].get_xticks()])
-        ax[1].set_xlabel('tid i inspelningen (mm:ss); streckad linje = låtgräns, svart pil = kulörbyte på lamporna, liten triangel under = drop eller minidrop (räknas inte som kulör)')
+        ax[-1].set_xticks([t for t in range(int(t0 // steg * steg), int(t1) + 1, steg) if t >= t0]); ax[-1].set_xticklabels([mmss(t) for t in ax[-1].get_xticks()])
+        ax[-1].set_xlabel('tid i inspelningen (mm:ss); streckad linje = låtgräns, svart pil = kulörbyte på lamporna, liten triangel under = drop eller minidrop (räknas inte som kulör)')
         fig.legend(handles=[Patch(color=PF[k], label=PN[k]) for k in ('intro', 'low', 'build', 'high', 'break')], loc='upper right', ncol=5, fontsize=8, frameon=False)
         fig.suptitle(a[a.index('--titel') + 1] if '--titel' in a else '', x=0.01, ha='left', fontsize=11)
         fig.tight_layout(rect=(0, 0, 1, 0.96)); fig.savefig(a[a.index('--bild') + 1], dpi=130); print('bild:', a[a.index('--bild') + 1])
