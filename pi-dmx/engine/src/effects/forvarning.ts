@@ -24,7 +24,7 @@ export const forvarning: EffectDef = {
     const n = Math.max(1, c.count);
     // Tandordning utifran och in, vanster fore hoger vid lika avstand: 4 lampor -> 0, 3, 1, 2.
     const rank = tandOrdning(n).indexOf(c.idx);
-    const hue = c.mixedSector(Math.floor(c.sectionBars / 4)) / 6;
+    const hue = c.mixedSector(0) / 6;   // partiets kulör (12-16; förr ny kulör var fjärde takt i sektionen)
     if (c.section === "high" || ex === 0) {
       // SLAPPET: refrangen ar har - vit stot som faller pa 400 ms, sedan en full puls tills dirigenten byter.
       const e = c.sectionEntry;
