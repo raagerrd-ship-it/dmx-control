@@ -17,7 +17,7 @@ export const frasraknare: EffectDef = {
     const f = c.hasBeat ? c.beatFrac : 1 - c.kickEnv;
     const bib = ((c.beatIdx % 4) + 4) % 4, bar = Math.floor(c.beatIdx / 4);
     const inBar = (bib + c.beatFrac) / 4;                                         // 0..1 genom takten
-    const hue = c.mixedSector(Math.floor(bar / 4)) / 6;
+    const hue = c.mixedSector(0) / 6;   // partiets kulör (12-16; förr ny kulör var fjärde takt)
     // RAKNA TAKTEN PA LAMPORNA (2026-09-27): fyra lampor = fyra slag i takten. Slag k i takten slar hart pa lampa k (v->h),
     // resten far bara en svag puls - publiken ser 1-2-3-4 vandra over riggen. Forut var grundpulsen uniform (= pulse) och
     // effekten syntes bara var 4:e/8:e takt.
