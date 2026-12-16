@@ -109,8 +109,8 @@ export interface EffectContext {
    *  utifrån-in/inifrån-ut, 10-11); effekter som bygger på mitten/kanten (ring, utifrån och in) ska läsa c.lamp. */
   lamp: number;
   beatIdx: number;
-  /** KULÖRKLOCKAN: som beatIdx, men med DMX_HUE_PHRASE=1 stegar den bara vid frasgräns (16 slag) - effekterna tar kulören härifrån
-   *  ("kulörbyte per fras i stället för per takt", KONSERTSHOW 10-11). Av = beatIdx. */
+  /** KULÖRKLOCKAN: står på 0 sedan 12-16 (kulören följer partiet: dirigenten väljer, mixedSector utgår från partiets kulör).
+   *  Förr stegade den var 16:e slag (KULÖR PER FRAS 10-11). */
   hueIdx: number;
   beatFrac: number;
   beatPulse: number;

@@ -239,6 +239,9 @@ export class DmxVal {
   lookNr = 0;
   /** Paletten (låtens kulörfamilj, PALETTES[i].sectors; manuella lägen ALL_SECTORS). Effekten sätter den (setPalette) före effekterna. */
   palett: number[] = ALL_SECTORS;
+  /** PARTIETS KULÖR (12-16): platsen i paletten som effekternas grundkulör tas från. Varje sorts parti får sin första gången det
+   *  kommer i låten och samma tillbaka varje gång (stepPalette). Effekten ger den till setPalette. */
+  kulor = 0;
   /** Analysatorns drop (full drop på flanken) i denna ruta. */
   drop = false;
   /** En minidrop eller nästan-drop i denna ruta (rökbeslutet). */
@@ -289,6 +292,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** LÅTMANUS: sektionstyp -> låtens look för den (se MANUS_REL). Glöms bara på en verklig låtgräns (softenRange). */
   private manus = new Map<string, Mode>(); private manusHist = new Map<string, Mode[]>(); private secVisits = new Map<string, number>(); private visitKey = '';   // manusHist: MANUS_RETURN, sektionens looker i låten
   private songPal = -1;   // LÅTMANUS: låtens kulörfamilj (palettindex), -1 = väljs vid nästa sektion
+  private partiKulor = new Map<string, number>(); private kulorKey = '';   // LÅTMANUS: partiets kulör i låten (se stepPalette) och partiet som har den nu
   private songNo = 0; private manusTog: boolean | null = null;   // LÅTMANUS: låtnummer och om låten är en toggle-låt (null = ej avgjort)
 
   /** Misstänkt låtbyte → låt auto-rangen kalibrera om snabbt mot nya nivåer. */
@@ -297,6 +301,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     this.songPal = -1; this.songNo++; this.manusTog = null;
     if (this.manus.size) { for (const [k, m] of this.manus) this.prevSongLook.set(k, m); console.log(`[dirigent] latgrans: nytt manus (forra: ${[...this.manus].map(([k, m]) => k + '=' + m).join(' ')})`); this.manus.clear(); this.manusHist.clear(); }
     this.secVisits.clear(); this.visitKey = '';
+    this.partiKulor.clear(); if (this.kulorKey) this.partiKulor.set(this.kulorKey, this.val.kulor);   // pågående partiet behåller sin kulör över gränsen, som looken bärs
     // LÅTGRÄNS MITT I SEKTIONEN (arena tvavagar a6, 11-08): gränsen kommer ~9 s efter skarven (bakdaterad) och mitt i en sektion. Den
     // pågående sektionens look bärs tills sektionen byts - då väljer nya låtens manus (förra låtens look straffas som förr). Förr bytte
     // looken direkt på gränsen: ett bryskt byte mitt i frasen, och med fler (rätta) gränser drog lotteriet ljuset uppåt (megamix +21 %).
@@ -866,7 +871,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       const secKey = frame.section ?? '';
       if (secKey !== '') {
         // LÅTMANUS: EN kulorfamilj per lat - valjs (efter klangen) vid latens forsta sektion och galler tills en verklig latgrans
-        // (softenRange). Kuloren roterar inom familjen per fras (HUE_PHRASE). (Sektionspaletten - en palett per sektionstyp - ersatt 10-12.)
+        // (softenRange). Kuloren inom familjen foljer partiet (12-16, se nedan). (Sektionspaletten - en palett per sektionstyp - ersatt 10-12.)
         if (this.songPal < 0) { this.pickPalette(frame.profile.bright); this.songPal = this.paletteIdx; }
         this.paletteIdx = this.songPal;
       } else if (frame.bpm === 0) this.phraseBeat = 0;            // tyst/ej låst → nollställ frasen
@@ -879,6 +884,25 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       this.val.palett = PALETTES[this.paletteIdx].sectors;   // effekten sätter paletten (setPalette) före effekterna
     } else {
       this.val.palett = ALL_SECTORS;             // manuella lägen: obegränsad färg
+    }
+    // KULÖREN FÖLJER PARTIET (12-16, ägaren valde "Kulören följer partiet"; förr stegade effekternas kulörklocka var 16:e slag oavsett
+    // parti). Partiet = manusets nyckel (visitKey, sätts i lookbytet; manuella lägen har inget manus och följer analysatorns sektion).
+    // Första gången i låten får partiet den minst använda kulören som varken förra partiet har eller motparten i paret vers/refräng,
+    // sedan samma varje gång. Låtgränsen nollar (softenRange).
+    const parti = this.cfg.mode === "smart" ? this.visitKey : frame.section ?? '';
+    if (parti !== '' && parti !== this.kulorKey) {
+      let k = this.partiKulor.get(parti);
+      if (k === undefined) {
+        const forra = this.kulorKey === '' ? -1 : this.val.kulor, mot = this.partiKulor.get(parti === 'high' ? 'low' : parti === 'low' ? 'high' : '') ?? -1;
+        let bast = Infinity; k = 0;
+        for (let i = 0; i < 3; i++) {
+          if (i === forra || i === mot) continue;
+          let n = 0; for (const x of this.partiKulor.values()) if (x === i) n++;
+          if (n < bast) { bast = n; k = i; }
+        }
+        this.partiKulor.set(parti, k);
+      }
+      this.kulorKey = parti; this.val.kulor = k;
     }
   }
 }

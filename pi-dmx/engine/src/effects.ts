@@ -19,7 +19,7 @@ import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränse
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
 import { EFFECT_MAP, modulateOf } from "./effects/registry.js";
-import { setPalette, currentPalette, mixedSector } from "./effects/palette.js";
+import { setPalette, currentPalette, mixedSector, familySector } from "./effects/palette.js";
 import type { DmxInfo } from "./kedjan/input.js";       // rutans information (INPUT): frame, klockan, kicken
 import type { DmxVal } from "./kedjan/dmxDirigent.js";    // dirigentens val (ritningen steg 8): looken, paletten, drop- och minidropfönstren
 /** KONSERTLÄGET (DMX_CONCERT=1, ägaren i ladan 2026-10-11: "konsert-mode skall ju vara show, inte lite lätt pulserande i samma färg på alla
@@ -38,8 +38,9 @@ const MINI_LIFT_FALL_MS = 1500;   // fallet tillbaka efter minidropens lyft (lyf
  *  effekter som lever på basen (pulse av, energy på) slutade pulsa. Nu ett golv på 70 %: energin hålls uppe, bastrycket pulsar ovanför. */
 // (DROP_LIFT_FLOOR - lyftet som golv efter en drop - 0 sedan STANDARD 2026-11-08 (drop-trion, förr 0,7), raden borttagen 11-09 som död kod.)
 const DROP_LIFT_FALL_MS = 3000;   // energin glider tillbaka efter dropens lyft (lyftets längd DROP_LIFT_MS och kommentaren ligger i dirigenten, kedjan/dirigent.ts)
-/** KULÖR PER FRAS (opt-in DMX_HUE_PHRASE=1, 10-11, KONSERTSHOW): effekternas kulörklocka ctx.hueIdx stegar bara vid frasgräns (16 slag på
- *  effektklockan) i stället för per takt/slag - konsertbänken mätte 17-21 kulörbyten/min. Rörelse och puls följer fortfarande beatIdx. */
+/** KULÖREN FÖLJER PARTIET (12-16, ägaren valde "Kulören följer partiet"; backup/fore-kulor-parti-20261216): dirigenten ger varje sorts
+ *  parti en kulör ur låtens familj (DmxVal.kulor, stepPalette) och mixedSector utgår från den. Kulörklockan ctx.hueIdx står därför på 0
+ *  (förr KULÖR PER FRAS 10-11: den stegade var 16:e slag oavsett parti). Rörelse och puls följer fortfarande beatIdx. */
 // (FULL OPPNAR RIGGEN / DMX_TIER_OPEN borttagen 10-12: ett golv på energin - sektionstaket och basenergin tar det, se B_CURVE.)
 /** REFRÄNGEN LYSER STARKAST OCH SLÅR HÅRDAST (ägaren 10-12: "i refräng vill man ha takten så den känns så mycket som möjligt" +
  *  "lampor skall lysa olika och inte alla vara tända - justera hur vi beräknar ljusstyrkan i sektionerna"). Måttet är den LJUSASTE
@@ -387,7 +388,7 @@ export class EffectEngine {
     // de lika - känns inte naturligt när den hoppar till och sen tillbaka'): liftK ovan lyfter de tända lamporna mot fullt i sin egen kulör,
     // släckta förblir släckta och mönstret står kvar. (Förr 10-13: alla lampor kopierade den tända lampans kulör, miniColEnv.)
     if (this.dropColEnv > 0.005) {   // full drop: dropfarg per lampa + vit karna i toppen (agaren 10-08), blandas in med dropColEnv
-      const d = hsvToRgb(mixedSector(this.dropSector + ctx.idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
+      const d = hsvToRgb(familySector(this.dropSector + ctx.idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
       for (let c = 0; c < 3; c++) rgb[c] += ((d[c] + (1 - d[c]) * vit) - rgb[c]) * k;
     }
     return rgb;
@@ -893,7 +894,7 @@ export class EffectEngine {
     this.activeMode = effMode;
 
     // REGI-LAGER: låtens kulörfamilj (dirigentens palett, vald efter klangen) sätts här, före effekterna.
-    setPalette(v.palett);   // PALETTEN: dirigentens val (stepPalette, kedjan/dirigent.ts)
+    setPalette(v.palett, v.kulor);   // PALETTEN OCH PARTIETS KULÖR: dirigentens val (stepPalette, kedjan/dmxDirigent.ts)
 
     // Advance the wave phase by dt so speed changes glide instead of jumping. (dtSec: se EN KLOCKA PER RUTA)
     // Silence gate: below threshold for 250 ms → fade the effect out over ~0.25 s
@@ -947,7 +948,7 @@ export class EffectEngine {
       // Golden-ratio walk over the lamps too — mixed order, never the same
       // lamp twice in a row, all lamps hit evenly.
       this.dropPos = Math.floor(((this.dropCount * 0.61803398875) % 1) * count);
-      this.dropSector = mixedSector(this.dropCount);
+      this.dropSector = familySector(this.dropCount);
       this.dropFired[this.dropPos] = now;
       this.dropHue[this.dropPos] = this.dropSector / 6;
     }
@@ -1042,7 +1043,7 @@ export class EffectEngine {
     ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
     ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
     ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
-    ctx.beatIdx = beatIdx; ctx.hueIdx = Math.floor(beatIdx / 16) * 16; ctx.beatFrac = beatFracFx; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
+    ctx.beatIdx = beatIdx; ctx.beatFrac = beatFracFx; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
     // TVAGRUPPERING: vaxlar per look (smartCount) och var 32:e slag - "skiftar ibland mellan varannan och inre/yttre".
     ctx.grouping = (((v.lookNr + (beatIdx >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
     // LAMPORDNINGEN VÄXLAR (ägaren i ladan 10-11 21:5x: "effekten som togglar mellan lampor, vore snyggt om den inte alltid kör samma
