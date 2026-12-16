@@ -169,7 +169,7 @@ const SWITCH_ON = 4;   // fras r0: ettan
  *  för 4:e gången eller fler i samma låt får den NÄSTA look - minst spelad ur sektionens manusHist, annars ny ur poolen - i stället för
  *  manusets. 1:a-3:e gången oförändrade (refrängen känns igen). Drop-bytet orört. natt --snabb: mega tryckvag 36 -> 21 %, lampspr 83 -> 88,
  *  dropsprång hög 0,44 -> 0,50, r 0,12 -> 0,17, ljusLag mega 35 -> 15 ms; återseende 78 -> 65 %, hör ihop 84 -> 81. Från 3:e: lampspr 83 -> 74. */
-const HIGH_VARV = 4;
+const HIGH_VARV = 3;   // 4 -> 3 (12-16, ägaren i ladan: 'känns som många lika just nu', ja till tredje gången; live 8 min: 12 effekter på 30 byten, 3-5 per låt)
 /** BUILD_TOPP (STANDARD 2026-11-08, ladan 11-07 godkänt; förr PROV DMX_BUILD_TOPP): i builden väljs bland topp-MIX_TOP_FRAC av poolen i stället för MANUS_TOP
  *  (kvällen: 38 av 39 fria build-val hade ankare -> bara topp-2 av 16, pulse/stegring/sug/gryning valdes aldrig). */
 /** ALLA LOOKER (prov 2026-10-09, STANDARD sedan 2026-10-10 - agaren i ladan; kraven ligger i registry.ts). Tva dirigentregler:
