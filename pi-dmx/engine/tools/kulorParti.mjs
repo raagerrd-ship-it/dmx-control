@@ -15,7 +15,8 @@ const { defaultConfig, fixtureRoles } = await imp("config.js"); const { EFFECT_K
 const pal = await imp("effects/palette.js");
 const cfg = JSON.parse(JSON.stringify(defaultConfig));
 cfg.mode = "smart"; cfg.energyDrivesMode = true; cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true;
-cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
+const BARA = process.env.KP_BARA || "";   // KP_BARA=<effekt>: dirigenten har bara den effekten att välja (mätning per effekt, läget smart kvar)
+cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = !BARA || k === BARA;
 for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
 const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = fx.address - 1; const at = (r) => { const i = roles.indexOf(r); return i < 0 ? -1 : base + i; }; return { r: at("r"), g: at("g"), b: at("b"), dim: at("dim") }; });
 const an = new Analyser(JSON.parse(JSON.stringify(defaultConfig))); an.clock = new BeatFeed(); an.setGainLock(true, 1);
