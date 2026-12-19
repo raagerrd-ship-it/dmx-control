@@ -102,7 +102,7 @@ const an = liveAnalyser(flag("--egen-cfg") ? ladanCfg(defaultConfig) : BeatFeed.
 if (!flag("--agc")) an.setGainLock(true, 1);
 // LATGRANSENS SIDOKEDJA och taktvägen som i index.ts: hopp.js. Klockan ar Date.now = den virtuella.
 const EV = [];   // {t, typ, txt}
-let tNow = 0, lastCharShift = 0, lastTempoShift = 0;
+let tNow = 0, lastCharShift = 0;
 const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => EV.push({ t: tNow, typ: 'grans' }) }), bounds = hopp.bounds;
 
 // Klockan FORE motorn skapas (matfallan ovan).
@@ -144,7 +144,6 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
   an.setVirtualClock(flag("--epok-fel") ? ms : ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   tNow = tS; const fr = hopp.analys(buf); hopp.koppla(fr);   // TAKTMATNINGEN SOM LIVE (hopp.js)
   if (bounds.charShiftCount !== lastCharShift) { lastCharShift = bounds.charShiftCount; EV.push({ t: tS, typ: 'karaktar' }); }
-  if (bounds.tempoShiftCount !== lastTempoShift) { lastTempoShift = bounds.tempoShiftCount; EV.push({ t: tS, typ: 'tempo', fran: bounds.tempoShiftFrom, till: bounds.tempoShiftTo }); }
   if (process.env.ST_ONS) { ONS.push(+(fr.onset?.kick ?? 0).toFixed(4)); ANC.push(cfg.beat ? [cfg.beat.anchorMs - EPOCH, cfg.beat.bpm] : null); }
   if (process.env.ST_PHASE2 && cfg.beat && cfg.beat.bpm > 0) { const bm = 60000 / cfg.beat.bpm; const ph = ((((ms - cfg.beat.anchorMs) % bm) + bm) % bm) / bm; const bi = Math.floor(ph * 40); PH2[bi] += (fr.onset?.kick ?? 0); PH2N[bi]++; }
   if (fr.kick) { if (!kickPending) kickAtS = tS; kickPending = true; }                                   // tappa ingen kick mellan renderrutorna
