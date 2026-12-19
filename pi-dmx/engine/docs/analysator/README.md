@@ -5,25 +5,26 @@ ruta för ruta. Koden har bara korta etiketter; allt som stod i kommentarerna li
 
 ## Delarna
 
-| fil | klass, fält på analysatorn | vad den gör | steg | rader |
+| fil | klass, fält på analysatorn | vad den gör | steg | rader (2026-12-19) |
 |---|---|---|---|---|
-| `analyser.ts` | `Analyser` | ordningen: vilka steg som körs, i vilken tråd, ramen ut, delningen snabb/långsam | `process`, `fillFrame` | 1 057 |
-| `analyserFack.ts` | | facken: rattarna, de delade konstanterna, `stabilise`, typerna och facken (`HopOut`; flytten 2026-11-21) | | 53 |
-| `analyserClock.ts` | `BeatFeed` | TAKT: tempo, rutnät, etta, tillit | `update` | 493 |
-| `boundaryDetector.ts` | `BoundaryDetector` | LÅTBYTE: tystnad och låtens form (bara DMX) | `tick`, `pushSpectrum` | 276 |
-| `analyserDrop.ts` | `DropDetector`, `drop` | DROP: flanken, slam-kandidaten, minidrop, lyft/nästan-drop/stopp | `dropStep` | 208 |
-| `analyserSection.ts` | `SectionTracker`, `sections` | sektioner: block, rang, upprepning, förutsägelse | `sectionHop`, `sectionAggStep` | 357 |
-| `analyserSpectrum.ts` | `SpectrumBands`, `bands` | snabba banden per hopp, stor-FFT:ns band, flöde, onsets, trumkittets hi-hat och virvel | `fastBandStep`, `bigStep`, `rates` | 174 |
-| `analyserFft.ts` | `SmallFft`, `fft` | lilla FFT:n: fönstrets rms, energi, flöde, kickflöde, centroid (utjämnade), snabba bandens magnitud | `hopStep`, `init` | 136 |
-| `analyserLevel.ts` | `LevelTracker`, `levels` | nivå: AGC, tystnad, intensitet, nivåtak och topp-zon | `hopStep`, `rates` | 137 |
-| `analyserKick.ts` | `KickDetector`, `kicks` | anslag i snabba vägen och kickens förfining | `hopStep` | 106 |
-| `analyserRiser.ts` | `RiserDetector`, `riser` | uppbyggnad: riser och buildUp (låg prio, ägaren 11-14) | `riserStep` | 48 |
-| `analyserBass.ts` | `BassTracker`, `bass` | basenergin per slag, basgången | `bassEnergyStep`, `stepBassline` | 49 |
-| `analyserCharacter.ts` | `CharacterProfile`, `character` | låtens långsamma karaktärsprofil | `profileStep` | 37 |
-| `split.ts`, `slowWorker.ts` | | rörledningen mellan snabba tråden och arbetstråden | | 330 |
+| `analyser.ts` | `Analyser` | ordningen: vilka steg som körs, i vilken tråd, ramen ut, delningen snabb/långsam | `process`, `fillFrame` | 708 |
+| `analyserFack.ts` | | facken: rattarna, de delade konstanterna, `stabilise`, typerna och facken (`HopOut`; flytten 2026-11-21) | | 196 |
+| `analyserClock.ts` | `BeatFeed` | TAKT: tempo, rutnät, etta, tillit | `update` | 644 |
+| `boundaryDetector.ts` | `BoundaryDetector` | LÅTBYTE: tystnad och låtens form (bara DMX) | `tick`, `pushSpectrum` | 310 |
+| `analyserDrop.ts` | `DropDetector`, `drop` | DROP: flanken, slam-kandidaten, minidrop, lyft/nästan-drop/stopp | `dropStep` | 318 |
+| `analyserSection.ts` | `SectionTracker`, `sections` | sektioner: block, rang, upprepning, förutsägelse | `sectionHop`, `sectionAggStep` | 315 |
+| `analyserSpectrum.ts` | `SpectrumBands`, `bands` | snabba banden per hopp, stor-FFT:ns band, flöde, onsets, trumkittets hi-hat och virvel | `fastBandStep`, `bigStep`, `rates` | 187 |
+| `analyserFft.ts` | `SmallFft`, `fft` | lilla FFT:n: fönstrets rms, energi, flöde, kickflöde, centroid (utjämnade), snabba bandens magnitud | `hopStep`, `init` | 120 |
+| `analyserLevel.ts` | `LevelTracker`, `levels` | nivå: AGC, tystnad, intensitet, nivåtak och topp-zon | `hopStep`, `rates` | 122 |
+| `analyserKick.ts` | `KickDetector`, `kicks` | anslag i snabba vägen och kickens förfining | `hopStep` | 111 |
+| `analyserRiser.ts` | `RiserDetector`, `riser` | uppbyggnad: riser och buildUp (låg prio, ägaren 11-14) | `riserStep` | 38 |
+| `analyserBass.ts` | `BassTracker`, `bass` | basenergin per slag, basgången | `bassEnergyStep`, `stepBassline` | 68 |
+| `analyserCharacter.ts` | `CharacterProfile`, `character` | låtens långsamma karaktärsprofil | `profileStep` | 53 |
+| `split.ts`, `slowWorker.ts` | | rörledningen mellan snabba tråden och arbetstråden | | 310 |
 
-En del når analysatorns delade signaler via `this.a` (t.ex. `this.a.lvlSmooth`); analysatorn och de andra delarna når delen via
-dess fält (t.ex. `this.drop.dropCount`). Det en del läser via `this.a` ÄR dess insignaler.
+En del läser de andra delarnas fack via konstruktorns `r` (ett `<Del>Reads`, t.ex. `SectionReads`: bara det som står där går att nå) och
+lämnar ut i sitt eget fack `o` (t.ex. `SectionOut`); facken står i `analyserFack.ts`. Det som står i `<Del>Reads` ÄR delens insignaler.
+(Förr `this.a`; borta sedan flytten 2026-11-21.)
 
 ## Gå igenom en analys för sig
 
@@ -46,8 +47,17 @@ dess fält (t.ex. `this.drop.dropCount`). Det en del läser via `this.a` ÄR des
 - Ren omflyttning ska bevisas: `bash tools/refaktor/bevis.sh` jämför varje fält i varje ruta mot ett fryst bygge
   (`.arena/ref/dist0`, taggen `backup/fore-uppdelning-20261114`) och DMX-utgångens md5; `bash tools/refaktor/kommentarbevis.sh`
   visar att bara kommentarer/blanktecken ändrats. Bryta ut mer: `tools/refaktor/brytut.mjs` med en fil i `tools/refaktor/delar/`.
-- Filerna är gemensamma med lotus-light-link (`pi/src/audio-analyser/`, samma byte, 13 filer i `ANALYSER_SHARED.md5`).
+- Filerna är gemensamma med lotus-light-link (`pi/src/audio-analyser/`, samma byte, 16 filer i `ANALYSER_SHARED.md5`).
   DMX är källan; lotus portas efteråt. Anteckningarna finns bara här.
+
+## Struket 2026-12-19 (död last, ägaren: "gör dessa rensningar")
+
+- Ramfältet `midHiDb` och bandens `fbDbRaw` (analyser.md, analyserSpectrum.md).
+- Sektionens fem särdrag med vikt 0 och upprepningsminnet v2 bakom `SECTION_REPEAT` (analyserSection.md).
+- Tempoväxlingen i `boundaryDetector.ts` (boundaryDetector.md).
+- Tre profilrader utan läsare i `analyserProfile.ts` (DMX): `SECTION_AGG`, `SIL_CLEAR_PENDING`, `FAST_BANDS`. `SIL_CLEAR_PENDING` stod kvar i väntan på
+  ägarens val om nollningen; raden hade ingen verkan (läsaren borttagen 11-12). Lotus profil saknade dem redan.
+- Bevisat mot det frysta bygget `.arena/ref/dist-fore-dodlast` (taggen `backup/fore-dodlast-20261219`); `midHiDb` står i provens `BORT`-lista.
 
 ## Mätt vid uppdelningen
 
