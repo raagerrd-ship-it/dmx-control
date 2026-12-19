@@ -73,9 +73,10 @@ export class LevelOut {
 }
 /** SPEKTRUMET. Banden förblir Float32Array. sink = förr specSink. */
 export class SpectrumOut {
-  static readonly TRAD = { bandAbs: 'L', bandDbRaw: 'L', bandLvl: 'L', bandOn: 'L', fbOn: 'S', bigN: 'L', sink: 'S', hatHit: 'S', snareHit: 'S', bodyDb: 'UT' } as const satisfies Taggat<SpectrumOut>;
+  static readonly TRAD = { bandAbs: 'L', bandDbRaw: 'L', bandLvl: 'L', bandOn: 'L', chroma: 'L', fbOn: 'S', bigN: 'L', sink: 'S', hatHit: 'S', snareHit: 'S', bodyDb: 'UT' } as const satisfies Taggat<SpectrumOut>;
   readonly bandAbs = new Float32Array(8); readonly bandDbRaw = new Float32Array(8);   // absolut magnitud före AGC, rå dB
   readonly bandLvl = new Float32Array(8); readonly bandOn = new Float32Array(8); readonly fbOn = new Float32Array(8);
+  readonly chroma = new Float32Array(12);   // tonklasserna: stor-FFT:ns effekt per halvton (C..H), 370–3500 Hz
   bigN = 0;   // räknare: stor-FFT:er (förr flaggan secSpecDirty)
   sink: ((mag: Float32Array, binHz: number) => void) | null = null;
   hatHit = 0; snareHit = 0;   // trumkittet: hi-hat och virvel (förr på Analyser)
@@ -95,8 +96,8 @@ export class KickOut {
  *  bpm/conf UT (kedjan steg 4, EN tempokälla): klockan i workern skriver dem i workerns analysator (taktvägens setClock), huvudtråden
  *  får dem ur taktvägens svar (HopLaneFast). Platserna i S står tomma. */
 export class ClockOut {
-  static readonly TRAD = { bpm: 'UT', conf: 'UT', src: 'S' } as const satisfies Taggat<ClockOut>;
-  bpm = 0; conf = 0;
+  static readonly TRAD = { bpm: 'UT', conf: 'UT', src: 'S', barPos: 'L' } as const satisfies Taggat<ClockOut>;
+  bpm = 0; conf = 0; barPos = -1;   // barPos: klockans läge i takter sedan rutnätets ankare (heltal = etta), -1 = ingen känd etta; för stenarna i workern
   src!: { beat?: BeatGrid | null };
   constructor() { stabilise(this); }
 }
@@ -142,14 +143,22 @@ export class CharacterOut {
   readonly profile = new Profil(); finns = true;
 }
 
+/** FORMEN (12-19): del = delens nummer i låten (0 = ny), sakerhet = likheten mot samma takt förra gången, taktIDel = taktens nummer i delen,
+ *  langdForra = delens längd i takter förra gången, kvar = takter kvar enligt förra gången, takter = hela takter hittills i låten. */
+export class FormOut {
+  static readonly TRAD = { del: 'L', sakerhet: 'L', taktIDel: 'L', langdForra: 'L', kvar: 'L', takter: 'L', finns: 'K' } as const satisfies Taggat<FormOut>;
+  del = 0; sakerhet = 0; taktIDel = 0; langdForra = 0; kvar = 0; takter = 0; finns = true;
+  constructor() { stabilise(this); }
+}
+
 /** Registret: ett fack per sten. */
 export const FACK = { hop: HopOut, fft: FftOut, level: LevelOut, spectrum: SpectrumOut, kick: KickOut, clock: ClockOut,
-  section: SectionOut, bass: BassOut, riser: RiserOut, drop: DropOut, character: CharacterOut } as const;
+  section: SectionOut, bass: BassOut, riser: RiserOut, drop: DropOut, character: CharacterOut, form: FormOut } as const;
 export type FackNamn = keyof typeof FACK;
 export type Fack = { [N in FackNamn]: InstanceType<(typeof FACK)[N]> };
 export function makeFack(wallNow: () => number): Fack {
   return { hop: new HopOut(wallNow), fft: new FftOut(), level: new LevelOut(), spectrum: new SpectrumOut(), kick: new KickOut(), clock: new ClockOut(),
-    section: new SectionOut(), bass: new BassOut(), riser: new RiserOut(), drop: new DropOut(), character: new CharacterOut() };
+    section: new SectionOut(), bass: new BassOut(), riser: new RiserOut(), drop: new DropOut(), character: new CharacterOut(), form: new FormOut() };
 }
 
 type TagAv<N extends FackNamn> = (typeof FACK)[N]['TRAD'];
@@ -191,6 +200,6 @@ export function off(name: string, fack: { finns: boolean; neutral?(): void }): n
   console.log(`[analysator] sten av: ${name}`);
   return null;
 }
-const STENAR = ['kick', 'bass', 'drop', 'riser', 'character', 'section'] as const;
-/** Ramens stenarAv: en bit per avstängd sten (1 kick, 2 bas, 4 drop, 8 uppbyggnad, 16 karaktär, 32 sektion). */
+const STENAR = ['kick', 'bass', 'drop', 'riser', 'character', 'section', 'form'] as const;
+/** Ramens stenarAv: en bit per avstängd sten (1 kick, 2 bas, 4 drop, 8 uppbyggnad, 16 karaktär, 32 sektion, 64 form). */
 export function stenarAv(f: Fack): number { let m = 0; for (let i = 0; i < STENAR.length; i++) if (!f[STENAR[i]].finns) m |= 1 << i; return m; }
