@@ -962,7 +962,7 @@ export class EffectEngine {
     // ── LOUDNESS — PORTAD FRÅN LOTUS (piEngine.js:2126-2243, DEFAULT_CAL:166-239) ──
     // Ägarens observation: energidrivningen känns mycket bättre i Lotus. Orsaken är
     // TRE saker Lotus gör som den gamla bredbandiga linjära gasen inte gjorde:
-    //  1. Driv från MID+DISKANT (frame.midHiDb, vikt 1.3) + lite bas (bodyDb, 0.25).
+    //  1. Driv från MID+DISKANT (ramfältet midHiDb, borttaget 2026-12-19; vikt 1.3) + lite bas (bodyDb, 0.25).
     //     Bredband är i praktiken en basmätare (~3.9 dB dynamik); mid/diskant bär ~3×
     //     mer, så dynamiken finns där.
     //  2. dB-FÖNSTER: mappa ett FAST 10 dB-fönster till 0..1 med ett långsamt (~60 s)

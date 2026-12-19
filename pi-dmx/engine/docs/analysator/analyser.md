@@ -489,11 +489,10 @@ På raden: per-band NIVÅ (AGC 0..1)
  låtens första refräng är referensen det starkaste partiet hittills. Hur mycket ett svagare parti ska dämpas väljer konsumenten.
 ```
 
-### midHiDb
+### midHiDb (borttaget 2026-12-19)
 
-```text
- ABSOLUT mid+diskant-niva i dB (band 3-7, >250 Hz), RMS-kombinerad, ingen AGC.
-```
+Var: ABSOLUT mid+diskant-niva i dB (band 3-7, >250 Hz), RMS-kombinerad, ingen AGC. Ingen läste ramfältet (effekterna, kedjan, sidan,
+verktygen och lotus genomsökta); det kostade fem `pow` och en `log10` per hopp. Andelarna `subShare`/`midHiShare` står kvar.
 
 ### onset
 

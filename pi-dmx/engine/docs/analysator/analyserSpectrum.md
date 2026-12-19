@@ -158,11 +158,7 @@ Vid `} else {`:
 ```text
 512-FFT:ns binnar (fbMag fylls i process()), flux mot förra hoppet
 ```
-Vid `if (b >= 3) this.fbDbRaw[b] = 20 * Math.log10(avg + 1e-7);`:
-
-```text
-bara band 3-7 läses (midHiDb)
-```
+`fbDbRaw` (band 3-7 i dB, enda läsare ramfältet `midHiDb`): borttaget 2026-12-19 tillsammans med `midHiDb` (analyser.md).
 
 ### bigStep()
 

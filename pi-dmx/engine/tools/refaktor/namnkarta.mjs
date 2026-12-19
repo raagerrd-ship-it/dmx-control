@@ -4,7 +4,7 @@ export const NAMN = new Map([
   ['levelVsHighDb', 'sectionLevelVsHighDb'], ['inZone', 'levelInZone'], ['breaking', 'levelBreaking'],
 ]);
 // Ramfält som togs bort (steg 24, ägaren 11-22: "Om det är gammalt för test så ta bort"): proven hoppar över dem när referensen har dem.
-export const BORT = new Set(['levelRaw', 'dropRiseDb', 'repeatSection']);
+export const BORT = new Set(['levelRaw', 'dropRiseDb', 'repeatSection', 'midHiDb']);   // midHiDb: ingen läsare, borta 2026-12-19
 // Nya ramfält (referensen saknar dem): stenarAv (bit per avstängd sten, flytten 11-21), steg 30 dropMiniBack (minidroppens analys från effektlagret
 // till Drop, ägaren 11-22: "Lägg in"), steg 34 dropKeys/dropNear (nyckelknippornas läge).
 // Paritetsprovet fäller ett nytt fält som inte står här.
