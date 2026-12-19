@@ -12,13 +12,6 @@ export interface SpectrumReads {
   fft:   Ser<'S', 'fft', 'fbMag' | 'fbPrevMag'>;   // lilla FFT:ns magnitud, nu och förra hoppet
 }
 
-/** Binens tonklass (0 = C), A = 440 Hz. */
-function tonklasser(binHz: number, n: number): Uint8Array {
-  const t = new Uint8Array(n);
-  for (let i = 1; i < n; i++) t[i] = ((Math.round(12 * Math.log2(i * binHz / 440)) + 9) % 12 + 12) % 12;
-  return t;
-}
-
 export class SpectrumBands {
   private readonly h: SpectrumReads['hop']; private readonly lv: SpectrumReads['level']; private readonly ff: SpectrumReads['fft'];
   constructor(r: SpectrumReads, private readonly o: SpectrumOut) {   // läser: r, lämnar ut: o
@@ -26,7 +19,6 @@ export class SpectrumBands {
     stabilise(this);
   }
   private bigCounter = 0;   // decimering av 2048-FFT:n
-  private pc: Uint8Array | null = null; private pcLo = 0; private pcHi = 0;   // binens tonklass, 370–3500 Hz
   fftBig!: FFT;   // DUBBEL-FFT
   windowBig!: Float32Array;
   windowedBig!: Float32Array;   // scratch
@@ -143,7 +135,6 @@ specCopy = new Float32Array(0);specN = 0;  aBandLvl = 0;
       for (let i = n1; i < B; i++) out[i] = buf[i - n1] * w[i]; }
     this.fftBig.realTransform(this.specBig, this.windowedBig);
     const specBig = this.specBig, magBig = this.magBig, magMax = this.magBigMax;
-    if (!this.pc) { const hz = this.h.cfg.audio.rate / this.bufferBig.length; this.pcLo = Math.ceil(370 / hz); this.pcHi = Math.min(magMax, Math.floor(3500 / hz)); }
     for (let i = 0; i < magMax; i++) {
       const re = specBig[2 * i], im = specBig[2 * i + 1];
       magBig[i] = Math.sqrt(re * re + im * im);
@@ -151,8 +142,6 @@ specCopy = new Float32Array(0);specN = 0;  aBandLvl = 0;
 
     if (this.h.bigOn) { const k = ++this.specN, R = this.specRing!, o = (k % SPEC_SLOTS) * SPEC_MAX, L = this.specCopy.length; for (let i = 0; i < L; i++) R[o + i] = magBig[i]; }   // magBigView = magBig[0..magBigMax), specCopy ryms (ingen vy per stor-FFT)
     else this.o.sink?.(this.magBigView, this.h.cfg.audio.rate / this.bufferBig.length);
-    { const pc = this.pc ?? (this.pc = tonklasser(this.h.cfg.audio.rate / this.bufferBig.length, magMax)), c = this.o.chroma;   // TONKLASSERNA
-      c.fill(0); for (let i = this.pcLo; i < this.pcHi; i++) c[pc[i]] += magBig[i] * magBig[i]; }
     const gated = this.lv.activeMs > 0;
 
 

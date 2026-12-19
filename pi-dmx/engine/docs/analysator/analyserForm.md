@@ -1,5 +1,7 @@
 # analyserForm.ts - låtens form (stenen "form", 2026-12-19)
 
+**BACKAD 2026-12-19 (ägaren: "Ta bort den, gå till taktarten"): koden finns inte i `src`. Den ligger i commit 400f928e; `tools/formMatt.mjs` går bara mot ett bygge av den commiten. Texten nedan beskriver försöket och varför det inte bar.**
+
 Ägaren 12-19: analysatorn ska känna igen att en del av låten kommer tillbaka ur ljudets likhet (inte ur energin) och säga hur lång
 delen var förra gången. **Ingen läser stenen än** (dirigenten och ljuset är bit-lika: md5 lika i sju stunder, odelad och delad
 analysator). **Mätt 12-19: metoden bär inte för förvarningen** (se nedan). Den gamla upprepningen i `analyserSection.ts` (REPEAT,

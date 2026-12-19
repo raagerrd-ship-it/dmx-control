@@ -20,7 +20,6 @@ ruta för ruta. Koden har bara korta etiketter; allt som stod i kommentarerna li
 | `analyserRiser.ts` | `RiserDetector`, `riser` | uppbyggnad: riser och buildUp (låg prio, ägaren 11-14) | `riserStep` | 48 |
 | `analyserBass.ts` | `BassTracker`, `bass` | basenergin per slag, basgången | `bassEnergyStep`, `stepBassline` | 49 |
 | `analyserCharacter.ts` | `CharacterProfile`, `character` | låtens långsamma karaktärsprofil | `profileStep` | 37 |
-| `analyserForm.ts` | `FormTracker`, `form` | låtens form: delen som kommer tillbaka och dess längd förra gången (12-19, ingen läser den än, bär inte än) | `step` | 114 |
 | `split.ts`, `slowWorker.ts` | | rörledningen mellan snabba tråden och arbetstråden | | 330 |
 
 En del når analysatorns delade signaler via `this.a` (t.ex. `this.a.lvlSmooth`); analysatorn och de andra delarna når delen via

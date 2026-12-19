@@ -21,7 +21,6 @@ import { DropDetector } from "./analyserDrop.js";
 import { SectionTracker } from "./analyserSection.js";
 import { RiserDetector } from "./analyserRiser.js";
 import { CharacterProfile } from "./analyserCharacter.js";
-import { FormTracker } from "./analyserForm.js";
 import { KickDetector } from "./analyserKick.js";
 import { BassTracker } from "./analyserBass.js";
 import { LevelTracker } from "./analyserLevel.js";
@@ -358,13 +357,11 @@ export class Analyser {
   get quietMs(): number { return this.f.level.silentMs; }
   /** EN KÄLLA. */
   setClock(bpm: number, conf: number): void { this.f.clock.bpm = bpm > 40 ? bpm : 0; this.f.clock.conf = bpm > 40 ? conf : 0; }
-  /** Klockans läge i takter (ClockOut.barPos), till stenarna i workern (formen). */
-  setBar(b: BeatGrid | null | undefined, known: boolean, now: number): void { this.f.clock.barPos = b && known && b.bpm > 40 ? (now - b.anchorMs) * b.bpm / 240000 : -1; }
   hintTrackChange(windowMs = 5000, sections = true): void {
     if (this.f.hop.role !== 'slow') this.trackBoundaries++;
     if (BPM_TRACE) console.log(`[bpmrst] t=${this.traceT().toFixed(1)} HINT bpm=${this.f.clock.bpm} conf=${this.f.clock.conf.toFixed(2)}`);
     if (this.f.hop.role === 'fast') { this.pendHintMs = windowMs; this.flagSlow(F_HINT); }
-    if (sections && this.f.hop.role !== 'fast') { this.sections?.carry(); this.form?.reset(); }   // huvudtråden bär ingen egen kopia (kedjan steg 13): sektionen kommer ur svaret
+    if (sections && this.f.hop.role !== 'fast') this.sections?.carry();   // huvudtråden bär ingen egen kopia (kedjan steg 13): sektionen kommer ur svaret
   }
   /** LÅTGRÄNSEN UR LJUDET (ritningen steg 12, 2026-11-30, ordagrant ur motorns koppling hopp.ts): gränsdetektorn (boundaryDetector.ts)
    *  matas från stora FFT:n (spektrum-sinken, satt i konstruktorn) och får hoppets nivå och takt sist i process(); en ny gräns ger
@@ -589,7 +586,6 @@ export class Analyser {
     this.drop?.dropStep();
     this.riser?.riserStep();
     this.character?.profileStep();
-    this.form?.step();
   }
 
   /** 100 Hz-steget: basgångens steg, recordet till workern. */
@@ -638,7 +634,7 @@ export class Analyser {
     f.expectHighInMs = sc.section === 'high' ? 0 : sc.expectHighMs > 0 ? Math.max(0, sc.expectHighMs - nowS) : -1;
     f.prevSection = sc.prevSection; f.sectionLevelVsHighDb = sc.levelVsHighDb;
     f.sectionBars = ck.bpm > 0 && sc.sectionStartMs > 0 ? (nowS - sc.sectionStartMs) / (240000 / ck.bpm) : 0;
-    if (this.clock) { const t = Date.now(); this.clock.update(f, this.clockOut, this, t); this.setBar(this.clockOut.beat, this.clock.barKnown(), t); }   // EN KLOCKA: odelat räknar klockan här; delat läser klockdelen i svaret (V1, kedjan steg 13)
+    if (this.clock) this.clock.update(f, this.clockOut, this, Date.now());   // EN KLOCKA: odelat räknar klockan här; delat läser klockdelen i svaret (V1, kedjan steg 13)
     if (this.clock || this.hopLane) publishPhase(f, this.clockOut.beat, this.clock ? this.clock.barKnown() : this.hopLane!.barKnown, this.extGrid, Date.now(), Analyser.GRID_PHASE_OFFSET_MS);
     return f;
   }
@@ -651,7 +647,6 @@ export class Analyser {
   readonly sections: SectionTracker | null = new SectionTracker(this.f, this.f.section);   // SEKTIONER
   readonly riser: RiserDetector | null = new RiserDetector(this.f, this.f.riser);   // UPPBYGGNAD
   readonly character: CharacterProfile | null = new CharacterProfile(this.f, this.f.character);   // KARAKTÄR
-  readonly form: FormTracker | null = new FormTracker(this.f, this.f.form);   // FORM: delen som kommer tillbaka
   readonly kicks: KickDetector | null = new KickDetector(this.f, this.f.kick);   // KICK: anslag i snabba vägen
   readonly bass: BassTracker | null = new BassTracker(this.f, this.f.bass);   // BAS: basenergin per slag och basgången
   readonly levels = new LevelTracker(this.f, this.f.level);   // NIVÅ: förstärkning/AGC, tystnad, intensitet, nivåtak och topp-zon

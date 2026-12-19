@@ -143,7 +143,7 @@ export interface HopCfg { beat?: HopGrid | null; beatErr?: number }
 export interface HopTarget { setClockGrid?(g: HopGrid | null): void; trackBoundaries?: number; quietMs?: number; boundSure?: boolean; bodyUnderDb?: number;
    setClock?(bpm: number, conf: number): void }   // EN KÄLLA
 /** Workerns analysator sedd av taktvägen: klockan skriver tempot (Analyser.setClock, spärren bpm > 40) och läser baskroppen (droppets bodyUnderDb, kedjan steg 5). */
-export interface LaneReader { setClock(bpm: number, conf: number): void; setBar(b: HopGrid | null | undefined, known: boolean, now: number): void; readonly bodyUnderDb: number }
+export interface LaneReader { setClock(bpm: number, conf: number): void; readonly bodyUnderDb: number }
 /** Systemets taktmatning. */
 export interface HopFeed { update(frame: HopFrame, cfg: HopCfg, an: HopTarget, now: number): void;  barKnown?(): boolean }   // EN ETTA
 
@@ -238,7 +238,6 @@ export class HopLaneSlow {
       fr.specAbs.sub = r[o + P_SA_SUB]; fr.specAbs.kick = r[o + P_SA_KICK]; fr.specAbs.bass = r[o + P_SA_BASS]; fr.specAbs.treble = r[o + P_SA_TREBLE];
       fr.specAbs.lowMid = r[o + P_SA_LOWMID]; fr.specAbs.mid = r[o + P_SA_MID]; fr.specAbs.highMid = r[o + P_SA_HIMID];
       this.feed.update(fr, this.cfg, this.target, r[o + P_NOW]);
-      this.an?.setBar(this.cfg.beat, this.feed.barKnown?.() === true, r[o + P_NOW]);
       const t1 = performance.now(), us = (t1 - t0) * 1000;
       this.busyEmaUs = this.busyEmaUs === 0 ? us : this.busyEmaUs + 0.02 * (us - this.busyEmaUs);
       if (us > this.busyMaxUs) this.busyMaxUs = us;
