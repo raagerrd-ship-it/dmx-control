@@ -438,6 +438,7 @@ På raden: 0 lag / 1 mellan / 2 hog (stabil niva-tier, hysteres 3 s)
  UPPREPNING: likhet (cosinus, 0..1) mellan de senaste 4 s och det mest lika partiet >= 16 s tillbaka i laten,
  och hur langt tillbaka det lag samt vilken sektion det hade. repeatSim >= 0,92 mot 'high' = refrangen ar tillbaka.
  Med LOTUS_SECTION_REPEAT (bit 1) ar avtrycket z-normerat och repeatSim typiskt 0,2-0,9 (troskel REPEAT_THR 0,7), se Analyser.REPEAT.
+ (2026-12-19: SECTION_REPEAT och v2 borttagna, se analyserSection.md; bara det gamla avtrycket finns.)
 ```
 
 ### expectHighInMs
@@ -809,7 +810,7 @@ På raden: uppbyggnadens start och senast sedd (ms, sektionens klocka) -> frame.
 Sektionsminne (se Frame.expectHighInMs): logg over avslutade sektioner + forutsagelse + referensniva
 ```
 
-### REPEAT
+### REPEAT (borttaget 2026-12-19), se analyserSection.md
 
 ```text
  UPPREPNINGSMINNE v2 (09-21, opt-in LOTUS_SECTION_REPEAT bitmask; bank agent-sec3). Det gamla avtrycket (11 positiva dim, cosinus)
