@@ -1026,7 +1026,10 @@ export class EffectEngine {
     // med att köra den på dmx"; backup/fore-slagstart-20261219). Pulsens fas pf räknas från slagets start: klockans slag med takt
     // (med showens försprång), kickens utan takt. Samma pulskurvor i båda fallen, förr kick-envelopen (direkt upp, 250 ms rakt ner)
     // utan takt. Förskjutningen mellan de två glider över 5 slag åt båda hållen (kedjan/slagstart.ts, delad med lotus). Med takt och
-    // glidningen framme är pf = rutnätets fas, som förut. ctx.beatFrac, stegräknaren och kickEnv är orörda.
+    // glidningen framme är pf = rutnätets fas, som förut. Stegräknaren och kickEnv är orörda.
+    // TAKTENS FAS PÅ KICKEN UTAN TAKT (12-19, ägaren: "gör det som du rekomendera"; backup/fore-fas-pa-kicken-20261219): ctx.beatFrac
+    // är pf när takten saknas (förr 0 = effekterna stod stilla på slagets topp), så effekternas egna pulser slår på kicken. Med takt
+    // är ctx.beatFrac rutnätets fas hela tiden, också medan pulsen glider in: stegräknaren följer rutnätet och ska gå ihop med fasen.
     const klocka = hasBeat && beatLocked(frame);
     const slagT = this.slag.steg(nowWall, klocka, klocka ? frame.beatPhaseMs - this.showLead : 0, beatMs, kickHit, frame.silent);
     const pf = klocka && this.slag.framme ? beatFracFx : slagT === slagT ? Math.max(0, Math.min(1, (nowWall - slagT) / beatMs)) : 1;
@@ -1062,7 +1065,7 @@ export class EffectEngine {
     ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
     ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
     ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
-    ctx.beatIdx = this.stegIdx; ctx.beatFrac = beatFracFx; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
+    ctx.beatIdx = this.stegIdx; ctx.beatFrac = klocka ? beatFracFx : pf; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
     // TVAGRUPPERING: vaxlar per look (smartCount) och var 32:e slag - "skiftar ibland mellan varannan och inre/yttre".
     ctx.grouping = (((v.lookNr + (beatIdx >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
     // LAMPORDNINGEN VÄXLAR (ägaren i ladan 10-11 21:5x: "effekten som togglar mellan lampor, vore snyggt om den inte alltid kör samma
