@@ -17,6 +17,7 @@ import type { ChannelRole, EngineConfig, Mode } from "./config.js";
 import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
 import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränser i output
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
+import { Slagstart } from "./kedjan/slagstart.js";   // när pulsens slag startar: klockan eller kicken, glidningen emellan (delad med lotus)
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
 import { EFFECT_MAP, modulateOf } from "./effects/registry.js";
 import { setPalette, currentPalette, mixedSector, familySector } from "./effects/palette.js";
@@ -333,6 +334,8 @@ export class EffectEngine {
    *  får bara gå framåt, och tSince hålls icke-avtagande inom en puls, så PLL:ens
    *  fasrättningar inte kan re-attackera eller flippa pariteten mitt i ett slag. */
   private lastPulseIdx = PULSE_IDX_INIT;
+  /** PULSENS SLAGSTART (12-19): klockans slag med takt, kickens utan, förskjutningen glider över 5 slag (kedjan/slagstart.ts). */
+  private readonly slag = new Slagstart();
   private pulseFloorMs = 0;
 
   /** Drops mode: per-lamp fire time + hue; advanced on each beat/kick. */
@@ -1019,12 +1022,20 @@ export class EffectEngine {
     // beatPulse: grid-puls när låst, annars den VERKLIGA kick-envelopen → pulsar
     // ALLTID på musiken. (Utan detta gav beatFrac=0 → beatPulse=1 konstant = ingen
     // puls när BPM ej låst → party/pulse/bounce lyste bara jämnt högt.)
-    const _bf = 1 - beatFracFx;
-    const beatPulse = hasBeat ? _bf * _bf : kickEnv;
+    // EN PULS, TVÅ STARTER (12-19, ägaren om lotus: "den enda direkta skillnaden skall vara latensen", och "jag ser väl inget problem
+    // med att köra den på dmx"; backup/fore-slagstart-20261219). Pulsens fas pf räknas från slagets start: klockans slag med takt
+    // (med showens försprång), kickens utan takt. Samma pulskurvor i båda fallen, förr kick-envelopen (direkt upp, 250 ms rakt ner)
+    // utan takt. Förskjutningen mellan de två glider över 5 slag åt båda hållen (kedjan/slagstart.ts, delad med lotus). Med takt och
+    // glidningen framme är pf = rutnätets fas, som förut. ctx.beatFrac, stegräknaren och kickEnv är orörda.
+    const klocka = hasBeat && beatLocked(frame);
+    const slagT = this.slag.steg(nowWall, klocka, klocka ? frame.beatPhaseMs - this.showLead : 0, beatMs, kickHit, frame.silent);
+    const pf = klocka && this.slag.framme ? beatFracFx : slagT === slagT ? Math.max(0, Math.min(1, (nowWall - slagT) / beatMs)) : 1;
+    const _bf = 1 - pf;
+    const beatPulse = _bf * _bf;
     // EFFEKT-EGEN HJARTPULS (kontraktet i types.ts): hjartats form (hjarta.ts) pa effekt-klockan, ettan och trean lite starkare (1an-3an 11-20).
-    let heartPulse = kickEnv;
-    if (hasBeat) {
-      const f = beatFracFx;
+    let heartPulse: number;
+    {
+      const f = pf;
       const lub = Math.exp(-f / 0.10), dub = f > 0.22 ? Math.exp(-(f - 0.22) / 0.09) * 0.55 : 0;
       heartPulse = Math.max(lub, dub) * ((beatIdx & 1) === 0 ? 1 : 0.85);
     }
