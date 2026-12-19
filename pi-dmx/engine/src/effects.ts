@@ -345,6 +345,7 @@ export class EffectEngine {
   /** Wave mode: integrated phase — speed may vary per frame without the
    *  wave jumping (t*speed would re-scale all elapsed time on every change). */
   private wavePhase = 0;
+  private stegIdx = 0; private stegK = 0; private stegHalv = false;   // FART PER PARTI: effekternas stegräknare (se render)
   /** STEG 1 forts. - EFFEKTENS NIVA (agaren 2026-10-10: "gor sa effekterna kor ratt"). Delen av effektens ljus som ar gemensam for alla
    *  effekter: (a) DROP-LOOKEN - kolsvart i den dramaturgiska tystnaden fore smallen (blackout), och vid full drop blandas drops-effektens
    *  dropfarg per lampa + vit karna i toppen in med dropColEnv; (b) topp-normering - effektens topp over lamporna (foljd E_NORM_S) blir
@@ -1008,6 +1009,13 @@ export class EffectEngine {
       this.gridCounting = true;
     } else this.gridCounting = false;   // ingen takt: räknaren står (steg 13b; förr stegade den på kickarna)
     const beatIdx = this.beatCounter;
+    // FART PER PARTI (12-19, dirigentens val DmxVal.fart; backup/fore-fart-parti-20261219): effekternas stegräknare ctx.beatIdx går på
+    // vartannat slag i halv fart (vers och intro), så mönstren som stegar per slag rör sig hälften så fort. Pulsen (beatFrac, beatPulse,
+    // heartPulse) och energin är orörda. Vid byte av fart flyttas räknaren en multipel av 4 FRAMÅT (som gridK): ettan ligger kvar på
+    // jämnt index och räknaren backar aldrig.
+    const halv = v.fart < 1, steg = halv ? beatIdx >> 1 : beatIdx;
+    if (halv !== this.stegHalv) { this.stegHalv = halv; this.stegK = 4 * Math.ceil((this.stegIdx - steg) / 4); }
+    this.stegIdx = steg + this.stegK;
     // beatPulse: grid-puls när låst, annars den VERKLIGA kick-envelopen → pulsar
     // ALLTID på musiken. (Utan detta gav beatFrac=0 → beatPulse=1 konstant = ingen
     // puls när BPM ej låst → party/pulse/bounce lyste bara jämnt högt.)
@@ -1043,7 +1051,7 @@ export class EffectEngine {
     ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
     ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
     ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
-    ctx.beatIdx = beatIdx; ctx.beatFrac = beatFracFx; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
+    ctx.beatIdx = this.stegIdx; ctx.beatFrac = beatFracFx; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse;
     // TVAGRUPPERING: vaxlar per look (smartCount) och var 32:e slag - "skiftar ibland mellan varannan och inre/yttre".
     ctx.grouping = (((v.lookNr + (beatIdx >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
     // LAMPORDNINGEN VÄXLAR (ägaren i ladan 10-11 21:5x: "effekten som togglar mellan lampor, vore snyggt om den inte alltid kör samma

@@ -242,6 +242,9 @@ export class DmxVal {
   /** PARTIETS KULÖR (12-16): platsen i paletten som effekternas grundkulör tas från. Varje sorts parti får sin första gången det
    *  kommer i låten och samma tillbaka varje gång (stepPalette). Effekten ger den till setPalette. */
   kulor = 0;
+  /** FART PER PARTI (12-19, ägaren: "2 och 6"): mönstrets fart, 0,5 i vers och intro (effekternas stegräknare går på vartannat slag),
+   *  1 annars. Pulsen och energin rörs inte. Effekten läser den i stegräknaren (effects.ts). */
+  fart = 1;
   /** Analysatorns drop (full drop på flanken) i denna ruta. */
   drop = false;
   /** En minidrop eller nästan-drop i denna ruta (rökbeslutet). */
@@ -904,5 +907,6 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       }
       this.kulorKey = parti; this.val.kulor = k;
     }
+    this.val.fart = this.kulorKey === 'low' || this.kulorKey === 'intro' ? 0.5 : 1;   // FART PER PARTI: vers och intro i halv fart
   }
 }
