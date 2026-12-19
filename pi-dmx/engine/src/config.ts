@@ -40,6 +40,10 @@ export interface FixtureConfig {
    *  gamma = lampans ljuskurva (1..3, standard 1,6 = output.ts GAMMA); top = lampans tak (0,5..1, standard 0,95 = MAP_TOP; full drop öppnar
    *        resten) - 2026-11-08, kalibrering per lampa: en ny lampa = kalibrera i UI:t, inget annat. Saknas = som förr. */
   cal?: { off: number; on: number; onR?: number; onG?: number; onB?: number; onW?: number; full?: number; gamma?: number; top?: number };
+  /** LAMPKARTAN (12-19, ägaren: "två ställningar, i varje ställning sitter lamporna med fasta mått"): vilken ställning lampan sitter i
+   *  och vilken plats i ställningen (1 = längst till vänster). Saknas = listans ordning: första halvan i A, andra i B. Måtten mellan
+   *  lamporna och mellan ställningarna läggs här när de behövs. Bara output läser kartan (lampOrdning). */
+  plats?: { stallning: "A" | "B"; plats: number };
 }
 
 export interface EngineConfig {
@@ -112,6 +116,8 @@ export interface EngineConfig {
    *  område (tändpunkten+1 .. lampans tak). En tänd lampa mappas om till golvet..taket, en släckt förblir släckt. 0 och 1 = hela
    *  området, som förut. Samma ratt som lotus utGolv/utTak. */
   utGolv?: number; utTak?: number;
+  /** LAMPKARTAN: ställningen som står till vänster (sett från dansgolvet). Det enda som anges på plats. Standard A. */
+  stallningVanster?: "A" | "B";
   /** "Tak i vers" (10-12): ljustaket i vers/intro/break 0,3..1 (refrängen alltid fullt, builden stiger mot 0,85). */
   verseCeil?: number;
   /** "Släcktid" (2026-10-10, ägaren i ladan): sekunder ingången måste ligga under släckgränsen innan riggen släcks (0..5).
@@ -263,6 +269,14 @@ export const PRESET_ROLES: Record<Exclude<FixturePreset, "custom">, ChannelRole[
 export function fixtureRoles(fx: FixtureConfig): ChannelRole[] {
   if (fx.preset === "custom") return fx.roles ?? [];
   return PRESET_ROLES[fx.preset];
+}
+
+/** LAMPKARTAN: riggens ordning från vänster till höger. ut[p] = platsen i listan (cfg.fixtures) för lampan som står på plats p:
+ *  vänstra ställningens lampor efter plats, sedan den högras. Utan karta och med A till vänster = listans ordning. */
+export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
+  const n = fixtures.length, per = Math.ceil(n / 2), v = vanster === "B" ? "B" : "A";
+  const st = (f: number) => fixtures[f].plats?.stallning ?? (f < per ? "A" : "B"), pl = (f: number) => fixtures[f].plats?.plats ?? (f < per ? f : f - per) + 1;
+  return fixtures.map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
 }
 
 /**

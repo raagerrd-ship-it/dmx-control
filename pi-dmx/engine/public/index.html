@@ -528,6 +528,11 @@
 
   <div class="card lamp-card">
     <div class="status" style="margin:0 0 12px">Tryck på en lampa för att hitta den, ställa in ljuset eller ändra namn och kanal.</div>
+    <div class="lamp-addr" style="margin:0 0 12px">
+      <label class="lamp-l" style="margin:0">Ställningen till vänster (sett från dansgolvet)</label>
+      <select id="stVanster"><option value="A">A</option><option value="B">B</option></select>
+    </div>
+    <div class="status" id="stOrdning" style="margin:0 0 12px"></div>
     <div id="fixtures"></div>
     <button class="btn primary lamp-add" id="fxAdd">+ Lägg till lampa</button>
     <div class="fx-actions">
@@ -1111,6 +1116,7 @@ function applyConfig(cfg) {
   if (tScenicAnchor) tScenicAnchor.checked = !!cfg.scenicAnchor;
   syncLevelUi(cfg);
   identifyingIndex = cfg.identify?.index ?? -1;
+  { const sv = document.getElementById("stVanster"); if (sv) sv.value = cfg.stallningVanster === "B" ? "B" : "A"; }
   if (calTestActive) { /* kalibrering pågår → rör inte fixture-DOM:en (nollar annars slidern) */ }
   else if (!fxDirty) { fxDraft = deepClone(cfg.fixtures); renderFixtures(); }
   else renderFixtures();
@@ -1160,6 +1166,7 @@ function syncLevelUi(cfg) {
   bind("lvlChMinOn", "lvlChMinOnV", (v) => v + " ms", (v) => ({ type: "setChMinOn", value: v }));
   bind("lvlLookFade", "lvlLookFadeV", (v) => v + " ms", (v) => ({ type: "setLookFade", value: v }));
   document.getElementById("tDrop").onchange = (e) => send({ type: "setDrop", value: e.target.checked });
+  document.getElementById("stVanster").onchange = (e) => { send({ type: "setStallningVanster", value: e.target.value }); visaOrdning(); };
   document.getElementById("tMiniDrop").onchange = (e) => send({ type: "setMiniDrop", value: e.target.checked });
 })();
 
@@ -1401,7 +1408,7 @@ function renderFixtures() {
     errByIdx.get(e.i).push(e.msg);
   });
 
-  fxEl.innerHTML = "";
+  fxEl.innerHTML = ""; visaOrdning();
   fxDraft.forEach((fx, i) => {
     const width = rolesOf(fx).length;
     const div = document.createElement("div");
@@ -1455,6 +1462,11 @@ function renderFixtures() {
               <button type="button" class="btn" data-addr-i="${i}" data-addr-d="-1" aria-label="Minska">−</button>
               <input type="number" min="1" max="512" value="${fx.address}" data-i="${i}" data-k="address" inputmode="numeric" />
               <button type="button" class="btn" data-addr-i="${i}" data-addr-d="1" aria-label="Öka">+</button>
+            </div>
+            <label class="lamp-l">Ställning och plats i ställningen (1 = längst till vänster)</label>
+            <div class="lamp-addr">
+              <select data-i="${i}" data-k="stallning">${["A","B"].map((s) => `<option value="${s}" ${s === platsAv(fxDraft, i).stallning ? "selected" : ""}>Ställning ${s}</option>`).join("")}</select>
+              <select data-i="${i}" data-k="platsnr">${[1,2,3,4,5,6,7,8].map((p) => `<option value="${p}" ${p === platsAv(fxDraft, i).plats ? "selected" : ""}>Plats ${p}</option>`).join("")}</select>
             </div>
             <label class="lamp-l">Typ av lampa</label>
             <select data-i="${i}" data-k="preset">
@@ -1666,10 +1678,19 @@ function nextFreeAddress(width, others) {
   return 0;
 }
 
+// LAMPKARTAN (12-19): lampans ställning och plats (utan sparad karta: listans ordning, första halvan i A) och riggens ordning från
+// vänster. Samma räkning som motorns lampOrdning (config.ts).
+function platsAv(list, f) { const per = Math.ceil(list.length / 2); return list[f].plats || { stallning: f < per ? "A" : "B", plats: (f < per ? f : f - per) + 1 }; }
+function visaOrdning() {
+  const el = document.getElementById("stOrdning"), sel = document.getElementById("stVanster"); if (!el || !sel) return;
+  const v = sel.value, ord = fxDraft.map((_, f) => f).sort((a, b) => (platsAv(fxDraft, a).stallning === v ? 0 : 1) - (platsAv(fxDraft, b).stallning === v ? 0 : 1) || platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
+  el.textContent = "Från vänster: " + ord.map((f) => fxDraft[f].name || "Lampa " + (f + 1)).join(", ");
+}
 function onFieldChange(e) {
   const i = Number(e.target.dataset.i);
   const k = e.target.dataset.k;
   const fx = fxDraft[i];
+  if (k === "stallning" || k === "platsnr") { const p = platsAv(fxDraft, i); fx.plats = { stallning: k === "stallning" ? e.target.value : p.stallning, plats: k === "platsnr" ? Number(e.target.value) : p.plats }; }
   if (k === "name")    fx.name = e.target.value;
   if (k === "address") fx.address = parseInt(e.target.value, 10) || 0;
   // Medan man skriver: rita inte om (då tappades markören efter varje tecken). Omritning när fältet lämnas (change).

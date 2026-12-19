@@ -599,6 +599,8 @@ export async function startServer(
           } else if (msg.type === "setUtTak" && Number.isFinite(msg.value)) {
             // "Tak": högsta ljus, andel av lampans kalibrerade område. Golvet följer med ner.
             deps.cfg.utTak = Math.max(0, Math.min(1, Number(msg.value))); if ((deps.cfg.utGolv ?? 0) > deps.cfg.utTak) deps.cfg.utGolv = deps.cfg.utTak;
+          } else if (msg.type === "setStallningVanster" && (msg.value === "A" || msg.value === "B")) {
+            deps.cfg.stallningVanster = msg.value;   // LAMPKARTAN: ställningen som står till vänster (kedjan/output.ts)
           } else if (msg.type === "setDrop") {
             deps.cfg.drop = !!msg.value;       // "Drop": dirigenten tänder dropen (kedjan/dmxDirigent.ts)
           } else if (msg.type === "setMiniDrop") {
@@ -749,7 +751,13 @@ function sanitizeFixtures(input: unknown[]): FixtureConfig[] | null {
       { const t = Number(cr.top); if (cr.top !== undefined && cr.top !== null && cr.top !== "" && Number.isFinite(t) && t >= 0.5 && t <= 1) perCol.top = Math.round(t * 1000) / 1000; }
       if (off > 0 || on > 0 || Object.keys(perCol).length) cal = { off, on, ...perCol };
     }
-    const fx: FixtureConfig = { name, address, preset, ...(roles ? { roles } : {}), ...(bandsArr?.length ? { bands: bandsArr } : {}), ...(cal ? { cal } : {}) };
+    // LAMPKARTAN (12-19): ställning A eller B och plats 1..16 i ställningen; annat = ingen karta för lampan (listans ordning).
+    let plats: FixtureConfig["plats"];
+    if (r.plats && typeof r.plats === "object") {
+      const pr = r.plats as Record<string, unknown>, p = Math.floor(Number(pr.plats));
+      if ((pr.stallning === "A" || pr.stallning === "B") && p >= 1 && p <= 16) plats = { stallning: pr.stallning, plats: p };
+    }
+    const fx: FixtureConfig = { name, address, preset, ...(roles ? { roles } : {}), ...(bandsArr?.length ? { bands: bandsArr } : {}), ...(cal ? { cal } : {}), ...(plats ? { plats } : {}) };
 
     // Check the fixture fits within the universe
     const width = fixtureRoles(fx).length;
