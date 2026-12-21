@@ -42,7 +42,7 @@ export interface FixtureConfig {
   cal?: { off: number; on: number; onR?: number; onG?: number; onB?: number; onW?: number; full?: number; gamma?: number; top?: number };
   /** LAMPKARTAN (12-19, ägaren: "två ställningar, i varje ställning sitter lamporna med fasta mått"): vilken ställning lampan sitter i
    *  och vilken plats i ställningen (1 = längst till vänster). Saknas = listans ordning: första halvan i A, andra i B. Måtten mellan
-   *  lamporna och mellan ställningarna läggs här när de behövs. Bara output läser kartan (lampOrdning). */
+   *  lamporna och mellan ställningarna: PLATS_CM, STALLNING_LUCKA_CM och lampLagen nedan. Bara output läser kartan (lampOrdning). */
   plats?: { stallning: "A" | "B"; plats: number };
 }
 
@@ -277,6 +277,18 @@ export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | unde
   const n = fixtures.length, per = Math.ceil(n / 2), v = vanster === "B" ? "B" : "A";
   const st = (f: number) => fixtures[f].plats?.stallning ?? (f < per ? "A" : "B"), pl = (f: number) => fixtures[f].plats?.plats ?? (f < per ? f : f - per) + 1;
   return fixtures.map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
+}
+
+/** LAMPKARTANS MÅTT (ägaren 12-21: "varje ställning 30 + 50 + 30 mellan lamporna", "50 cm mellan dom just nu"): platsernas läge i
+ *  ställningen i cm från dess vänstra lampa (fast), och luckan mellan ställningarna (fast tills vidare, de står på en linje). */
+export const PLATS_CM = [0, 30, 80, 110], STALLNING_LUCKA_CM = 50;
+/** Lampornas läge i cm längs raden, från vänster: ut[p] = läget för lampan på plats p i lampOrdning. Ingen läser den än. */
+export function lampLagen(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
+  const per = Math.ceil(fixtures.length / 2), v = vanster === "B" ? "B" : "A", hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
+  return lampOrdning(fixtures, vanster).map((f) => {
+    const x = fixtures[f].plats, i = (x?.plats ?? (f < per ? f : f - per) + 1) - 1;
+    return ((x?.stallning ?? (f < per ? "A" : "B")) === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[PLATS_CM.length - 1] + 30 * (i - PLATS_CM.length + 1));
+  });
 }
 
 /**
