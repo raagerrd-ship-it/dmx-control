@@ -695,7 +695,7 @@ export async function startServer(
     });
   });
 
-  await app.listen({ port, host: "0.0.0.0" });
+  await app.listen({ port, host: "::" });   // 12-21 (ägaren i ladan: "ja"): :: tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
   logHealth("info", "server", `HTTP redo på port ${port} (v${PKG_VERSION})`);
 
   const broadcastConfig = () => broadcast();
