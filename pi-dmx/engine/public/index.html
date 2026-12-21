@@ -533,6 +533,12 @@
       <select id="stVanster"><option value="A">A</option><option value="B">B</option></select>
     </div>
     <div class="status" id="stOrdning" style="margin:0 0 12px"></div>
+    <div id="lampBild" style="margin:0 0 12px"></div>
+    <div class="fx-actions" style="margin:0 0 12px">
+      <button class="btn" id="stByt">Byt plats på ställningarna</button>
+      <button class="btn" data-vand="A">Vänd A</button>
+      <button class="btn" data-vand="B">Vänd B</button>
+    </div>
     <div id="fixtures"></div>
     <button class="btn primary lamp-add" id="fxAdd">+ Lägg till lampa</button>
     <div class="fx-actions">
@@ -1167,6 +1173,8 @@ function syncLevelUi(cfg) {
   bind("lvlLookFade", "lvlLookFadeV", (v) => v + " ms", (v) => ({ type: "setLookFade", value: v }));
   document.getElementById("tDrop").onchange = (e) => send({ type: "setDrop", value: e.target.checked });
   document.getElementById("stVanster").onchange = (e) => { send({ type: "setStallningVanster", value: e.target.value }); visaOrdning(); };
+  document.getElementById("stByt").onclick = () => { const sv = document.getElementById("stVanster"); sv.value = sv.value === "A" ? "B" : "A"; sv.onchange({ target: sv }); };
+  document.querySelectorAll("[data-vand]").forEach((b) => { b.onclick = () => vandStallning(b.dataset.vand); });
   document.getElementById("tMiniDrop").onchange = (e) => send({ type: "setMiniDrop", value: e.target.checked });
 })();
 
@@ -1685,6 +1693,24 @@ function visaOrdning() {
   const el = document.getElementById("stOrdning"), sel = document.getElementById("stVanster"); if (!el || !sel) return;
   const v = sel.value, ord = fxDraft.map((_, f) => f).sort((a, b) => (platsAv(fxDraft, a).stallning === v ? 0 : 1) - (platsAv(fxDraft, b).stallning === v ? 0 : 1) || platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
   el.textContent = "Från vänster: " + ord.map((f) => fxDraft[f].name || "Lampa " + (f + 1)).join(", ");
+  // BILDEN AV RADEN (12-21): varje lampa på sitt läge i cm. Måtten är motorns (config.ts PLATS_CM, STALLNING_LUCKA_CM, lampLagen).
+  const bild = document.getElementById("lampBild"); if (!bild) return;
+  const PLATS_CM = [0, 30, 80, 110], LUCKA_CM = 50, hoger = PLATS_CM[3] + LUCKA_CM, bredd = hoger + PLATS_CM[3];
+  const cm = (f) => { const p = platsAv(fxDraft, f), i = p.plats - 1; return (p.stallning === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[3] + 30 * (i - 3)); };
+  const x = (c) => 6 + 88 * c / bredd, andra = v === "A" ? "B" : "A";
+  bild.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--dim)"><span>Vänster</span><span>sett från dansgolvet</span><span>Höger</span></div>
+    <div style="position:relative;height:74px;margin-top:4px">
+      ${[[v, 0], [andra, hoger]].map(([s, o]) => `<div style="position:absolute;left:${x(o) - 5}%;width:${88 * PLATS_CM[3] / bredd + 10}%;top:0;bottom:0;border:1px solid var(--line);border-radius:10px;background:var(--card)"><span style="position:absolute;left:8px;bottom:4px;font-size:11px;color:var(--dim)">Ställning ${s}</span></div>`).join("")}
+      ${ord.map((f) => `<button type="button" data-bild="${f}" title="${(fxDraft[f].name || "Lampa " + (f + 1)) + ", " + cm(f) + " cm"}" style="position:absolute;left:${x(cm(f))}%;top:8px;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;border:1px solid ${f === identifyingIndex ? "var(--ok)" : "var(--line)"};background:var(--bg);color:var(--fg);font-size:13px;font-weight:600;cursor:pointer;padding:0">${f + 1}</button>`).join("")}
+    </div>`;
+  bild.querySelectorAll("[data-bild]").forEach((b) => { b.onclick = () => { if (fxDirty) { fxHint.textContent = "Spara ändringarna först"; return; } send({ type: "identifyOne", index: Number(b.dataset.bild) }); }; });
+}
+/** Vänd en ställning (monterad åt andra hållet): lamporna i ställningen byter plats spegelvänt. Sparas med kartan. */
+function vandStallning(s) {
+  const i = fxDraft.map((_, f) => f).filter((f) => platsAv(fxDraft, f).stallning === s).sort((a, b) => platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
+  const pl = i.map((f) => platsAv(fxDraft, f).plats);
+  i.forEach((f, k) => { fxDraft[f].plats = { stallning: s, plats: pl[pl.length - 1 - k] }; });
+  fxDirty = true; renderFixtures();
 }
 function onFieldChange(e) {
   const i = Number(e.target.dataset.i);
