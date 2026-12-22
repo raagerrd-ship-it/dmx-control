@@ -15,6 +15,7 @@
  *   pi-dmx-ljud          kalibreringen. Startas från /setup, avslutar sig själv efter tio minuter utan besök.
  *   pi-dmx-karaoke@pa/av körs en gång när kvällens stund blir eller slutar vara karaoke (mikrofonernas effekt i mixern).
  *   pi-dmx-diskant       diskanten sänks av sig själv. Av som standard, slås på och av från /setup och minns det över omstart.
+ *   pi-dmx-monitor       mixerns Monitor (boxens ingång) ställs av sig själv mot den låsta ingångsnivån (12-22, monitorvakt.mjs). Som diskanten.
  * Om de går syns på mapparna systemd skapar åt dem under /run (ingen process startas för att fråga).
  * KRÄVER MIXERN (ägaren 12-14: "karaoke skall ju bara fungera om den har kontakt med Flow 8", "även diskantautomatiken"): utan mixer
  * i USB går stunden karaoke inte att välja (stundGar) och diskanten inte att slå på. Försvinner mixern medan karaoke gäller ändras
@@ -73,9 +74,10 @@ export const ljudprogram = {
     app.get("/api/niva", async () => lasNiva());
     // PÅ BEGÄRAN (se filhuvudet): GET ljud = mixern syns, kalibreringen går, diskanten är på (gästsidans Karaoke-knapp och /setup);
     // POST ljud/kalibrering = starta kalibreringen; POST ljud/diskant {pa} = slå på eller av diskantens sänkning av sig själv.
-    app.get("/api/ljud", async () => ({ mixer: await mixerFinns(), kalibrering: await finns("/run/pi-dmx-ljud"), diskant: await finns("/run/pi-dmx-diskant") }));
+    app.get("/api/ljud", async () => ({ mixer: await mixerFinns(), kalibrering: await finns("/run/pi-dmx-ljud"), diskant: await finns("/run/pi-dmx-diskant"), monitor: await finns("/run/pi-dmx-monitor") }));
     app.post("/api/ljud/kalibrering", async () => { systemctl("start", "--no-block", "pi-dmx-ljud"); return { ok: true }; });
     app.post("/api/ljud/diskant", async (req, reply) => { const pa = (req.body as Record<string, unknown> | null)?.pa === true; if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "diskanten kräver mixern (Flow 8) i USB" }); systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-diskant"); return { ok: true, diskant: pa }; });
+    app.post("/api/ljud/monitor", async (req, reply) => { const pa = (req.body as Record<string, unknown> | null)?.pa === true; if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "monitorn kräver mixern (Flow 8) i USB" }); systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-monitor"); return { ok: true, monitor: pa }; });
     // KARAOKE: en gång i sekunden ses om stunden blivit eller slutat vara karaoke (en jämförelse, inget skräp), och då körs
     // karaokemodulen en gång. Vid start är stunden alltid fest (index.ts), så inget körs då.
     if (stundVakt === null) {

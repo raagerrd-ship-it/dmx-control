@@ -1,0 +1,26 @@
+[Unit]
+Description=Mixerns Monitor (boxens ingang) stalls av sig sjalv mot den lasta ingangsnivan (monitorvakt.mjs)
+# TOGGLE (2026-12-22, agaren: "Kan den inte automatiskt justera volym pa Monitor?"): av som standard. Boxens /setup slar pa och av
+# (motorn kor systemctl enable --now / disable --now), sa valet overlever en omstart av boxen.
+# KRAVER MIXERN (Flow 8) i USB: utan den gor vakten ingenting och vantar (inga fel, ingen omstart). Motorn slar inte pa den utan mixer.
+After=audio-dmx-engine.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pi-dmx-ljud
+ExecStart=/opt/node24/bin/node --max-old-space-size=24 monitorvakt.mjs
+Restart=always
+RestartSec=5
+MemoryMax=64M
+# /run/pi-dmx-monitor finns medan vakten gar: motorn ser dar att den ar pa.
+RuntimeDirectory=pi-dmx-monitor
+
+# KARNA 0 och lag prioritet, som kalibreringen (pi-dmx-ljud.service): aldrig pa motorns karnor.
+CPUAffinity=0
+Nice=10
+IOSchedulingClass=idle
+
+User=root
+
+[Install]
+WantedBy=multi-user.target

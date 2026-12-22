@@ -75,3 +75,13 @@ export function karaokeBytes(mikar, pa) {
   return mikar.map((m) => Buffer.from([0xb0 + m, 16, pa ? nivaTillCc(SKICKA_DB) : 0]));   // 0 = av: ingenting skickas till effekten
 }
 export async function stallKaraoke(mikar, pa) { await skicka(karaokeBytes(mikar, pa)); }
+
+// MONITORNS NIVÅ (2026-12-22, ägaren: "Kan den inte automatiskt justera volym på Monitor? så den justerar på mixern"):
+// boxens linjeingång sitter i MON 1 och MON 2 (ägaren 12-22: "mon 1 och 2, ja bara till boxen, monitor har separat volym").
+// Bussarna är MIDI-kanal 9 och 10 (manualen), nivån CC 7 som på huvudutgången (0 = av, 1-127 = -70..+10 dB). Att CC 7 gäller
+// också MON-bussarna står bara i abelroes/flow-8-midi (docs/flow8-midi-implementation.md), inte i manualens tabell: INTE PROVAT.
+// Båda ställs alltid lika. Hör till monitorvakt.mjs och tas bort med den.
+const MON = [0xb8, 0xb9];
+export const monBytes = (db) => MON.map((k) => Buffer.from([k, 7, nivaTillCc(tal(db, NIVA))]));
+/** Svar: det mixern fick, i dB. */
+export async function stallMonitor(db) { const b = monBytes(db); await skicka(b); return rund(ccTillNiva(b[0][2])); }

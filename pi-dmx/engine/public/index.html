@@ -672,6 +672,8 @@
     <div class="status" style="margin-top:2px;margin-bottom:8px">Mätning av rummet, mixerns band, nivå och tak, och mikrofonerna för karaoke. Programmet går bara medan du kalibrerar.</div>
     <label class="tgl"><span>Lugnare diskant av sig själv</span><input type="checkbox" id="tLjudDiskant"></label>
     <div class="status" style="margin-top:2px">På = diskanten sänks långsamt när musiken närmar sig festnivån (den sätts i kalibreringen). Av = inget program går för det. Kräver mixern i USB.</div>
+    <label class="tgl"><span>Ingångsnivån ställs av sig själv</span><input type="checkbox" id="tLjudMonitor"></label>
+    <div class="status" style="margin-top:2px">På = boxen ställer mixerns Monitor (MON 1 och 2) så att ingången håller den låsta nivån under Ingångsnivå: ner direkt om det klipper, upp långsamt. Av = Monitor ställs för hand. Kräver mixern i USB och en låst nivå.</div>
   </div>
   <h1>Ingångsnivå</h1>
   <div class="card" id="inCard">
@@ -909,7 +911,8 @@ function kollaLjud() {
     document.getElementById("ljudH").hidden = false; k.hidden = false;
     document.getElementById("ljudKal").textContent = l.kalibrering ? "Öppna kalibreringen" : "Starta kalibreringen";
     document.getElementById("ljudKal").dataset.gar = l.kalibrering ? "1" : "";
-    document.getElementById("tLjudDiskant").checked = !!l.diskant; document.getElementById("tLjudDiskant").disabled = !l.mixer && !l.diskant;   // slås bara på med mixern i USB
+    document.getElementById("tLjudDiskant").checked = !!l.diskant; document.getElementById("tLjudDiskant").disabled = !l.mixer && !l.diskant;
+    document.getElementById("tLjudMonitor").checked = !!l.monitor; document.getElementById("tLjudMonitor").disabled = !l.mixer && !l.monitor;   // slås bara på med mixern i USB
     document.getElementById("ljudStatus").textContent = (l.mixer ? "Mixern sitter i USB. " : "Ingen mixer i USB. ") + (l.kalibrering ? "Kalibreringen går och stänger sig själv efter tio minuter utan besök." : "Kalibreringen går inte.");
   }).catch(() => {});
 }
@@ -918,7 +921,9 @@ kollaLjud(); setInterval(kollaLjud, 30000);
   const oppna = () => { location.href = "https://" + location.hostname + ":8443/setup"; };
   if (kal) kal.onclick = () => { if (kal.dataset.gar) return oppna(); kal.disabled = true; kal.textContent = "Startar ...";
     fetch("/api/ljud/kalibrering", { method: "POST" }).then(() => setTimeout(() => { kal.disabled = false; kollaLjud(); }, 4000)).catch(() => { kal.disabled = false; kollaLjud(); }); };
-  if (dis) dis.onchange = () => fetch("/api/ljud/diskant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: dis.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud); }
+  if (dis) dis.onchange = () => fetch("/api/ljud/diskant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: dis.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud);
+  const mon = document.getElementById("tLjudMonitor");
+  if (mon) mon.onchange = () => fetch("/api/ljud/monitor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: mon.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud); }
 momentCard.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-m]"); if (!b) return;
   const m = b.dataset.m;

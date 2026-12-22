@@ -194,12 +194,13 @@ fi
 # Rummets installning (lage.json), agarens mal (mal.json) och matningarna ligger kvar over en uppdatering.
 # Samma certifikat som motorns port 443, sa att telefonen bara behover godkanna ett.
 mkdir -p /opt/pi-dmx-ljud
-rsync -a --delete --exclude lage.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
+rsync -a --delete --exclude lage.json --exclude monitor.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
   "$REPO_DIR/kalibrering/" /opt/pi-dmx-ljud/
 install -m600 /etc/audio-dmx/tls/key.pem /opt/pi-dmx-ljud/key.pem
 install -m644 /etc/audio-dmx/tls/cert.pem /opt/pi-dmx-ljud/cert.pem
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-ljud.service" /etc/systemd/system/pi-dmx-ljud.service
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-diskant.service" /etc/systemd/system/pi-dmx-diskant.service
+install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-monitor.service" /etc/systemd/system/pi-dmx-monitor.service
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-karaoke@.service" /etc/systemd/system/pi-dmx-karaoke@.service
 
 # Gammal BLE-sidovagn (borttagen 2026-10-18) - städa bort den om den finns kvar från en äldre installation.
@@ -232,6 +233,7 @@ systemctl restart dmx-helper audio-dmx-engine
 # Ljudprogrammet: en aldre installation hade kalibreringen igang jamt. Diskantvakten startas om bara om den ar paslagen.
 systemctl disable --now pi-dmx-ljud 2>/dev/null || true
 systemctl try-restart pi-dmx-diskant 2>/dev/null || true
+systemctl try-restart pi-dmx-monitor 2>/dev/null || true
 
 echo
 echo "Done. Reboot once so /boot config + isolcpus take effect:"
