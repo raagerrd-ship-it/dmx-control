@@ -4,11 +4,13 @@
 // (Monitor -5,0 dB, 11-13) mot den låsta nivån i /setup Ingångsnivå. Vakten gör samma sak: varannan sekund frågas motorn om
 // ingångens topp (ingångsmätaren, GET /api/input/level, det råa ljudet före allt), och Monitor flyttas så att toppen hamnar i
 // zonen runt den låsta nivån (cal.peakDb, samma +-3 dB som mätaren i /setup visar). En källa: målet är ägarens låsning, inget eget tal.
-//   KLIPPER ingången: ner 2 dB direkt.
+//   KLIPPER ingången: ner 3 dB direkt.
 //   Toppen över zonen en hel minut musik: ner till målet i ett steg.
 //   Toppen under zonen en hel minut musik: upp ETT steg på mixern (0,63 dB). Långsamt med flit: en lugn låt ska inte lyftas
 //   till samma nivå som en stark, då plattas ljusets dynamik till.
 //   Tyst, ingen låsning eller inget svar: ingenting rörs och minuten står still.
+//   EFTER VARJE FLYTT hoppas två frågor över (4 s): mätarens topp är den högsta på 3 s och bär annars med sig ljudet från före
+//   flytten in i nästa minut. Mätt i ladan 12-22 19:00-19:01: samma 3,8 dB för högt drog ner Monitor två gånger.
 // Motorns förstärkning rörs inte: den står fast på 1 på linjeingången (index.ts setGainLock).
 // MIXERN SVARAR INTE över USB: vakten vet bara det den själv har ställt. Den börjar på -5,0 dB (eller det den senast ställde,
 // monitor.json) och ställer det vid start. Drar någon i Monitor i mixerappen gäller det tills vaktens nästa steg.
@@ -25,7 +27,8 @@ import { hittaMixer, stallMonitor, nivaTillCc, ccTillNiva } from "./mixer.mjs";
 export const START_DB = -5;          // ägarens handinställning 11-13
 const GOLV = -25, TAK = 5;           // vakten går aldrig utanför. Ett första förslag.
 const ZON = 3;                       // dB runt den låsta toppen, som mätaren i /setup
-const NER_KLIPP = 2;                 // dB ner direkt när ingången klipper
+const NER_KLIPP = 3;                 // dB ner direkt när ingången klipper
+const VANTA = 2;                     // frågor som hoppas över efter en flytt: mätarens 3 s ska hinna bli nya
 const FONSTER = 30;                  // frågor med musik innan ett steg: en minut
 const FRAGA_MS = 2000;
 const MUSIK = new Set(["lag", "bra", "hog"]);
@@ -37,11 +40,12 @@ const ETT_STEG = (db) => tillSteg(ccTillNiva(nivaTillCc(db) + 1));
 /** Vakten utan klocka och utan omvärld, så att den går att prova: `niva()` ger motorns svar { state, peakDb, cal },
  *  `stall(db)` ställer mixern, `mixer()` säger om mixern sitter i USB, `spara(db)` minns värdet. */
 export function skapaVakt({ niva, stall, mixer, spara = () => {}, start = START_DB }) {
-  const v = { db: tillSteg(start), topp: -Infinity, k: 0, hade: false,
-    async flytta(db) { db = tillSteg(db); v.topp = -Infinity; v.k = 0; if (db === v.db) return; v.db = db; await stall(db); spara(db); },
+  const v = { db: tillSteg(start), topp: -Infinity, k: 0, hade: false, vanta: 0,
+    async flytta(db) { db = tillSteg(db); v.topp = -Infinity; v.k = 0; if (db === v.db) return; v.db = db; v.vanta = VANTA; await stall(db); spara(db); },
     async tick() {
       if (!mixer()) { v.hade = false; v.topp = -Infinity; v.k = 0; return; }
       if (!v.hade) { v.hade = true; await stall(v.db); }   // start, eller mixern är tillbaka
+      if (v.vanta > 0) { v.vanta--; return; }               // mätarens 3 s bär ännu ljudet från före flytten
       let n; try { n = await niva(); } catch { return; }
       const mal = n && n.cal && Number.isFinite(n.cal.peakDb) ? n.cal.peakDb : null;
       if (mal === null) return;                             // ingen låst nivå att gå mot
