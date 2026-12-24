@@ -267,7 +267,7 @@ const B_SPAN_K = BASS_SPAN_DB / B_SPAN_DB;
 /* (LAMPKONTRAKTET 2026-11-08: motorn räknar i ANDEL AV LAMPANS LJUS och output.ts översätter per lampa - energins DMX-procent
  *  lampLevel(fx, md), golvet mot strobe LampGuard (uttoningen och minsta på-tiden är heartbeat: kedjan/heartbeat.ts), minsta tända nivå keepLit(fx), kulörtoningens ljus
  *  sameLight(fx). Ingen gamma här - se output.ts.) */
-// LOGGEN: index.ts tystar console.log nar DMX_QUIET != '0' (standard). Periodiska diagnosrader byggs da inte alls (skrapjakten 10-01).
+// LOGGEN: index.ts tystar console.log vid start. Periodiska diagnosrader byggs da inte alls (skrapjakten 10-01).
 // (brytaren under drift: quiet.ts / PUT /api/debug/verbose)
 // SKRAPJAKTEN 10-01 (render 200 Hz): hjalpare och konstanter som forr skapades PER RENDER (closures, objektliteraler) ligger
 // har en gang. Samma varden, samma ordning - bara utan allokering i render-loopen.
@@ -1090,7 +1090,7 @@ export class EffectEngine {
     // skapa ett objekt i den heta postprocess-loopen.
     if (frame.level < 0.35 && nowWall - this.lowLogAt > 1500) {
       this.lowLogAt = nowWall;
-      if (isLogOn()) console.log(   // strangen byggs bara nar loggen ar pa (DMX_QUIET=0)
+      if (isLogOn()) console.log(   // strangen byggs bara nar loggen ar pa
         `[lagniva] niva ${frame.level.toFixed(3)} ` +
         ` drive ${drive.toFixed(2)} ramp ${this.levelRamp.toFixed(2)} md ${lampLevel(undefined, md).toFixed(2)} bas ${frame.bassEnergy.toFixed(2)} drop ${this.dropEnv.toFixed(2)}/${this.dropColEnv.toFixed(2)}` +
         ` intensitet ${frame.intensity.toFixed(2)} konf ${frame.bpmConfidence.toFixed(2)}` +

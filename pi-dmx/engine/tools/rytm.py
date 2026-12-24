@@ -29,9 +29,8 @@ S = float(opt('--s', 300))
 env = dict(os.environ)
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-from ladan import SHOW_ENV   # som natt.py: ladans env + DMX_QUIET, sedan --env ovanpå
+from ladan import SHOW_ENV   # som natt.py: ladans env, sedan --env ovanpå
 for k, v, _ in SHOW_ENV: env[k] = v
-env['DMX_QUIET'] = '1'
 for i, a in enumerate(args):
     if a == '--env': k, v = args[i + 1].split('=', 1); env[k] = v
 sr = 48000

@@ -12,7 +12,7 @@
  */
 
 import "./v8Tiering.js";   // FORST: V8 optimerar om efter 100 anrop i st f 3000 (skrapet 450 -> 185 kB/s, se filen)
-import { isLogOn } from "./quiet.js";   // FORST: tystar console.log innan ovriga moduler hinner logga (DMX_QUIET)
+import { isLogOn } from "./quiet.js";   // FORST: tystar console.log innan ovriga moduler hinner logga
 import { readFileSync, existsSync } from "node:fs";
 import { AudioCapture } from "./audio.js";
 import { Hopp } from "./hopp.js";
@@ -43,8 +43,8 @@ import { logHealth } from "./healthLog.js";
 import { activeSlots, type Mode } from "./config.js";
 import { EFFECT_KEYS, EFFECT_MAP } from "./effects/registry.js";
 
-// DMX_QUIET=1 (ladan 2026-09-27, agaren: "inaktivera logg tills vi sager att vi ska kolla nagot"): tystar all console.log
-// (journald pa karna 0 kostar CPU och I/O under spelning). console.warn/error gar fortfarande igenom. Standard PA sedan 09-29; DMX_QUIET=0 slar pa loggen.
+// TYST LOGG (ladan 2026-09-27, agaren: "inaktivera logg tills vi sager att vi ska kolla nagot"): tystar all console.log
+// (journald pa karna 0 kostar CPU och I/O under spelning). console.warn/error gar fortfarande igenom. Alltid tyst vid start (flaggan DMX_QUIET borta 12-24).
 // Brytaren bor i quiet.ts (importerad forst, se ovan) och kan slas om under drift: PUT /api/debug/verbose (2026-10-04).
 
 // Physical button cycles through the fun modes (skips blackout so the button never kills the show).

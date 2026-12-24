@@ -18,7 +18,6 @@ def main():
     env = dict(os.environ)
     for k, v, _ in SHOW_ENV: env[k] = v
     for e in a.env: k, _, v = e.partition('='); env[k] = v
-    env['DMX_QUIET'] = '1'
     wavs = sorted(glob.glob(os.path.join(a.dir, '*.wav')))
     def one(w):
         r = subprocess.run(['node', 'tools/dynBench.mjs', w, '--tyst'], cwd=ENGINE, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)

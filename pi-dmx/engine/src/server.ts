@@ -226,7 +226,7 @@ export async function startServer(
   // "vad hände de senaste minuterna" utan SSH. Version läses en gång vid start
   // (PKG_VERSION), logg är en ring­buffert i minnet (se healthLog.ts).
   app.get("/api/version", async () => ({ version: PKG_VERSION }));
-  // LOGGBRYTAREN (2026-10-04, samma som lotus): PUT {enabled:true|false} slar console.log pa/av utan omstart; startlaget = DMX_QUIET.
+  // LOGGBRYTAREN (2026-10-04, samma som lotus): PUT {enabled:true|false} slar console.log pa/av utan omstart; motorn startar alltid tyst.
   // record finns inte har - inspelaren laddas bara med DMX_RECORDER=1 (som LOTUS_RECORDER).
   app.get("/api/debug/verbose", async () => ({ enabled: isLogOn(), record: false }));
   app.put("/api/debug/verbose", async (req) => {

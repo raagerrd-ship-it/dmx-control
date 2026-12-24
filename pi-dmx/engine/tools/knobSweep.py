@@ -27,7 +27,6 @@ MATT = [('kickLagMs', 'tajt'), ('kickTraff', 'tajt'), ('energiR', 'tajt'), ('byt
         ('litP50', 'snygg'), ('lampspr', 'snygg'), ('lookar', 'snygg'), ('morkt', 'snygg'), ('alla3', 'snygg')]
 env0 = dict(os.environ)
 for k, v, _ in natt.SHOW_ENV: env0[k] = v
-env0['DMX_QUIET'] = '1'
 OUT = os.path.join(ROOT, 'tools', 'natt', 'rattsvep'); os.makedirs(OUT, exist_ok=True)
 
 def run(tag, extra):

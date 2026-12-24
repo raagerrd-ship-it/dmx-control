@@ -15,7 +15,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
-// Motorn stanger av console.log i tyst lage (DMX_QUIET) — bankens utskrift maste ga direkt till stdout.
+// Motorn stanger av console.log vid start — bankens utskrift maste ga direkt till stdout.
 const say = (...a) => process.stdout.write(a.join(" ") + "\n");
 
 const args = process.argv.slice(2);
