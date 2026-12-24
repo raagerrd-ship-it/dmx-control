@@ -9,6 +9,7 @@ ruta för ruta. Koden har bara korta etiketter; allt som stod i kommentarerna li
 |---|---|---|---|---|
 | `analyser.ts` | `Analyser` | ordningen: vilka steg som körs, i vilken tråd, ramen ut, delningen snabb/långsam | `process`, `fillFrame` | 708 |
 | `analyserFack.ts` | | facken: rattarna, de delade konstanterna, `stabilise`, typerna och facken (`HopOut`; flytten 2026-11-21) | | 196 |
+| `analyserProfileBas.ts` | | rattarnas gemensamma värden (12-24); `analyserProfile.ts` per system har bara prefixet och `latgransUrLjudet` | | 60 |
 | `analyserClock.ts` | `BeatFeed` | TAKT: tempo, rutnät, etta, tillit | `update` | 644 |
 | `boundaryDetector.ts` | `BoundaryDetector` | LÅTBYTE: tystnad och låtens form (bara DMX) | `tick`, `pushSpectrum` | 310 |
 | `analyserDrop.ts` | `DropDetector`, `drop` | DROP: flanken, slam-kandidaten, minidrop, lyft/nästan-drop/stopp | `dropStep` | 318 |

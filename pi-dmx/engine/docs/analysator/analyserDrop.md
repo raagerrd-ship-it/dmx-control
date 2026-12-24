@@ -579,3 +579,7 @@ ljusdomaren v3 övning +0,0, kontroll +5,2.
   kick-lucka LUCKA_MINI 8 dB (händelsen `miniEp` räknas på den), dropen behåller LUCKA 10 dB, uppbyggnadens `gap`/`buildStartCount` som förut.
   Mätt (dom.py mot steg 47): drop identisk; minidrop rätt övning 26 -> 28 av 49, kontroll 3 -> 4 av 7, alla minidrop 101 -> 119 / 16,7 -> 20,7
   (falska +16 / +3), tidsfel +27 -> +23 ms (kontroll +38 -> -11). 7 dB gav samma rätt med fler falska. Ljusdomaren övning +1,3, kontroll 0,0, ingen spärr.
+
+## calmHold borta (2026-12-24)
+
+`DROP_CALM_LAND_MS` var 0, så den hållna landningen (`calmHoldStart`, `calmHoldRise`, loggens HALLS/SLAPPT/CALMLAND) kunde aldrig köra.

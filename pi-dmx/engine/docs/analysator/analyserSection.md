@@ -457,3 +457,7 @@ softenRange bär redan looken tills sektionen byts. Mätt (.arena/sektion2/statu
 märken 55 -> 59 %, latens upp/ner 0 senare, ägarens låtbyten oförändrat (median -0,3 s), lookbyten 2,72 -> 2,62/min,
 ljus -0,6 / +1,2, high/inte high och lastHighDb identiska i alla 6250 block.
 ```
+
+## Rester borta (2026-12-24)
+
+`secBlkFeat`, `secBlkHi` och `bndRef` nollställdes och bars över låtgränsen men skrevs aldrig. `secTerms` har en plats, för bara en term används.
