@@ -13,7 +13,7 @@
  * KORS I SMA BITAR via setImmediate (LADAN 22:49: den forsta, synkrona versionen blockerade event-loopen 30-50 s pa Pi:n
  * -> /health svarade inte -> pi-dmx-watchdog startade om motorn i en loop). Nu ar event-loopen fri mellan bitarna:
  * /health svarar, ljudet och ljuset gar direkt (pa annu ooptimerad kod), och uppvarmningen ar klar efter ~1-2 min.
- * DMX_WARMUP=<sokvag> valjer fil, DMX_WARMUP=0 stanger av. DMX_WARMUP_SLICE = hop per bit (standard 10 = ~30 ms CPU pa Zero 2 W; 150 gav 0,5 s-block och overruns).
+ * Filen ligger bredvid bygget (../warmup/warmup.wav, se index.ts); flaggorna DMX_WARMUP och DMX_WARMUP_SLICE ar borta.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { Analyser } from "./analyser.js";

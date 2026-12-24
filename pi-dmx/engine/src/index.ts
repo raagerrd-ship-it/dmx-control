@@ -22,6 +22,7 @@ import { DmxInput } from "./kedjan/input.js";
 import { byggMotor } from "./kedjan/skal.js";
 import { DmxOutput } from "./kedjan/output.js";
 import { warmUpInBackground } from "./warmup.js";
+import { fileURLToPath } from "node:url";
 import { DmxSender } from "./dmx.js";
 import { startServer, applyInputRouting, type Server } from "./server.js";
 import { loadConfig, scheduleSave } from "./persist.js";
@@ -400,16 +401,14 @@ const serverDeps = {
 const s80 = await startServer(serverDeps, Number(process.env.PORT ?? 80));
 // UPPVARMNING (2026-09-27, realtidsprincipen - se warmup.ts): V8 far se alla sallsynta grenar pa skrap-instanser sa att
 // process() optimeras en gang och ligger kvar. Startas EFTER server + ljud (22:54: bitar under uppstarten forsenade /health
-// -> vakthunden startade om) och kors i 10-hop-bitar i bakgrunden. DMX_WARMUP=0 stanger av.
+// -> vakthunden startade om) och kors i sma bitar i bakgrunden. Klippet ligger bredvid bygget (../warmup/warmup.wav; flaggan DMX_WARMUP borta 12-24).
 {
-  const wp = process.env.DMX_WARMUP ?? "/opt/audio-dmx-engine/warmup/warmup.wav";
-  if (wp !== "0") {
-    // I BAKGRUNDEN i sma bitar (22:49: synkron uppvarmning blockerade /health -> pi-dmx-watchdog startade om i loop).
-    warmUpInBackground(cfg, wp, (r) => {
-      if (r) console.warn(`[warmup] klar: ${r.secs.toFixed(0)} s ljud, ${r.hops} hop pa ${(r.ms / 1000).toFixed(1)} s (i bakgrunden)`);
-      else console.warn(`[warmup] hoppas over: ${wp} saknas eller fel format (mono 16-bit ${cfg.audio.rate} Hz)`);
-    });
-  }
+  const wp = fileURLToPath(new URL("../warmup/warmup.wav", import.meta.url));
+  // I BAKGRUNDEN i sma bitar (22:49: synkron uppvarmning blockerade /health -> pi-dmx-watchdog startade om i loop).
+  warmUpInBackground(cfg, wp, (r) => {
+    if (r) console.warn(`[warmup] klar: ${r.secs.toFixed(0)} s ljud, ${r.hops} hop pa ${(r.ms / 1000).toFixed(1)} s (i bakgrunden)`);
+    else console.warn(`[warmup] hoppas over: ${wp} saknas eller fel format (mono 16-bit ${cfg.audio.rate} Hz)`);
+  });
 }
 
 // HTTPS on 443 (self-signed) — kept in case future features need a secure

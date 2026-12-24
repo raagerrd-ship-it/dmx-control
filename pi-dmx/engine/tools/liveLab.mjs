@@ -73,7 +73,6 @@ const tmp = fs.mkdtempSync(path.join(process.env.TEMP ?? "/tmp", "livelab-"));
 process.env.PORT = String(PORT);
 process.env.CONFIG_PATH = path.join(tmp, "config.json");
 process.env.DMX_RECORDER_DIR = path.join(tmp, "snippets");
-process.env.DMX_WARMUP = process.env.DMX_WARMUP ?? path.join(HERE, "..", "warmup", "warmup.wav");
 await import(pathToFileURL(path.join(HERE, "..", "dist", "index.js")).href);
 
 let ws = null;
