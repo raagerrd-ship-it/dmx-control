@@ -47,7 +47,7 @@ lämnar ut i sitt eget fack `o` (t.ex. `SectionOut`); facken står i `analyserFa
 - Ren omflyttning ska bevisas: `bash tools/refaktor/bevis.sh` jämför varje fält i varje ruta mot ett fryst bygge
   (`.arena/ref/dist0`, taggen `backup/fore-uppdelning-20261114`) och DMX-utgångens md5; `bash tools/refaktor/kommentarbevis.sh`
   visar att bara kommentarer/blanktecken ändrats. Bryta ut mer: `tools/refaktor/brytut.mjs` med en fil i `tools/refaktor/delar/`.
-- Filerna är gemensamma med lotus-light-link (`pi/src/audio-analyser/`, samma byte, 16 filer i `ANALYSER_SHARED.md5`).
+- Filerna är gemensamma med lotus-light-link (`pi/src/audio-analyser/`, samma byte, 15 filer i `ANALYSER_SHARED.md5`).
   DMX är källan; lotus portas efteråt. Anteckningarna finns bara här.
 
 ## Struket 2026-12-19 (död last, ägaren: "gör dessa rensningar")

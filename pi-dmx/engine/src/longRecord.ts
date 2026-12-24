@@ -2,7 +2,7 @@
  * LANG INSPELNING (2026-10-10, natt-todo uppgift 2 - agaren: "lagg in bada for nattagenten"): knappen i /setup tar ETT
  * sammanhangande stycke av ingangen (48 kHz mono, samma hop som analysatorn) + motorns handelser till snippets-mappen, sa banken far hela
  * latar med historik (dropklippen 10-10 borjade 15 s fore dropen - for kort: analysatorn ser aldrig kropp -> borta -> tillbaka).
- * Egen DMX-modul: recorder/recorder.ts ar delad med lotus (ANALYSER_SHARED.md5) och ror vi inte.
+ * Egen DMX-modul (den delade inspelaren recorder/recorder.ts ar borta ur bada repona sedan 12-24).
  *
  * 30 MINUTER, SKRIVS LÖPANDE (2026-11-13, ägaren: "så spelar du in kanske 30 min per gång" + knapparna Låtbyte / Drop / Minidrop /
  * Uppbyggnad under inspelningen). Förr hölls hela stycket i minnet (5 min = 28,8 MB, och lika mycket till när filen byggdes) - 30 min

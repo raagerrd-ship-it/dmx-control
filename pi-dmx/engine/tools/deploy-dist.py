@@ -24,16 +24,16 @@ files_arg = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0
 EXPLICIT_FILES = bool(files_arg)   # filargument = bara dessa dist-filer; public/index.html foljer bara med i full deploy
 HERE = os.path.dirname(os.path.abspath(__file__)); LOCAL = os.path.normpath(os.path.join(HERE, '..', 'dist'))
 REMOTE = '/opt/audio-dmx-engine/dist'
-# GEMENSAM ANALYSATOR (2026-09-24): vagra INNAN nagot rors pa Pi:n om analysatorn/inspelaren skiljer sig fran den gemensamma
+# GEMENSAM ANALYSATOR (2026-09-24): vagra INNAN nagot rors pa Pi:n om analysatorn skiljer sig fran den gemensamma
 # (md5-manifestet src/ANALYSER_SHARED.md5, och lotus-kopian om den ar utcheckad bredvid). Se analyser_shared.py.
 sys.path.insert(0, HERE); import analyser_shared
-analyser_shared.check(os.path.normpath(os.path.join(HERE, '..', 'src')), os.path.normpath(os.path.join(HERE, '..', '..', '..', '..', 'lotus-light-link', 'pi', 'src', 'audio-analyser')), LOCAL, {'recorder.ts': 'recorder/recorder.js'})
+analyser_shared.check(os.path.normpath(os.path.join(HERE, '..', 'src')), os.path.normpath(os.path.join(HERE, '..', '..', '..', '..', 'lotus-light-link', 'pi', 'src', 'audio-analyser')), LOCAL)
 if not files_arg:
     # alla toppniva-js + underkatalogerna effects/ och heartbeat/ (2026-09-23: heartbeat/ ar ny - se mkdir -p nedan)
     files_arg = [f for f in os.listdir(LOCAL) if f.endswith('.js')]
-    for sub in ('effects', 'heartbeat', 'recorder', 'kedjan'):   # kedjan/ (ritningen steg 5-6, 11-30): motorn, input, skalen och output
+    for sub in ('effects', 'heartbeat', 'kedjan'):   # kedjan/ (ritningen steg 5-6, 11-30): motorn, input, skalen och output
         if os.path.isdir(os.path.join(LOCAL, sub)): files_arg += [sub + '/' + f for f in os.listdir(os.path.join(LOCAL, sub)) if f.endswith('.js')]
-# GEMENSAM ANALYSATOR (2026-09-24): vagra INNAN nagot rors pa Pi:n om analysatorn/inspelaren skiljer sig fran den
+# GEMENSAM ANALYSATOR (2026-09-24): vagra INNAN nagot rors pa Pi:n om analysatorn skiljer sig fran den
 # gemensamma (md5-manifestet i src/, och lotus-kopian om den ar utcheckad bredvid). Se analyser_shared.py.
 sys.path.insert(0, HERE); import analyser_shared
 analyser_shared.check(os.path.join(HERE, '..', 'src'), os.path.join(HERE, '..', '..', '..', '..', 'lotus-light-link', 'pi', 'src', 'audio-analyser'), LOCAL)
