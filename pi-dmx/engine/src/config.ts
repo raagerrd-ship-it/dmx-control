@@ -49,6 +49,8 @@ export interface FixtureConfig {
    *  enheter i listan; ljuset läser det inte (lampornas ordning kommer ur plats). */
   lage?: { x: number; y: number; z: number };
 }
+/** Sakerna i rummet som inte är lampor: högtalarna, rökmaskinen och boxen. */
+export const RUM_SAKER = ["HV", "HH", "R", "BOX"] as const;
 
 export interface EngineConfig {
   audio: {
@@ -67,6 +69,8 @@ export interface EngineConfig {
     noiseFloor: number;       // below this = silence, no gain drift
   };
   fixtures: FixtureConfig[];
+  /** RUMMET (12-24, 3D-bilden på sidan): var högtalarna, rökmaskinen och boxen står på golvet, i cm som lage. Ljuset läser det inte. */
+  rum?: Partial<Record<(typeof RUM_SAKER)[number], { x: number; z: number }>>;
   mode: Mode;
   /** Vredets/sliderns läge 0..1 = ljustaket (moods.ts applyIntensity; stämningarna borttagna 2026-10-11). */
   activeIntensity?: number;

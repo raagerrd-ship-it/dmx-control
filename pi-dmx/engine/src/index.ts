@@ -381,6 +381,7 @@ const serverDeps = {
   },
   recoverAudio: () => capture.recover(),
   getDmxConnected: () => dmx.isConnected(),
+  getDmx: () => { const u = Date.now() - lastChunkAt > FALLBACK_HOLD_MS ? fadeUniverse : lastUniverse; return u ? Buffer.from(u.buffer, 0, curSlots).toString("base64") : ""; },   // utan ljud skickas den nedtonade ramen
 
   getFogStatus: () => output.getFogStatus(),           // rökmaskinen bor i output (ritningen steg 6)
   resetFogService: () => output.resetFogService(),

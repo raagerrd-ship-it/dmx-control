@@ -19,7 +19,7 @@ import { isLogOn, setLogOn } from "./quiet.js";
 const execFileP = promisify(execFile);
 import { readFileSync, writeFileSync, copyFileSync, existsSync, createReadStream } from "node:fs";
 import type { EngineConfig, FixtureConfig, Mode, FixturePreset, ChannelRole } from "./config.js";
-import { fixtureRoles, lamporForst, PLATS_CM, STALLNING_LUCKA_CM } from "./config.js";
+import { fixtureRoles, lamporForst, PLATS_CM, RUM_SAKER, STALLNING_LUCKA_CM } from "./config.js";
 import { applyIntensity } from "./moods.js";
 import { isMoment, pressMoment, cleanTheme } from "./moment.js";
 import type { FogStatus } from "./kedjan/output.js";
@@ -79,6 +79,8 @@ export interface ServerDeps {
 
   /** True om DMX-sockeln mot helpern är öppen. UI:t visar röd banner annars. */
   getDmxConnected: () => boolean;
+  /** Senast skickade DMX-kanalerna som base64 ("" innan något har skickats). Anropas bara medan någon har sidan öppen, 20 ggr/s. */
+  getDmx: () => string;
   /** Rökmaskinens tillstånd (uppvärmning/värmekonto/drifträknare). null = ej ansluten. */
   getFogStatus: () => FogStatus | null;
   /** Nollställ rökmaskinens drifträknare efter underhåll. */
@@ -516,6 +518,7 @@ export async function startServer(
       activeMoment: deps.cfg.moment ?? "fest",   // bröllopsläget: aktiv stund, så alla klienter visar samma
 
       fog: deps.getFogStatus(),     // null när maskinen inte är ansluten
+      dmx: deps.getDmx(),           // ljuset som just nu skickas (kanal 1 och uppåt, base64): sidans 3D-bild visar lampornas riktiga färger
       // Drift-hälsa: UI:t visar en banner om DMX-helpern är nere.
       dmxOk: deps.getDmxConnected(),
     });
@@ -615,6 +618,10 @@ export async function startServer(
           } else if (msg.type === "setFixtures" && Array.isArray(msg.fixtures)) {
             const cleaned = sanitizeFixtures(msg.fixtures);
             if (cleaned) { deps.cfg.fixtures = lamporForst(cleaned); stopIdentify(); }
+          } else if (msg.type === "setRum" && msg.rum && typeof msg.rum === "object") {
+            const rum: NonNullable<EngineConfig["rum"]> = {};   // 3D-bildens saker på golvet (config.ts rum), hela cm inom 50 m
+            for (const k of RUM_SAKER) { const p = msg.rum[k]; if (p && [p.x, p.z].every((v) => typeof v === "number" && Math.abs(v) <= 5000)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) }; }
+            deps.cfg.rum = rum;
           } else if (msg.type === "identifyAll") {
             startIdentifyAll(typeof msg.stepMs === "number" ? msg.stepMs : 700);
             return; // broadcast already handled
