@@ -42,7 +42,7 @@ export interface FixtureConfig {
   cal?: { off: number; on: number; onR?: number; onG?: number; onB?: number; onW?: number; full?: number; gamma?: number; top?: number };
   /** LAMPKARTAN (12-19, ägaren: "två ställningar, i varje ställning sitter lamporna med fasta mått"): vilken ställning lampan sitter i
    *  och vilken plats i ställningen (1 = längst till vänster). Saknas = listans ordning: första halvan i A, andra i B. Måtten mellan
-   *  lamporna och mellan ställningarna: PLATS_CM, STALLNING_LUCKA_CM och lampLagen nedan. Bara output läser kartan (lampOrdning). */
+   *  lamporna och mellan ställningarna: PLATS_CM, STALLNING_LUCKA_CM och lampLagen nedan. Input räknar kartan (lampOrdning) en gång; resten läser den ur informationen. */
   plats?: { stallning: "A" | "B"; plats: number };
   /** LÄGET I RUMMET (12-24, ägaren: "förbered dom för placering i kartan också"), i cm: x = åt höger sett från dansgolvet, y = upp från
    *  golvet, z = från högtalarna mot dansgolvet. Noll = på golvet mitt emellan högtalarna. Saknas = inte placerad. Sparas för alla

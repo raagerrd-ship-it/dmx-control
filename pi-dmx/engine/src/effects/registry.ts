@@ -149,7 +149,8 @@ export const EFFECTS: EffectDef[] = [
  *  ett `want` i en effekt: lägg till rollen här också, annars händer ingenting.
  *  (Undantag: `c.want.fog`. Rökmaskinen är EN enhet på egen adress, inte en roll
  *  per fixtur, så den kräver ingen drives-tagg — bara att maskinen är påslagen
- *  och att hårdvaruskyddet i output.ts släpper fram puffen.) */
+ *  och att hårdvaruskyddet i output.ts släpper fram puffen.)
+ *  LASER OCH CO2 (12-24) går BARA på effektens `want`; rollen här räcker inte för att tända dem. */
 const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   drops:    ["blinder", "strobe", "laser", "co2", "hazer"],
   party:    ["blinder", "laser", "co2", "hazer", "uv"],

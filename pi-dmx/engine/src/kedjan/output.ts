@@ -28,7 +28,7 @@
  */
 
 import type { EngineConfig, FixtureConfig } from "../config.js";
-import { fixtureRoles, lampOrdning } from "../config.js";
+import { fixtureRoles } from "../config.js";
 import { isLogOn } from "../quiet.js";
 import { KNIPPOR, MASKIN, SPARR, RK, rokNamn } from "../rok.js";
 import type { DmxLjus } from "../effects.js";
@@ -407,24 +407,21 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   readonly rok = new RokMaskin();
   /** Golvet och taket som gäller nu (glider mot cfg.utGolv/utTak, -1 = första rutan). */
   private golvNu = -1; private takNu = -1;
-  /** LAMPKARTAN: riggens ordning (config.ts lampOrdning) och vad den räknades för. */
-  private ord: number[] = []; private ordFor: FixtureConfig[] | null = null; private ordV: "A" | "B" | undefined = undefined;
   /** cfg = systemets inställningar (samma objekt som effektmotorns); sandare + slots = sändningen; efter = ramens bokföring efter
    *  sändningen (index.ts: sonden, perf, gc, reservvägens kopia). */
   constructor(private readonly cfg: EngineConfig, private readonly sandare: DmxSandare, private readonly slots: () => number,
     private readonly efter: (universe: Uint8Array) => void) { dubbla(this.rok); }
 
-  steg(ljus: DmxLjus, _info: DmxInfo): void {
+  steg(ljus: DmxLjus, info: DmxInfo): void {
     const u = this.universe, cfg = this.cfg, fix = this.fix;
     u.fill(0);
     if (ljus.lage === 2) this.testa(u);           // testläge: rå DMX förbi showen
     else if (ljus.lage === 0) {                   // lamporna (lage 1 = blackout: mörkt)
       const guard = this.guard, rgb = ljus.rgb, svart = ljus.svart, specialty = ljus.specialty;
       guard.tune(ljus.dt);
-      // LAMPKARTAN (12-19): effektens lampa i hamnar på lampan som står på plats i i riggen (vänster till höger). Räknas om bara när
-      // lamplistan eller ställningarnas ordning ändras.
-      if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster) { this.ordFor = cfg.fixtures; this.ordV = cfg.stallningVanster; this.ord = lampOrdning(cfg.fixtures, cfg.stallningVanster); }
-      const ord = this.ord;
+      // LAMPKARTAN (12-19): effektens lampa i hamnar på lampan som står på plats i i riggen (vänster till höger):
+      // info.ord, räknad i input.ts (samma karta som effekten och heartbeat tar lampans kalibrering ur).
+      const ord = info.ord;
       for (let i = 0; i < ljus.n; i++) {
         const f = ord[i], fx = cfg.fixtures[f], c = rgb[i];
         // GOLV MOT STROBE (LampGuard, per fysisk lampa); uttryckligt svart: golvet börjar om från noll

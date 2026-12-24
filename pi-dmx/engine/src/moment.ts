@@ -88,8 +88,8 @@ export class MomentLayer {
   puff = false;
 
   /** En gång per ruta. Sant om lagret syns (w > 0). */
-  step(cfg: EngineConfig, level: number, nowWall: number, dtSec: number, count: number, beat?: ShowBeat): boolean {
-    this.beat = beat; this.fixtures = cfg.fixtures;
+  step(cfg: EngineConfig, level: number, nowWall: number, dtSec: number, count: number, lampor: FixtureConfig[], beat?: ShowBeat): boolean {
+    this.beat = beat; this.fixtures = lampor;
     let m: Moment = isMoment(cfg.moment) ? cfg.moment : "fest";
     if (m === "tartan") {
       if (this.live !== "tartan") { this.beforeTartan = this.live; this.tartanAt = nowWall; }
@@ -120,7 +120,7 @@ export class MomentLayer {
     return this.w > 0;
   }
 
-  private fixtures: FixtureConfig[] = [];   // lamporna, bara för output.ts lampLevel (stunden vet inget om dem)
+  private fixtures: FixtureConfig[] = [];   // lamporna i riggens ordning (info.lampor), bara för output.ts lampLevel (stunden vet inget om dem)
   /** Stundens färg för lampa i (efter step). */
   r(i: number) { return this.look[i * 3]; }
   g(i: number) { return this.look[i * 3 + 1]; }

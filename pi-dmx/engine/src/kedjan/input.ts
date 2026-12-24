@@ -11,11 +11,11 @@
  *   dtT       show-tidens steg: 0 så länge förra rutans nu var 0 (första rutan), annars dt
  *   kicks     kickräknaren (monoton): kopplingen (hopp.ts) anropar kick() på varje frame.kick i full 375 Hz, så ingen kick missas
  *   kickPuff  kickarnas styrka sedan förra rutan (summan, högst 1,5 per kick), som show-tidens knuff
- *   lampor    LAMPANS KALIBRERING (ritningen steg 10, 12-01): cfg.fixtures och master, som effekten lägger sin ljusform med (sektionens
+ *   lampor    LAMPANS KALIBRERING (ritningen steg 10, 12-01): lamporna i RIGGENS ordning (lampkartan, config.ts lampOrdning; lampa i = plats i från vänster) och master, som effekten lägger sin ljusform med (sektionens
  *             tak och rampen i lampans DMX-steg, effects.ts LJUSFORMEN). cfg sätts av motorn (skal.ts byggMotor)
  */
 import type { Frame } from "../analyser.js";
-import type { EngineConfig, FixtureConfig } from "../config.js";
+import { lampOrdning, type EngineConfig, type FixtureConfig } from "../config.js";
 import type { InputBlock } from "./motor.js";
 
 export interface DmxInfo {
@@ -25,21 +25,24 @@ export interface DmxInfo {
   nu: number; vagg: number; dt: number; dtT: number;
   /** Kicken: räknaren (monoton) och styrkorna sedan förra rutan. */
   kicks: number; kickPuff: number;
-  /** Lampans kalibrering: lamporna (cfg.fixtures) och master (cfg.master, standard 1). */
-  lampor: FixtureConfig[]; master: number;
+  /** Lampans kalibrering: lamporna i riggens ordning (lampor[i] = enheten som effektens lampa i lyser på, specialenheterna sist) och
+   *  master (cfg.master, standard 1). ord[i] = samma lampas plats i cfg.fixtures. Effekten, stunden, heartbeat och output läser alla härifrån. */
+  lampor: FixtureConfig[]; ord: number[]; master: number;
   /** Kvällens stund (cfg.moment, moment.ts): 0 = fest (och karaoke: festens ljus, bara ljudet skiljer), 1 = förfest, 2 = en stund som täcker showen (första dansen, tårtan ...), 3 = middag (showen, lugnt). */
   stund: number;
 }
 
 export class DmxInput implements InputBlock<DmxInfo> {
   /** Samma objekt varje tick (inget skräp per tick). Talfälten är decimaltal från start (formen, GC-jakten 10-16). */
-  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], master: 0.5, stund: 0 };
+  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], ord: [], master: 0.5, stund: 0 };
   private lastNu = performance.now();   // förra rutans nu (första rutan: när blocket skapades)
   private lastShow = 0.5;               // förra rutans nu för show-tiden (0 = ingen ruta än)
   private kicks = 0;
   private puff = 0.5;
   /** Systemets inställningar (lampornas kalibrering): sätts av motorn (skal.ts byggMotor). */
   cfg: EngineConfig | null = null;
+  /** LAMPKARTAN räknas om bara när lamplistan eller ställningarnas ordning ändras: vad den räknades för. */
+  private ordFor: FixtureConfig[] | null = null; private ordV: "A" | "B" | undefined = undefined;
   /** senaste = analysatorns senaste frame, null innan något ljud har kommit. */
   constructor(private readonly senaste: () => Frame | null) { this.lastShow = 0; this.puff = 0; this.info.kickPuff = 0; }
   /** KICKEN (kopplingen, hopp.ts, per hopp): strength ~0.4..1.0 (skalas av basens styrka). */
@@ -60,7 +63,13 @@ export class DmxInput implements InputBlock<DmxInfo> {
     i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
     this.lastShow = nu;
     i.kicks = this.kicks; i.kickPuff = this.puff; this.puff = 0;
-    const cfg = this.cfg; if (cfg) { i.lampor = cfg.fixtures; i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" || m === "karaoke" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2; }
+    const cfg = this.cfg; if (cfg) { if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster) this.karta(cfg, i); i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" || m === "karaoke" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2; }
     return i;
+  }
+  private karta(cfg: EngineConfig, i: DmxInfo): void {
+    const fxs = cfg.fixtures;
+    this.ordFor = fxs; this.ordV = cfg.stallningVanster;
+    i.ord = lampOrdning(fxs, cfg.stallningVanster);
+    i.lampor = [...i.ord.map((f) => fxs[f]), ...fxs.slice(i.ord.length)];
   }
 }

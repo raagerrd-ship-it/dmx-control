@@ -287,6 +287,7 @@ export class EffectEngine {
   private beatTrust = 0;
   // SKRAPJAKTEN 10-01: objekt/arrayer som render() fyller i stallet for att skapa nya varje ruta (200 Hz). Lases bara synkront.
   /** Effekternas önskemål om specialkanaler den här rutan (0..1), högsta bland lamporna. renderLamps samlar, stepSpecial läser. */
+  private lampor: DmxInfo["lampor"] = [];   // rutans lampor i riggens ordning (info.lampor), satt först i render
   private onskat: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   private specBuf: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   /** EDGE-SÄKER KICK. frame.kick är en enframs-boolean på analysatorns 375 Hz
@@ -351,7 +352,7 @@ export class EffectEngine {
     this.glH[i] = ((this.glH[i] + dh * (1 - Math.exp(-dtSec / (HUE_GLIDE_MS / 3000)))) % 1 + 1) % 1;
     // SAMMA LJUS SOM EFFEKTEN (ägaren 10-14: 'i en effekt påverkade den även energin ... fade är bara när det går'): glidkulören skalas
     // till effektens kanalsumma efter gamman (det lamporna faktiskt lyser); skulle någon kanal då gå över effektens starkaste kanal går det inte -> skarpt byte som förr.
-    if (!sameLight(this.cfg.fixtures[i], rgb, hsvToRgb(this.glH[i], 1, v))) this.glH[i] = h;   // samma ljus på lampan (output.ts), annars skarpt
+    if (!sameLight(this.lampor[i], rgb, hsvToRgb(this.glH[i], 1, v))) this.glH[i] = h;   // samma ljus på lampan (output.ts), annars skarpt
   }
 
   private effektNiva(rgb: [number, number, number], ctx: EffectContext, toggle = false): [number, number, number] {
@@ -626,7 +627,7 @@ export class EffectEngine {
     const own = !!effect?.own && !xFrom;   // effekten äger ljuset (types.ts own); under en övertoning från en annan effekt gäller vanliga kedjan
     lj.own = own; lj.md = md; lj.bp = bp; lj.grind = inputGate; lj.drive = drive; lj.mw = this.rMw;   // energins tal till heartbeat (steg 7b)
     for (let i = 0; i < count; i++) {
-      const fx = this.cfg.fixtures[i];
+      const fx = this.lampor[i];
       const isAnchor = useAnchor && i > 0 && i < count - 1;   // mittlamporna = ankare
       let rgb: [number, number, number]; let lampWantE: boolean | undefined;
       if (isAnchor) {
@@ -930,8 +931,8 @@ export class EffectEngine {
     specialty.uv      = drivesHas(drives, "uv")      ? clamp255(exactHas(effect, "uv") ? wantUv * 255 : Math.max(180 * lampLevel(undefined, md), wantUv * 255)) : 0;
     specialty.blinder = drivesHas(drives, "blinder") ? clamp255(exactHas(effect, "blinder") ? wantBlinder * 255 : Math.max(kickEnv * 255, this.dropEnv > 0.6 ? 255 : 0, wantBlinder * 255)) : 0;
     specialty.strobe  = drivesHas(drives, "strobe")  ? clamp255(exactHas(effect, "strobe") ? wantStrobe * 255 : wantStrobe * 255) : 0;
-    specialty.laser   = drivesHas(drives, "laser")   ? clamp255(Math.max(180 + audio * 75, wantLaser * 255)) : 0;
-    specialty.co2     = drivesHas(drives, "co2")     ? clamp255(Math.max(this.dropEnv > 0.85 ? 255 : 0, wantCo2 * 255)) : 0;
+    specialty.laser   = drivesHas(drives, "laser")   ? clamp255(wantLaser * 255) : 0;   // LASER OCH CO2 BARA PÅ EFFEKTENS ÖNSKAN (c.want), aldrig ett eget golv (ägaren 12-24: "Fixa båda kodfelen")
+    specialty.co2     = drivesHas(drives, "co2")     ? clamp255(wantCo2 * 255) : 0;
   }
 
   /** MÄTRADEN VID LÅG NIVÅ (bara loggen). */
@@ -985,6 +986,7 @@ export class EffectEngine {
 
   /** EN RUTA: info = INPUT (frame, klockan, kicken), v = DIRIGENTENS val (ritningen steg 8: looken, paletten, drop- och minidropfönstren). */
   render(info: DmxInfo, v: DmxVal): DmxLjus {
+    this.lampor = info.lampor;
     const frame = info.frame!; this.v = v;
     // Fri-rullande "show-tid": normalt 1× realtid, men accelererar under en
     // uppbyggnad (buildUp från förra framen) så mönstren snabbar upp mot dropen.
@@ -1167,7 +1169,7 @@ export class EffectEngine {
 
 
     // BRÖLLOPSLÄGET (moment.ts): middag/tal/första dansen/tårtan blandas in i steg 1 med vikten mw - ingen strobe/blinder/hazer i en stund.
-    const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, this.ctx) ? this.moment.w : 0; this.rMw = mw;   // middagens volym ur analysatorns VU-nivå (ritningen steg 11d)
+    const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, info.lampor, this.ctx) ? this.moment.w : 0; this.rMw = mw;   // middagens volym ur analysatorns VU-nivå (ritningen steg 11d)
     const inputGate = this.inputOff ? 0 : 1;   // ingangen avstangd -> morkt (del av steg 2)
     this.fxPeakNow = 0;
     const fxToggle = !!effect?.toggle;   // toggle-effekt: ingen grundniva (se effektNiva)
