@@ -548,3 +548,11 @@ dog mitt i skrivning
 Konstanterna `B_RMS` … `B_CONF`, `B_ENVBPM`, `BS_BODY` … `BS_BUILDSTART`, `S_PHASE_MS` … `S_BUILD_SEEN` och `R_CLOCK`/`R_CLOCK_CONF` finns inte längre:
 platserna räknas fram ur fackens taggar (`B`, `BS`, `S`, `R` i `split.ts`, se `analyserFack.md`). Anteckningarna ovan om de gamla konstanterna är historik.
 Kärnans egna platser (sekvens, längd, flaggor, telemetri) står kvar som konstanter, med nya nummer i `S_*` och `BS_*`.
+
+## Omstart mitt i en skrivning (2026-12-24)
+
+Dog workern mitt i en skrivning stod seqlocket udda. Den nya workern gjorde det förr jämnt direkt i konstruktorn, så huvudtråden läste det halvskrivna
+blocket som giltigt tills nästa skrivning. Nu lämnas ordet udda och `stateWrite` börjar på samma udda ord: huvudtråden behåller sin senaste hela kopia
+tills den nya workern skrivit klart. Formdelen har ett seqlock för två bitar (sektionen och storbiten), så första skrivningen efter en sådan omstart
+fyller båda (`Analyser.fillForm`). Prov: `tools/refaktor/halvskriven.mjs` (blocket fylls med ett giftvärde; före 60 hopp med giftet i ramen, efter 0).
+En misslyckad läsning kan fortfarande lämna en blandad kopia i `out`, men ingen använder den utom statistiken.
