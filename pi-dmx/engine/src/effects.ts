@@ -14,6 +14,7 @@
 
 import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
+import { antalLampor } from "./config.js";
 import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // lampans kalibrering (output) + testlägena
 import { Rok } from "./rok.js";   // rökbeslutet (knipporna); maskinens gränser i output
 import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
@@ -73,7 +74,7 @@ import type { EffectContext } from "./effects/types.js";
 export class DmxLjus {
   /** 0 = lamporna (showen), 1 = mörkt (läget blackout), 2 = testläge (output kör det: identifiera, kalibrering, stegtest, walk-test). */
   lage = 0;
-  /** Antal lampor (cfg.fixtures.length). */
+  /** Antal lampor (config.ts antalLampor). */
   n = 0;
   /** Färgen per lampa, 0..1 (effektmotorns egen array per lampa, lampRgb). */
   rgb: [number, number, number][] = [];
@@ -285,6 +286,8 @@ export class EffectEngine {
   private get showLead(): number { return (this.cfg.showLeadMs ?? SHOW_LEAD_DEFAULT) - GRID_EARLY_MS; }
   private beatTrust = 0;
   // SKRAPJAKTEN 10-01: objekt/arrayer som render() fyller i stallet for att skapa nya varje ruta (200 Hz). Lases bara synkront.
+  /** Effekternas önskemål om specialkanaler den här rutan (0..1), högsta bland lamporna. renderLamps samlar, stepSpecial läser. */
+  private onskat: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   private specBuf: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   /** EDGE-SÄKER KICK. frame.kick är en enframs-boolean på analysatorns 375 Hz
    *  medan render kör 100 Hz → en direkt läsning missar ~73 % av kickarna.
@@ -467,7 +470,7 @@ export class EffectEngine {
   private v!: DmxVal;   // RUTANS VAL (dirigenten, ritningen steg 8): satt först i render, läst av stegen nedan
   // (FULL DROP PÅ FLANKEN - flankStep - flyttad till analysatorn 11-09, a3: EN dropdetektor, frame.dropCount/dropDemoted/dropSpaced.)
 
-  constructor(readonly cfg: EngineConfig) { doubleFields(this); doubleFields(this.ctx); this.ljus.rgb = this.lampRgb; this.ljus.specialty = this.specBuf; doubleFields(this.ljus); }   // cfg läsbar för motorns block (kedjan/skal.ts)
+  constructor(readonly cfg: EngineConfig) { doubleFields(this); doubleFields(this.ctx); doubleFields(this.onskat); this.ljus.rgb = this.lampRgb; this.ljus.specialty = this.specBuf; doubleFields(this.ljus); }   // cfg läsbar för motorns block (kedjan/skal.ts)
 
   /** AKUSTISK TRÖGHET: varje bastransient (kick) knuffar show-tiden framåt. Kicken samlas i INPUT (kedjan/input.ts kick, 375 Hz så
    *  inga slag missas) och kommer i rutans information: info.kicks (räknaren) och info.kickPuff (styrkorna sedan förra rutan).
@@ -690,6 +693,7 @@ export class EffectEngine {
       // HEARTBEAT (ritningen steg 7/7b, kedjan/heartbeat.ts: energin, stunden, keepLit, uttoningen) och OUTPUT (steg 6, kedjan/output.ts:
       // golvet mot strobe, writeFixture) körs av motorn efter effekten, på ljuset (rgb = this.lampRgb[i]).
     }
+    const o = this.onskat; o.strobe = wantStrobe; o.blinder = wantBlinder; o.uv = wantUv; o.laser = wantLaser; o.hazer = wantHazer; o.co2 = wantCo2;
     return wantFogFx;
   }
 
@@ -911,8 +915,8 @@ export class EffectEngine {
     // egen strobe-kanal drivs bara av fyrverkeriets want.strobe vid full drop.
     // (Riser-stroben - vit-kollaps + accelererande strobe under risers, cfg.riserStrobe - borttagen 2026-10-10; build-effekterna tar risern.)
 
-    // Effekternas önskemål om specialenheter, samlade över lamporna.
-    let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0;
+    // Effekternas önskemål om specialenheter, samlade över lamporna (renderLamps, samma ruta).
+    const { strobe: wantStrobe, blinder: wantBlinder, uv: wantUv, laser: wantLaser, hazer: wantHazer, co2: wantCo2 } = this.onskat;
     // SPECIALKANALER (hazer/uv/blinder/strobe/laser/co2). Effektens `drives`-tagg
     // avgör om motorn tänder dem denna frame. Värdena hämtas från samma signaler
     // som färg-renderingen: audio-nivå, kick, drop, riser-strobe. Roller utan
@@ -1086,7 +1090,7 @@ export class EffectEngine {
     // UPPBYGGNAD: analysatorn räknar riser/novelty och ger oss frame.buildUp (0..1).
     // Reaktionerna (riser-strobe, md-swell, phaseSpread, show-tid) ligger kvar här.
 
-    const count = this.cfg.fixtures.length;
+    const count = antalLampor(this.cfg.fixtures);   // specialenheterna är inga lampor (config.ts arLampa)
 
     const now = nowP;
     this.stepChase(count, now, beatOk, beatTick, kickHit);
@@ -1161,11 +1165,9 @@ export class EffectEngine {
     // 32:a slag som grupperingen. Svep, pendlar och ekon går då åt olika håll; c.group (två grupper) är oförändrad.
     const ordSel = (v.lookNr * 3 + (beatIdx >> 5)) & 3;
 
-    this.stepSpecial(effect, audio, kickEnv, md);
 
     // BRÖLLOPSLÄGET (moment.ts): middag/tal/första dansen/tårtan blandas in i steg 1 med vikten mw - ingen strobe/blinder/hazer i en stund.
     const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, this.ctx) ? this.moment.w : 0; this.rMw = mw;   // middagens volym ur analysatorns VU-nivå (ritningen steg 11d)
-    if (mw > 0) { const specialty = this.specBuf; specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
     const inputGate = this.inputOff ? 0 : 1;   // ingangen avstangd -> morkt (del av steg 2)
     this.fxPeakNow = 0;
     const fxToggle = !!effect?.toggle;   // toggle-effekt: ingen grundniva (se effektNiva)
@@ -1173,6 +1175,9 @@ export class EffectEngine {
     const modE = modulateOf(effMode).energy;   // samma för alla lampor - en gång per ruta
     this.rT = t; this.rAnchorHue = anchorHue; this.rInputGate = inputGate; this.rMd = md; this.rDrive = drive;
     const wantFogFx = this.renderLamps(effect, count, ordSel, useAnchor, fxToggle, fastLight, modE);
+    // SPECIALKANALERNA EFTER LAMPORNA (12-24): önskemålen (c.want) finns först när effekten har kört. Förr räknades de före, och nådde aldrig utgången.
+    this.stepSpecial(effect, audio, kickEnv, md);
+    if (mw > 0) { const specialty = this.specBuf; specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
 
     if (E_NORM_S > 0) { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }   // STEG 1: effektens topp
     this.loggaLagniva(frame, nowWall, drive, md, effMode);

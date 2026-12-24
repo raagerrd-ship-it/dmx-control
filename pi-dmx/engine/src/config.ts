@@ -44,6 +44,10 @@ export interface FixtureConfig {
    *  och vilken plats i ställningen (1 = längst till vänster). Saknas = listans ordning: första halvan i A, andra i B. Måtten mellan
    *  lamporna och mellan ställningarna: PLATS_CM, STALLNING_LUCKA_CM och lampLagen nedan. Bara output läser kartan (lampOrdning). */
   plats?: { stallning: "A" | "B"; plats: number };
+  /** LÄGET I RUMMET (12-24, ägaren: "förbered dom för placering i kartan också"), i cm: x = åt höger sett från dansgolvet, y = upp från
+   *  golvet, z = från högtalarna mot dansgolvet. Noll = på golvet mitt emellan högtalarna. Saknas = inte placerad. Sparas för alla
+   *  enheter i listan; ljuset läser det inte (lampornas ordning kommer ur plats). */
+  lage?: { x: number; y: number; z: number };
 }
 
 export interface EngineConfig {
@@ -271,12 +275,24 @@ export function fixtureRoles(fx: FixtureConfig): ChannelRole[] {
   return PRESET_ROLES[fx.preset];
 }
 
+/** LAMPA ELLER SPECIALENHET: en lampa har en färgkanal eller dim. En enhet med bara specialkanaler (uv, blinder, hazer, laser, co2, strobe)
+ *  är ingen lampa: den ingår inte i effektens rad och får bara specialvärdena (kedjan/output.ts). */
+export function arLampa(fx: FixtureConfig): boolean {
+  const ro = fixtureRoles(fx);
+  for (let i = 0; i < ro.length; i++) { const r = ro[i]; if (r === "r" || r === "g" || r === "b" || r === "w" || r === "dim") return true; }
+  return false;
+}
+/** Listans ordning i motorn: lamporna först, specialenheterna sist (persist.ts och server.ts lägger dem så). Då är lampa i = plats i. */
+export const lamporForst = (fixtures: FixtureConfig[]): FixtureConfig[] => [...fixtures.filter(arLampa), ...fixtures.filter((fx) => !arLampa(fx))];
+/** Antalet lampor i en lista med lamporna först. */
+export function antalLampor(fixtures: FixtureConfig[]): number { let n = 0; while (n < fixtures.length && arLampa(fixtures[n])) n++; return n; }
+
 /** LAMPKARTAN: riggens ordning från vänster till höger. ut[p] = platsen i listan (cfg.fixtures) för lampan som står på plats p:
  *  vänstra ställningens lampor efter plats, sedan den högras. Utan karta och med A till vänster = listans ordning. */
 export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
-  const n = fixtures.length, per = Math.ceil(n / 2), v = vanster === "B" ? "B" : "A";
+  const n = antalLampor(fixtures), per = Math.ceil(n / 2), v = vanster === "B" ? "B" : "A";
   const st = (f: number) => fixtures[f].plats?.stallning ?? (f < per ? "A" : "B"), pl = (f: number) => fixtures[f].plats?.plats ?? (f < per ? f : f - per) + 1;
-  return fixtures.map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
+  return fixtures.slice(0, n).map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
 }
 
 /** LAMPKARTANS MÅTT (ägaren 12-21: "varje ställning 30 + 50 + 30 mellan lamporna", "50 cm mellan dom just nu"): platsernas läge i
@@ -284,7 +300,7 @@ export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | unde
 export const PLATS_CM = [0, 30, 80, 110], STALLNING_LUCKA_CM = 50;
 /** Lampornas läge i cm längs raden, från vänster: ut[p] = läget för lampan på plats p i lampOrdning. Ingen läser den än. */
 export function lampLagen(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
-  const per = Math.ceil(fixtures.length / 2), v = vanster === "B" ? "B" : "A", hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
+  const per = Math.ceil(antalLampor(fixtures) / 2), v = vanster === "B" ? "B" : "A", hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
   return lampOrdning(fixtures, vanster).map((f) => {
     const x = fixtures[f].plats, i = (x?.plats ?? (f < per ? f : f - per) + 1) - 1;
     return ((x?.stallning ?? (f < per ? "A" : "B")) === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[PLATS_CM.length - 1] + 30 * (i - PLATS_CM.length + 1));

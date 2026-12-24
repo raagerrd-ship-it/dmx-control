@@ -19,7 +19,7 @@ import { isLogOn, setLogOn } from "./quiet.js";
 const execFileP = promisify(execFile);
 import { readFileSync, writeFileSync, copyFileSync, existsSync, createReadStream } from "node:fs";
 import type { EngineConfig, FixtureConfig, Mode, FixturePreset, ChannelRole } from "./config.js";
-import { fixtureRoles, PLATS_CM, STALLNING_LUCKA_CM } from "./config.js";
+import { fixtureRoles, lamporForst, PLATS_CM, STALLNING_LUCKA_CM } from "./config.js";
 import { applyIntensity } from "./moods.js";
 import { isMoment, pressMoment, cleanTheme } from "./moment.js";
 import type { FogStatus } from "./kedjan/output.js";
@@ -614,7 +614,7 @@ export async function startServer(
             deps.cfg.silenceLevel = Math.max(0.01, Math.min(0.20, Number(msg.value)));
           } else if (msg.type === "setFixtures" && Array.isArray(msg.fixtures)) {
             const cleaned = sanitizeFixtures(msg.fixtures);
-            if (cleaned) { deps.cfg.fixtures = cleaned; stopIdentify(); }
+            if (cleaned) { deps.cfg.fixtures = lamporForst(cleaned); stopIdentify(); }
           } else if (msg.type === "identifyAll") {
             startIdentifyAll(typeof msg.stepMs === "number" ? msg.stepMs : 700);
             return; // broadcast already handled
@@ -758,7 +758,13 @@ function sanitizeFixtures(input: unknown[]): FixtureConfig[] | null {
       const pr = r.plats as Record<string, unknown>, p = Math.floor(Number(pr.plats));
       if ((pr.stallning === "A" || pr.stallning === "B") && p >= 1 && p <= 16) plats = { stallning: pr.stallning, plats: p };
     }
-    const fx: FixtureConfig = { name, address, preset, ...(roles ? { roles } : {}), ...(bandsArr?.length ? { bands: bandsArr } : {}), ...(cal ? { cal } : {}), ...(plats ? { plats } : {}) };
+    // LÄGET I RUMMET (cm, config.ts lage): tre tal inom 50 m, avrundade till hela cm; annat = inte placerad.
+    let lage: FixtureConfig["lage"];
+    if (r.lage && typeof r.lage === "object") {
+      const l = r.lage as Record<string, unknown>;
+      if ([l.x, l.y, l.z].every((v) => typeof v === "number" && Math.abs(v) <= 5000)) lage = { x: Math.round(l.x as number), y: Math.round(l.y as number), z: Math.round(l.z as number) };
+    }
+    const fx: FixtureConfig = { name, address, preset, ...(roles ? { roles } : {}), ...(bandsArr?.length ? { bands: bandsArr } : {}), ...(cal ? { cal } : {}), ...(plats ? { plats } : {}), ...(lage ? { lage } : {}) };
 
     // Check the fixture fits within the universe
     const width = fixtureRoles(fx).length;

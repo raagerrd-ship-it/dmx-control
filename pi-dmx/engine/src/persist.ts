@@ -12,7 +12,7 @@
 import { readFile, writeFile, mkdir, rename, copyFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { EngineConfig } from "./config.js";
-import { defaultConfig } from "./config.js";
+import { defaultConfig, lamporForst } from "./config.js";
 
 const DEFAULT_PATH = process.env.CONFIG_PATH ?? "/var/lib/audio-dmx-engine/config.json";
 
@@ -24,6 +24,7 @@ function tryParse(raw: string): EngineConfig | null {
     const stored = JSON.parse(raw);
     const cfg = { ...defaultConfig, ...stored } as EngineConfig;
     if (!Array.isArray(cfg.fixtures)) return null;
+    cfg.fixtures = lamporForst(cfg.fixtures);
     return cfg;
   } catch {
     return null;

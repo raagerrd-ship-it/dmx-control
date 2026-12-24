@@ -394,6 +394,8 @@ export interface DmxSandare { send(universe: Uint8Array, slots: number): void }
 
 /* ─────────────────────────────── OUTPUT-BLOCKET (ritningen steg 6) ─────────────────────────────── */
 
+const MORK: [number, number, number] = [0, 0, 0];
+
 export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   /** Universumet som skickas (samma array varje tick). */
   readonly universe = new Uint8Array(512);
@@ -429,6 +431,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
         if (svart[i] === 1) guard.cut(f); else guard.step(f, fx, c);
         fix.writeFixture(u, fx, c, 1, 0, specialty);
       }
+      // SPECIALENHETERNA (sist i listan, config.ts lamporForst): inget lampljus, bara specialvärdena.
+      for (let f = ljus.n; f < cfg.fixtures.length; f++) fix.writeFixture(u, cfg.fixtures[f], MORK, 1, 0, specialty);
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).

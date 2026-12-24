@@ -1477,11 +1477,11 @@ function renderFixtures() {
               <input type="number" min="1" max="512" value="${fx.address}" data-i="${i}" data-k="address" inputmode="numeric" />
               <button type="button" class="btn" data-addr-i="${i}" data-addr-d="1" aria-label="Öka">+</button>
             </div>
-            <label class="lamp-l">Ställning och plats i ställningen (1 = längst till vänster)</label>
+            ${arLampa(fx) ? `<label class="lamp-l">Ställning och plats i ställningen (1 = längst till vänster)</label>
             <div class="lamp-addr">
               <select data-i="${i}" data-k="stallning">${["A","B"].map((s) => `<option value="${s}" ${s === platsAv(fxDraft, i).stallning ? "selected" : ""}>Ställning ${s}</option>`).join("")}</select>
               <select data-i="${i}" data-k="platsnr">${[1,2,3,4,5,6,7,8].map((p) => `<option value="${p}" ${p === platsAv(fxDraft, i).plats ? "selected" : ""}>Plats ${p}</option>`).join("")}</select>
-            </div>
+            </div>` : `<p class="lamp-p">Specialenhet: står inte i lampraden.</p>`}
             <label class="lamp-l">Typ av lampa</label>
             <select data-i="${i}" data-k="preset">
               ${PRESETS.map((p) => `<option value="${p}" ${p === fx.preset ? "selected" : ""}>${PRESET_LABEL[p] || p.toUpperCase()}</option>`).join("")}
@@ -1694,11 +1694,13 @@ function nextFreeAddress(width, others) {
 
 // LAMPKARTAN (12-19): lampans ställning och plats (utan sparad karta: listans ordning, första halvan i A) och riggens ordning från
 // vänster. Samma räkning som motorns lampOrdning (config.ts).
-function platsAv(list, f) { const per = Math.ceil(list.length / 2); return list[f].plats || { stallning: f < per ? "A" : "B", plats: (f < per ? f : f - per) + 1 }; }
+/** Lampa = har färgkanal eller dim. En enhet med bara specialkanaler (uv, blinder, laser …) står inte i lampraden (motorns arLampa, config.ts). */
+const arLampa = (fx) => rolesOf(fx).some((r) => ["r", "g", "b", "w", "dim"].includes(r));
+function platsAv(list, f) { const l = list.filter(arLampa), per = Math.ceil(l.length / 2), i = l.indexOf(list[f]); return list[f].plats || { stallning: i < per ? "A" : "B", plats: (i < per ? i : i - per) + 1 }; }
 let lampMatt = null;   // lampkartans mått från motorn
 function visaOrdning() {
   const el = document.getElementById("stOrdning"), sel = document.getElementById("stVanster"); if (!el || !sel) return;
-  const v = sel.value, ord = fxDraft.map((_, f) => f).sort((a, b) => (platsAv(fxDraft, a).stallning === v ? 0 : 1) - (platsAv(fxDraft, b).stallning === v ? 0 : 1) || platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
+  const v = sel.value, ord = fxDraft.map((_, f) => f).filter((f) => arLampa(fxDraft[f])).sort((a, b) => (platsAv(fxDraft, a).stallning === v ? 0 : 1) - (platsAv(fxDraft, b).stallning === v ? 0 : 1) || platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
   el.textContent = "Från vänster: " + ord.map((f) => fxDraft[f].name || "Lampa " + (f + 1)).join(", ");
   // BILDEN AV RADEN (12-21): varje lampa på sitt läge i cm. Måtten kommer från motorn (meddelandet lampmatt = config.ts PLATS_CM, STALLNING_LUCKA_CM).
   const bild = document.getElementById("lampBild"); if (!bild || !lampMatt) return;
@@ -1714,7 +1716,7 @@ function visaOrdning() {
 }
 /** Vänd en ställning (monterad åt andra hållet): lamporna i ställningen byter plats spegelvänt. Sparas med kartan. */
 function vandStallning(s) {
-  const i = fxDraft.map((_, f) => f).filter((f) => platsAv(fxDraft, f).stallning === s).sort((a, b) => platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
+  const i = fxDraft.map((_, f) => f).filter((f) => arLampa(fxDraft[f]) && platsAv(fxDraft, f).stallning === s).sort((a, b) => platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
   const pl = i.map((f) => platsAv(fxDraft, f).plats);
   i.forEach((f, k) => { fxDraft[f].plats = { stallning: s, plats: pl[pl.length - 1 - k] }; });
   fxDirty = true; renderFixtures();
