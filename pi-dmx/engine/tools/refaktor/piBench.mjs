@@ -1,12 +1,12 @@
 // TID PER HOPP PÅ PI:N, samma ljud genom två byggen av analysatorn (lotus-stil, delad inline = snabb + långsam väg i samma tråd).
 //   node piBench.mjs <gammal/analyser.js> <ny/analyser.js> <wav> [varv]     Växelvis gammal/ny, första 10 s räknas inte.
 import { readFileSync } from "node:fs"; import { pathToFileURL } from "node:url";
-const [A, B, wav, R = "3"] = process.argv.slice(2); process.env.LOTUS_ANALYSER_SPLIT = "inline";
+const [A, B, wav, R = "3"] = process.argv.slice(2);
 const mods = { gammal: await import(pathToFileURL(A).href), ny: await import(pathToFileURL(B).href) };
 const b = readFileSync(wav), n = (b.length - 44) >> 1, y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = b.readInt16LE(44 + i * 2) / 32768;
 const log = console.log; const HOP = 128, EPOCH = 1700000000000;
 const run = mod => { console.log = () => {};
-  const an = mod.createAnalyser({ sampleRate: 48000, hopSize: HOP, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false }); an.setGainLock(false); an.setVirtualClock(EPOCH);
+  const an = mod.createAnalyser({ sampleRate: 48000, hopSize: HOP, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false }, "inline"); an.setGainLock(false); an.setVirtualClock(EPOCH);
   const buf = new Float32Array(HOP), t = []; let chk = 0;
   for (let off = 0; off + HOP <= n; off += HOP) { buf.set(y.subarray(off, off + HOP)); const ms = EPOCH + off / 48; an.setVirtualClock(ms);
     const t0 = process.hrtime.bigint(); const fr = an.process(buf); const dt = Number(process.hrtime.bigint() - t0) / 1000;

@@ -13,7 +13,7 @@ for (let i = 0; i < n0; i++) y0[i] = b.readInt16LE(dataOff + i * ch * 2) / 32768
 const K = Math.round(48000 / rate0), rate = rate0 * K; const y = new Float32Array(n0 * K);   // linjär uppsampling till 48 kHz
 for (let i = 0; i < n0 - 1; i++) for (let k = 0; k < K; k++) y[i * K + k] = y0[i] + (y0[i + 1] - y0[i]) * k / K;
 const HOP = 128, EPOCH = 1700000000000;
-const an = createAnalyser({ sampleRate: rate, hopSize: HOP, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false });
+const an = createAnalyser({ sampleRate: rate, hopSize: HOP, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false }, 'odelad');
 an.setGainLock?.(false);
 const buf = new Float32Array(HOP); let hop = 0; const rows = ['t,bpm,conf,trust,section'];
 const realNow = Date.now;

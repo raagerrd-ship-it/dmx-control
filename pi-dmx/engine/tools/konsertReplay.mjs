@@ -31,7 +31,7 @@ cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = (fx.address ?? 1) - 1; const at = (r) => { const i = roles.indexOf(r); return i < 0 ? -1 : base + i; }; return { r: at("r"), g: at("g"), b: at("b"), dim: at("dim") }; });
 // --delad-cfg (MÄTFÄLLA 47, 10-13): live får analysatorn MOTORNS cfg (index.ts createAnalyser(cfg)), så kickgrinden mot taktgridet
 // och taktfasen (analyser.ts beatSrc.beat = cfg.beat) är PÅ live - med en egen kopia (bänkarnas standard) är cfg.beat alltid null där.
-// DELNINGEN SOM LIVE (10-19): ladan kör den delade analysatorn delad (DMX-profilen ANALYSER_SPLIT 'worker') - snabba sidan i motorns
+// DELNINGEN SOM LIVE (10-19): ladan kör den delade analysatorn delad (worker) - snabba sidan i motorns
 // tråd med motorns cfg, långsamma (tempo/gridfas/sektion + taktvägen) i en worker. Här körs den som motorns inline-läge
 // (createAnalyser 'inline': samma tråd, deterministiskt, taktvägen i långsamma sidan). --odelad = en analysator i en tråd med klockan i process().
 const liveAnalyser = (c) => { if (!args.includes("--odelad")) return createAnalyser(c, "inline"); const a = new Analyser(c); a.clock = new BeatFeed(); return a; };

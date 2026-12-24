@@ -16,7 +16,6 @@ const ENG = process.env.ENG ? pathToFileURL(process.env.ENG.replace(/\/?$/, "/")
 const WAV = process.env.WAV || "C:/Users/richa/Desktop/Claude/dmx-control/pi-dmx/engine/tools/pop_ladan.wav";
 const WS = Number(process.env.WARMSECS ?? 180), SECS = Number(process.env.SECS ?? 60), FX = process.argv.includes("--fx");
 const INTERVAL = Number(process.env.INTERVAL ?? 4096);
-process.env.DMX_ANALYSER_SPLIT = "";
 const A = await import(ENG + "dist/analyser.js"), E = await import(ENG + "dist/effects.js"), C = await import(ENG + "dist/config.js");
 const { EFFECT_KEYS } = await import(ENG + "dist/effects/registry.js");
 const kedja = await (await import("../kedjanVag.mjs")).motorFabrik(ENG + "dist/effects.js");   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet

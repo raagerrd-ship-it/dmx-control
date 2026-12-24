@@ -14,7 +14,7 @@
  *                process() (som createAnalyser utan delning), inline = taktvägen i långsamma sidan. Pariteten prövar alltså tempot i DMX.
  * --grid:        (bara lotus) taktrastret matas tillbaka fran ramen med setBeatGrid.
  * --hint-every N: hintTrackChange() var N:e sekund (latbyten).
- * --split inline: bada skapas via createAnalyser med <prefix>ANALYSER_SPLIT=inline (delad analysator i samma trad).
+ * --split inline: bada skapas via createAnalyser med laget inline (delad analysator i samma trad).
  * Utskrift: per fil antal hop, avvikande hop/falt, forsta avvikelser; sist en summering. Exit 1 vid avvikelse.
  */
 import { readFileSync } from 'node:fs';
@@ -32,7 +32,6 @@ const valued = new Set(['--old', '--new', '--style', '--cfg', '--secs', '--from'
 const wavs = argv.filter((a, i) => a.endsWith('.wav') && !valued.has(argv[i - 1]));
 if (!OLD || !NEW || !wavs.length) { console.error('ange --old, --new och minst en wav'); process.exit(2); }
 
-if (SPLIT) { process.env.LOTUS_ANALYSER_SPLIT = SPLIT; process.env.DMX_ANALYSER_SPLIT = SPLIT; }
 // dmx: kopplingen (hopp.js) och klockan (analyserClock.js) ur samma bygge som analysatorn
 const load = async (p) => { const u = pathToFileURL(p), m = await import(u.href); if (STYLE !== 'dmx') return m;
   return { ...m, Hopp: (await import(new URL('hopp.js', u).href)).Hopp, BeatFeed: (await import(new URL('analyserClock.js', u).href)).BeatFeed }; };
@@ -64,13 +63,13 @@ function readWav(path) {
 function make(mod) {
   if (STYLE === 'dmx') {
     const cfg = JSON.parse(JSON.stringify(defaultConfig));
-    const an = SPLIT ? mod.createAnalyser(cfg) : new mod.Analyser(cfg);
+    const an = SPLIT ? mod.createAnalyser(cfg, SPLIT) : new mod.Analyser(cfg);
     if (!SPLIT) an.clock = new mod.BeatFeed();   // odelad: klockan i process(), som createAnalyser utan delning
     an.setGainLock(true, 1);
     return { an, cfg, hopp: new mod.Hopp(an, cfg, { softenRange: () => {}, noteTrack: () => {} }) };
   }
   const c = { sampleRate: 48000, hopSize: 128, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false };
-  const an = SPLIT ? mod.createAnalyser(c) : new mod.Analyser(c);
+  const an = SPLIT ? mod.createAnalyser(c, SPLIT) : new mod.Analyser(c);
   an.setGainLock(false);
   return { an, cfg: null, hopp: null };
 }

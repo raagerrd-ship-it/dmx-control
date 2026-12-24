@@ -1,4 +1,4 @@
-/** TAKTVÄGEN I REALTID (2026-11-08): motorns riktiga worker-läge i realtidstakt på PC:n - analysator (DMX_ANALYSER_SPLIT=worker),
+/** TAKTVÄGEN I REALTID (2026-11-08): motorns riktiga worker-läge i realtidstakt på PC:n - analysator (worker),
  *  låtgräns, taktmatningen via analyser.hopLane (analysatorn matar den själv, kedjan steg 10N) - och mät hur långt workern ligger efter.
  *
  *    node tools/feedRealtid.mjs [dist] <wav> [sek=120]
@@ -18,7 +18,6 @@ const args = process.argv.slice(2);
 const dist = args[0]?.endsWith('.wav') ? 'dist' : args.shift();
 const [wav, sekS] = args; const SECS = Number(sekS || 120);
 const SR = 48000, HOP = 128;
-process.env.DMX_ANALYSER_SPLIT = 'worker';
 const imp = (f) => import(pathToFileURL(resolve(dist, f)).href);
 const { createAnalyser } = await imp('analyser.js'); const { BeatFeed } = await imp('beatFeed.js');
 const { defaultConfig, fixtureRoles } = await imp('config.js'); const { Hopp } = await imp('hopp.js');
@@ -30,7 +29,7 @@ const n = Math.min(dataLen >> 1, SECS * SR), y = new Float32Array(n); for (let i
 const cfg = JSON.parse(JSON.stringify(defaultConfig));
 cfg.mode = 'smart'; cfg.energyDrivesMode = true; cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true;
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true; for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
-const an = createAnalyser(BeatFeed.analyserCfg(cfg)); an.setGainLock(true, 1);
+const an = createAnalyser(BeatFeed.analyserCfg(cfg), 'worker'); an.setGainLock(true, 1);
 const eng = new EffectEngine(cfg); let lastRender = -1e9; console.log = () => {};
 const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(resolve(dist, "effects.js")).href, eng);   // MOTORNS VÄG (ritningen steg 5): render genom kedjan/motor.ts som index.ts (före steg 5: eng.render)
 const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {} });   // MOTORNS KOPPLING PER HOPP (hopp.js, kedjan steg 1)

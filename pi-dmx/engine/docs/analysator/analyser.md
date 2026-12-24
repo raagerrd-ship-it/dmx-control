@@ -1971,8 +1971,8 @@ EN FAS OCH EN ETTA (r0): ramens fas och etta = klockans publicerade rutnät och 
 ### createAnalyser()
 
 ```text
-<prefix>ANALYSER_SPLIT (se split.ts):
-  (osatt)   en analysator i en trad.
+createAnalyser(cfg, mode), standard worker (miljoflaggan ANALYSER_SPLIT borta 2026-12-24; se split.ts):
+  odelad    en analysator i en trad (bara banken).
   worker    snabba delen har, langsamma (tempo/gridfas/sektion) i en worker_threads-Worker pa egen karna.
   inline    bada i SAMMA trad, workern kord synkront efter varje record — for banken: bevisar att den delade
             analysatorn ger identiskt resultat som den odelade (deterministiskt, virtuell klocka).

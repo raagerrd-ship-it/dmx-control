@@ -68,7 +68,7 @@ BENCHDIR = os.path.join(LOTUS, 'tools', 'tempo-facit-pc')
 TSC = os.path.join(LOTUS, 'pi', 'node_modules', 'typescript', 'bin', 'tsc')
 SHARED = ['analyser.ts', 'split.ts', 'slowWorker.ts', 'analyserClock.ts']
 # nightly.py:12 LIVE (2026-11-09) + GRID. SHIFT/HOLD är kod sedan 10-22 (läses inte), skickas ändå som i nattjobbet.
-LIVE = {'BENCH_GRID': '1', 'LOTUS_ANALYSER_SPLIT': ''}   # 11-10: lotus kör DMX:s profil och Pi:n har inga TEMPO_/KICK_-env; SPLIT '' = inline (worker i bänken ger tempo 0)
+LIVE = {'BENCH_GRID': '1'}   # 11-10: lotus kör DMX:s profil och Pi:n har inga TEMPO_/KICK_-env; bench.mjs kör odelat (worker i bänken ger tempo 0)
 
 ENTRY = r"""// lotusbank.py: bänkklockan. Klockan (analyserClock) anropas med Date.now(); bench.mjs flyttar bara analysatorns virtuella
 // klocka. Här följer Date.now med: 1,7e12 + ljudtiden (= analysatorns wallNow). Neutral för lotus egen väg (OWN_TEMPO).

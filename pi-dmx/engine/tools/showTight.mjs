@@ -92,7 +92,7 @@ const lamps = cfg.fixtures.map((fx) => {
 
 // MÄTFÄLLA 47 (rättad här 10-19): live får analysatorn MOTORNS cfg (index.ts), så kickgrinden mot taktgridet är på - med en egen kopia
 // fyrade 'kick' var ~290 ms oavsett låt. --egen-cfg = gamla vägen.
-// DELNINGEN SOM LIVE (10-19): ladan kör den delade analysatorn delad (DMX-profilen ANALYSER_SPLIT 'worker') - snabba sidan i motorns
+// DELNINGEN SOM LIVE (10-19): ladan kör den delade analysatorn delad (worker) - snabba sidan i motorns
 // tråd med motorns cfg, långsamma (tempo/gridfas/sektion + taktvägen) i en worker. Här som motorns inline-läge (createAnalyser 'inline',
 // deterministiskt). --odelad = en analysator i en tråd med klockan i process().
 const liveAnalyser = (c) => { if (!args.includes("--odelad")) return createAnalyser(c, "inline"); const a = new Analyser(c); a.clock = new BeatFeed(); return a; };

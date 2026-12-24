@@ -17,7 +17,7 @@ const flag = (k) => args.includes(k);
 const ENG = process.env.ENG ? pathToFileURL(process.env.ENG.replace(/\/?$/, "/")).href : new URL("../../", import.meta.url).href;
 const WAV = opt("--wav", "C:/Users/richa/Desktop/Claude/dmx-control/pi-dmx/engine/tools/pop_ladan.wav");
 const SECS = Number(opt("--secs", 240)), SKIP = Number(opt("--skip", 0));
-const SPLIT = opt("--split", "none"); process.env.DMX_ANALYSER_SPLIT = SPLIT === "none" ? "" : SPLIT;
+const SPLIT = opt("--split", "none");
 const FX = flag("--fx");
 const A = await import(ENG + "dist/analyser.js"), E = await import(ENG + "dist/effects.js"), C = await import(ENG + "dist/config.js");
 const kedja = await (await import("../kedjanVag.mjs")).motorFabrik(ENG + "dist/effects.js");   // MOTORNS VÄG (ritningen steg 6): render genom kedjan/motor.ts + output som index.ts; returnerar universumet
@@ -27,7 +27,7 @@ cfg.mode = "smart"; cfg.energyDrivesMode = true; cfg.beatPulse = true; cfg.maste
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 console.log = () => {}; console.warn = () => {};
 const w = (s) => process.stdout.write(s + "\n");
-const an = A.createAnalyser(JSON.parse(JSON.stringify(C.defaultConfig))); an.setGainLock(true, 1);
+const an = A.createAnalyser(JSON.parse(JSON.stringify(C.defaultConfig)), SPLIT === "none" ? "odelad" : SPLIT); an.setGainLock(true, 1);
 const eng = FX ? new E.EffectEngine(cfg) : null; const rendera = eng ? kedja(eng) : null;
 await new Promise((r) => setTimeout(r, 200));
 const fd = fs.openSync(WAV, "r"); const SR = 48000, HOP = 128, EPOCH = 1700000000000;

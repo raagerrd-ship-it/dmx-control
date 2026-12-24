@@ -6,14 +6,13 @@
 import { readFileSync } from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url"; import { ladanCfg } from "./benchCfg.mjs";
 const argv = process.argv.slice(2), ALLA = argv.includes("--alla"), wavs = argv.filter(a => a.endsWith(".wav"));
 const U = f => pathToFileURL(path.resolve("dist", f)).href;
-process.env.DMX_ANALYSER_SPLIT = "inline";
 const { createAnalyser } = await import(U("analyser.js")); const { defaultConfig } = await import(U("config.js")); const { BeatFeed } = await import(U("analyserClock.js")); const { Hopp } = await import(U("hopp.js"));   // MOTORNS KOPPLING PER HOPP (kedjan steg 1)
 const log = console.log; const tot = new Map();   // fält -> per fil { on, ch, min, max, n }
 const flat = (o, pre, out) => { for (const k in o) { const v = o[k]; if (v && typeof v === "object" && !ArrayBuffer.isView(v) && !Array.isArray(v)) flat(v, pre + k + ".", out); else if (typeof v === "number" || typeof v === "boolean" || typeof v === "string") out.push([pre + k, v]); } return out; };
 for (const wav of wavs) {
   console.log = () => {};
   // DELAD cfg som live (index.ts): taktrastret (cfg.beat) når analysatorn
-  const cfg = ladanCfg(defaultConfig), an = createAnalyser(BeatFeed.analyserCfg ? BeatFeed.analyserCfg(cfg) : cfg, undefined); an.setGainLock(true, 1);
+  const cfg = ladanCfg(defaultConfig), an = createAnalyser(BeatFeed.analyserCfg ? BeatFeed.analyserCfg(cfg) : cfg, "inline"); an.setGainLock(true, 1);
   let nb = 0, tNow = 0; const hopp = new Hopp(an, cfg, { softenRange: () => {}, noteTrack: () => { if (tNow >= 20) nb++; } });
   const d = readFileSync(wav); let o = 12, start = 44, len = d.length - 44;
   while (o + 8 <= d.length) { const id = d.toString("latin1", o, o + 4), ln = d.readUInt32LE(o + 4); if (id === "data") { start = o + 8; len = Math.min(ln || d.length - start, d.length - start); break; } o += 8 + ln + (ln & 1); }

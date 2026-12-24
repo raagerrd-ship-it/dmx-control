@@ -5,7 +5,7 @@
  *
  *   node --expose-gc tools/mem/memSteps.mjs [--secs 240] [--split worker|none] [--wav <fil>] [--render 100]
  *
- * --split worker: createAnalyser() med DMX_ANALYSER_SPLIT=worker (som pa Pi:n). Workerns isolat mats med
+ * --split worker: createAnalyser() i worker-laget (som pa Pi:n). Workerns isolat mats med
  * worker.getHeapStatistics() (Node >= 22.16). RSS ar processens (bada isolaten).
  * Varje rad tas EFTER tva global.gc() sa siffrorna ar levande data, inte skrap.
  */
@@ -21,7 +21,6 @@ const WAV = opt("--wav", "C:/Users/richa/Desktop/Claude/dmx-control/pi-dmx/engin
 const SECS = Number(opt("--secs", 240));
 const SPLIT = opt("--split", "worker");
 const RENDER_MS = Number(opt("--render", 10));   // live: 100 Hz render/DMX
-if (SPLIT === "worker") process.env.DMX_ANALYSER_SPLIT = "worker"; else process.env.DMX_ANALYSER_SPLIT = "";
 const gc = () => { if (!global.gc) throw new Error("kor med --expose-gc"); global.gc(); global.gc(); };
 const MB = (b) => (b / 1048576).toFixed(1).padStart(6);
 const rows = [];
@@ -65,7 +64,7 @@ const { EFFECT_KEYS } = await import(ENG + "dist/effects/registry.js");
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 console.log = () => {}; console.warn = () => {};
 const w = (s) => process.stdout.write(s + "\n");
-const an = A.createAnalyser(JSON.parse(JSON.stringify(C.defaultConfig)));
+const an = A.createAnalyser(JSON.parse(JSON.stringify(C.defaultConfig)), SPLIT === "worker" ? "worker" : "odelad");
 an.setGainLock(true, 1);
 const eng = new E.EffectEngine(cfg); const rendera = kedja(eng);
 await new Promise((r) => setTimeout(r, 300));   // workern startas asynkront

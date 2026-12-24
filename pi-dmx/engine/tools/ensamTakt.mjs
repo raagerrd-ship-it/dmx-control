@@ -33,7 +33,7 @@ const sets = []; rest.forEach((a, i) => { if (a === "--set") sets.push(rest[i + 
 const VAR = sets.length > 0 || rest.includes("--dist");   // en ändrad kod: ingen likhetskontroll mot tappen, och klockan får sitt eget svar tillbaka
 
 if (cmd === "tappa") {
-  const [wav, dir] = rest; process.env.DMX_ANALYSER_SPLIT = "inline";
+  const [wav, dir] = rest;
   const { createAnalyser } = await import(U("analyser.js")); const { defaultConfig } = await import(U("config.js")); const { BeatFeed } = await import(U("analyserClock.js")); const { Hopp } = await import(U("hopp.js"));
   const d = readFileSync(wav); let o = 12, start = 44, len = d.length - 44;
   while (o + 8 <= d.length) { const id = d.toString("latin1", o, o + 4), ln = d.readUInt32LE(o + 4); if (id === "data") { start = o + 8; len = Math.min(ln || d.length - start, d.length - start); break; } o += 8 + ln + (ln & 1); }
@@ -51,7 +51,7 @@ if (cmd === "tappa") {
   // låtgränsen: tick per hopp + spektrum per stor-FFT
   const T = new Float64Array(hops * 5), maxS = Math.ceil(hops / 3) + 64, S = new Float32Array(maxS * SPEC_N), ST = new Float64Array(maxS), SH = new Uint32Array(maxS); let tn = 0, sn = 0, binHz0 = 0, magLen = 0; const grans = [];
   console.log = () => {};
-  const cfg = ladanCfg(defaultConfig), an = createAnalyser(BeatFeed.analyserCfg ? BeatFeed.analyserCfg(cfg) : cfg, undefined); an.setGainLock(true, 1);
+  const cfg = ladanCfg(defaultConfig), an = createAnalyser(BeatFeed.analyserCfg ? BeatFeed.analyserCfg(cfg) : cfg, "inline"); an.setGainLock(true, 1);
   // MOTORNS KOPPLING PER HOPP (hopp.js, kedjan steg 1); tappen lägger sig framför gränsdetektorns spektrum
   const hopp = new Hopp(an, cfg, { softenRange: () => {}, noteTrack: () => grans.push([+curT.toFixed(2), hopp.bounds.active ? hopp.bounds.lastBoundary : "tystnad"]) }), bounds = hopp.bounds;
   an.setSpectrumSink((mag, binHz) => { if (sn < maxS) { S.set(mag.subarray(0, SPEC_N), sn * SPEC_N); ST[sn] = Date.now(); SH[sn] = tn; sn++; binHz0 = binHz; magLen = mag.length; } bounds.pushSpectrum(mag, binHz); });

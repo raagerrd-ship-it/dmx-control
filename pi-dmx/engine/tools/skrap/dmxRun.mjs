@@ -40,7 +40,6 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dmxskrap-'));
 fs.copyFileSync(CFG, path.join(tmp, 'config.json'));
 Object.assign(process.env, {
   NODE_ENV: 'production', UV_THREADPOOL_SIZE: '2', PORT: '0', CONFIG_PATH: path.join(tmp, 'config.json'),
-  DMX_ANALYSER_SPLIT: SPLIT, DMX_WARMUP: MODE === 'virtual' ? '0' : path.join(ENGINE, 'warmup', 'warmup.wav'),
 });
 for (let i = 0; i < argv.length; i++) if (argv[i] === '--env') { const [k, ...v] = argv[i + 1].split('='); process.env[k] = v.join('='); }
 process.stderr.write(`[bank] mode=${MODE} split=${SPLIT} secs=${SECS} env: ${showEnv.map(([k, v]) => k + '=' + v).join(' ')}\n`);
@@ -134,7 +133,8 @@ class FakeDmxSocket extends EventEmitter {
 net.Socket = FakeDmxSocket;
 net.createConnection = () => { const s = new EventEmitter(); s.write = () => true; s.destroy = () => {}; setTimeout(() => { s.emit('error', new Error('ingen ble-sidecar')); s.emit('close'); }, 1); return s; };
 syncBuiltinESMExports();
-register('./hooks.mjs', import.meta.url);   // spi-device -> falsk
+// spi-device -> falsk; laget: motorn kor alltid worker och varmer alltid upp (flaggorna borta 12-24), banken byter i den laddade index.js
+register('./hooks.mjs', import.meta.url, { data: { split: SPLIT, varm: MODE !== 'virtual' } });
 
 if (MODE === 'real') {
   try { require(path.join(process.env.KOFFI_DIR || '', 'node_modules', 'koffi')).load('winmm.dll').func('uint32 __stdcall timeBeginPeriod(uint32)')(1); }
