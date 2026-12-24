@@ -438,6 +438,7 @@ På raden: 0 lag / 1 mellan / 2 hog (stabil niva-tier, hysteres 3 s)
  UPPREPNING: likhet (cosinus, 0..1) mellan de senaste 4 s och det mest lika partiet >= 16 s tillbaka i laten,
  och hur langt tillbaka det lag samt vilken sektion det hade. repeatSim >= 0,92 mot 'high' = refrangen ar tillbaka.
  Med LOTUS_SECTION_REPEAT (bit 1) ar avtrycket z-normerat och repeatSim typiskt 0,2-0,9 (troskel REPEAT_THR 0,7), se Analyser.REPEAT.
+ (2026-12-19: SECTION_REPEAT och v2 borttagna, se analyserSection.md; bara det gamla avtrycket finns.)
 ```
 
 ### expectHighInMs
@@ -489,11 +490,10 @@ På raden: per-band NIVÅ (AGC 0..1)
  låtens första refräng är referensen det starkaste partiet hittills. Hur mycket ett svagare parti ska dämpas väljer konsumenten.
 ```
 
-### midHiDb
+### midHiDb (borttaget 2026-12-19)
 
-```text
- ABSOLUT mid+diskant-niva i dB (band 3-7, >250 Hz), RMS-kombinerad, ingen AGC.
-```
+Var: ABSOLUT mid+diskant-niva i dB (band 3-7, >250 Hz), RMS-kombinerad, ingen AGC. Ingen läste ramfältet (effekterna, kedjan, sidan,
+verktygen och lotus genomsökta); det kostade fem `pow` och en `log10` per hopp. Andelarna `subShare`/`midHiShare` står kvar.
 
 ### onset
 
@@ -810,7 +810,7 @@ På raden: uppbyggnadens start och senast sedd (ms, sektionens klocka) -> frame.
 Sektionsminne (se Frame.expectHighInMs): logg over avslutade sektioner + forutsagelse + referensniva
 ```
 
-### REPEAT
+### REPEAT (borttaget 2026-12-19), se analyserSection.md
 
 ```text
  UPPREPNINGSMINNE v2 (09-21, opt-in LOTUS_SECTION_REPEAT bitmask; bank agent-sec3). Det gamla avtrycket (11 positiva dim, cosinus)
@@ -1971,8 +1971,8 @@ EN FAS OCH EN ETTA (r0): ramens fas och etta = klockans publicerade rutnät och 
 ### createAnalyser()
 
 ```text
-<prefix>ANALYSER_SPLIT (se split.ts):
-  (osatt)   en analysator i en trad.
+createAnalyser(cfg, mode), standard worker (miljoflaggan ANALYSER_SPLIT borta 2026-12-24; se split.ts):
+  odelad    en analysator i en trad (bara banken).
   worker    snabba delen har, langsamma (tempo/gridfas/sektion) i en worker_threads-Worker pa egen karna.
   inline    bada i SAMMA trad, workern kord synkront efter varje record — for banken: bevisar att den delade
             analysatorn ger identiskt resultat som den odelade (deterministiskt, virtuell klocka).

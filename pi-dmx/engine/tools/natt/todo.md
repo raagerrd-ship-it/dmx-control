@@ -16,6 +16,184 @@ HUVUDSESSIONEN 2026-12-02 01:35 (läs före baslinjen): HEAD innehåller ENERGIL
   HEAD:s egen baslinje. Före båda stegen: tagg backup/fore-energilagret-20261201 (= e1454fe3). Allt i .arena/energilagret/status.md.
   TILLÄGG 12-02 kväll: HEAD har också energilagret STEG 4 (08f0e157: klockans slaghöjd per plats i takten; ljuset ändrat igen med flit -> ny baslinje; domaren 9 frön mot e1454fe3: -7,45 / -9,33) och golv och tak i output (19ce4e9b: standard = samma ljus, md5 lika). Ägarens öga på diagrammen: ladan i dag är bättre i 160345. Väntar på ägaren: ska DMX-energin gå tillbaka till läget före? Diagramverktyget: tools/visa.py (ljudets basvåg mot riggens ljus).
 
+NATTEN 2026-12-13 (schemalagda körningen, ingen arena, ingen motorkod; HEAD d65d1152, engine/src orörd sedan 5c106160 = ladan25, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren om ljuset sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. NÄSTA 12-12 (a)-(g) väntar på ägarens ord -> natten prövade gårdagens brist (3): "under tak 40 % syns slagen inte mot kicken". Vad i Förfest kostar takt - taket, uttoningen eller lookvalet?
+BASLINJE natt.py (tools/natt/2026-12-13.json, rad i scoreboard): varje kolumn lika med 2026-12-12 (json skiljer bara datum/tidS/git). ren-2026-12-03 gäller för Fest.
+FÖRFEST ISÄRTAGEN (stundkvall.mjs har fått STUND_TAK=<andel> = ratten Tak dragen efter knapptrycket, som STUND_FADE; utan flaggan byte-lik 12-12 - kontrollerat 6 av 6 mot .arena/natt1212/forfest-*.json.
+  Sex långa, 76 min, STUND_TAKT=1 + STUND_BIND=75; json .arena/natt1213/<variant>-<fil>.json, körskript kor.sh; lookar och byten identiska i alla fyra, 24/24/8/16/63/41):
+  variant (tak / uttoning)        svängning % av tak (per fil)          lyft vid kick   uppsteg/s % av tak
+  bas     40 % / 0,5 s  (= knappen)  24,0  (21/12/32/25/26/25)             1,30            189
+  f25     40 % / 0,25 s               27,5  (25/14/37/29/30/28)             1,30            242
+  t100    100 % / 0,5 s               24,7  (22/11/34/26/28/26)             1,31            196
+  t100f25 100 % / 0,25 s              27,8  (25/12/38/29/31/29)             1,31            249        (Fest, 12-11: 32 %)
+  SLUTSATS: av Fest 32 -> Förfest 24 % tar TAKET 0,3-0,7 (ingenting), UTTONINGEN 0,5 s 3,1-3,5, och resten ~4 är dirigenten (drop av + aldrig full fart = andra looker).
+  Lyftet vid kick rörs inte av någon ratt (1,30-1,31): uttoningen gör slagen grundare, inte otajtare. f25 mot bas: hårda uppsteg/min 87/52/156/121/153/124 -> 114/70/188/162/201/167 (+30 %),
+  tänd median 24/19/32/27/31/29 -> 21/18/26/23/27/25.
+  Per look (bas / f25 / t100 / t100f25, svängning % av tak): duel 33/41/34/44, kickregn 39/46/41/45, minnet 26/33/26/31, gallop 38/43/40/45, slagga 38/42/40/44, dansparet 44/49/44/49, stege 25/30/26/32;
+    orörda av båda rattarna: chase 9/9/9/9, linjalen 11/12/11/13, basgang 14/15/14/15, varannan 19/21/20/21, eko 9/10/9/10, svall 2/2/2/2.
+BRISTER: (1) RÄTTELSE AV 12-12 brist (3): droppar (lyft 0,99/1,00/1,00/1,00) och tryckvag (0,86 i alla fyra) är lika platta mot kicken med tak 100 % och uttoning 0,25 s - det är inte Förfests rattar,
+  utan avsnitten de spelar i (160 s / 55 s) eller lookerna själva. (2) chase platt i alla fyra (9 %, lyft 1,02-1,03) - som 12-12. (3) Fest: samma tre som 12-07.
+IDÉ: ingen i natt (ingen kod att föreslå: taket är gratis, uttoningen är ägarens val 12-07 "öka uttoning på förfest ... till 0,5 s" och snabbare föreslås inte; talen är underlag om han frågar).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a)-(g) som 12-12; (h) ska ett läges takt bedömas: tak-ratten behöver inte mätas igen (gratis), uttoningen kostar ~3,5 procentenheter per halvering 0,5 -> 0,25 s;
+  (i) droppar/tryckvag i Förfest: vill ägaren veta varför de är platta, mät samma avsnitt i Fest-läget med lookvalet låst (inte gjort).
+
+NATTEN 2026-12-12 (schemalagda körningen, ingen arena, ingen motorkod; HEAD c2c20a61, engine/src orörd sedan 5c106160 = ladan25, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. NÄSTA 12-11 (a)-(f) väntar alla på ägarens ord -> natten kontrollerade gårdagens underlag för (f): är de "jämna" lookerna (chase 9 %, linjalen 11 %) verkligen platta, eller är måttet blint för löpare?
+BASLINJE natt.py (tools/natt/2026-12-12.json, rad i scoreboard): varje kolumn lika med 2026-12-11 (json skiljer bara datum/tidS/git). ren-2026-12-03 gäller för Fest.
+NYTT MÅTT TAKTBUNDENHET (stundkvall.mjs STUND_BIND=<ms>, fältet taktBind per look: uppsteg DMX/s över alla lampor, andel av uppstegen inom +-<ms> från en kick i analysatorn,
+  andel av tiden i samma fönster, lyft = kvoten, kickar/s; utan flaggan är utdata lik 12-11 - kontrollerat 12 av 12 json). Sex långa, 76 min, fönster 75 ms, körskript .arena/natt1212/kor.sh, tabell tab.py.
+  Alla looker: 64 % av uppstegen vid kick, 49 % av tiden -> lyft 1,31 (Fest) / 1,30 (Förfest). OBS analysatorn ger 3,1-3,9 kickar/s här (fler än slagen), så lyftet har tak nära 2.
+  Fest, lyft (svängning % av tak):    linjalen 1,78 (19), frasraknare 1,66 (3), eko 1,60 (7), slagga 1,48 (35), vagbrytare 1,47 (50), party 1,43, minnet 1,42, gallop 1,31, backbeat 1,30, kickregn 1,28,
+    varannan 1,21, tryckvag 1,20, sopa 1,20, dansparet 1,18 (50), droppar 1,10, stege 1,10, chase 1,06 (12), duel 0,89 (47; 50 s), svall 0,88 (48).
+  Förfest: linjalen 1,62 (11), motor 1,62, slagga 1,58 (38), frasraknare 1,51, kickregn 1,47 (39), minnet 1,42, gallop 1,26, duel 1,23, drops 1,22, basgang 1,18 (14), varannan 1,10, dansparet 1,10 (44),
+    svall 1,03 (2; tyst avsnitt), chase 1,02 (9; 201 s), droppar 0,99 (15; 160 s), tryckvag 0,86 (23; 55 s).
+BRISTER: (1) RÄTTELSE AV 12-11: linjalen är inte platt - liten svängning per lampa men 80-85 % av uppstegen på kicken, bäst av alla. Svängningsmåttet (max - min per lampa och sekund) missgynnar
+  looker där ljuset flyttar sig; läs båda måtten. (2) chase platt i BÅDA måtten (lyft 1,06 / 1,02, svängning 12 / 9 %), 201 s i Förfest. (3) Förfest: droppar 0,99 och tryckvag 0,86 - under tak 40 %
+  syns deras slag inte mot kicken. dansparet/duel/svall har hög svängning men lågt lyft = de slår på annat än kicken (inte nödvändigtvis fel; fönstret mäter bara kick).
+IDÉ, FÖRKASTAD (aldrig i src; variant i kopia av bygget .arena/natt1212/a/dist, en rad i effects/chase.js): CHASE_SLAG - chase stegar alltid per slag (mclk) i stället för per basnot när
+  bassline >= 0,6 (nästan alltid på ladans musik, se kommentaren i dmxDirigent.ts rad 108). Hypotes: basnotssteget är skälet till att chase inte följer kicken. FEL: lyft 1,06 -> 1,12 (Fest, 62 s) /
+  1,02 -> 1,05 (Förfest, 201 s), uppsteg 130 -> 78 / 75 -> 61 % av tak per s, svängning 12 -> 7 / 9 -> 8 %. Lookar och byten identiska 12 av 12. Mindre ljus, ingen takt vunnen. Ingen domare (regel 1).
+  Chases platthet sitter alltså inte i stegklockan; kvar att titta på om ägaren vill: svansen (exp(-d*1,6): en lampa av åtta bär ljuset) och att formen (audio/treble) inte har någon kickterm som väger.
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn (3,1-3,9 kickar/s är onset-räkningen, känt). 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a)-(e) som 12-11; (f) ersätts: vill ägaren ha mer takt i Förfest eller gallra - chase är kandidaten (platt i båda måtten), INTE linjalen; rör chase bara på hans ord, en i taget;
+  (g) använd STUND_TAKT=1 + STUND_BIND=75 ihop när en look ska bedömas för takt.
+
+NATTEN 2026-12-11 (schemalagda körningen, ingen arena, ingen motorkod; HEAD 5fa9f88c = ladan25 + kalibreringens mätsida, engine/src orörd sedan 5c106160, INTE utlagd; ladan kör ladan24 = d9bde877; inget DMX-ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. NÄSTA 12-10 (a)-(e) väntar alla på ägarens ord -> natten mätte i stället LAGET avsnitt 4 fråga 000 (a) och (c): syns takten i Förfest och Middag, och vad gör uttoning 0,5 s mot 1 s i Middag.
+BASLINJE natt.py (tools/natt/2026-12-11.json, rad i scoreboard): varje kolumn lika med 2026-12-10 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
+TAKTEN PER LÄGE OCH LOOK (stundkvall.mjs har fått STUND_TAKT=1 -> fältet taktLook = svängning per LAMPA och sekund (max - min på starkaste kanalen, DMX, medel över tända lampor,
+  median per look) och STUND_FADE=<s> = ratten Uttoning dragen efter knapptrycket; utan flaggorna är utdata byte-lik 12-10. Sex långa ur tools/ladan-2026-11-13|14/, 76 min,
+  ordning 151659/160345/171840/193040/193818/200719; json .arena/natt1211/<stund>[-f0.5]-<fil>.json, körskript kor.sh, tabell tab.py):
+  lampans svängning i % av lägets tak:  Fest (tak 255, uttoning 0,25) 24/16/34/35/38/31 = 32 %   Förfest (107, 0,5) 21/12/32/25/26/25 = 24 %   Middag (62, 1 s) 11/5/22/18/20/19 = 17 %
+  Förfest per look (% av tak, Fest -> Förfest; olika avsnitt, så bara riktning): kickregn 35 -> 39, gallop 37 -> 38, slagga 35 -> 38, dansparet 50 -> 44, drops 35 -> 31, minnet 29 -> 26,
+    duel 47 -> 33, varannan 28 -> 19, sopa 24 -> 16, linjalen 19 -> 11, chase 12 -> 9 (214 s). Kickens looker håller takten under taket 40 %; de jämna (chase, linjalen, basgang 14 %, droppar 15 %) är plattast.
+  Middag per look: kaskad 19 %, twin 18 %, mono 14, pendel 14, sangare 11, drift 11, sokljus 5 % (93 s). De två som bär Middag (75 % av tiden) är också de som visar takten bäst.
+  MIDDAG UTTONING 1 s -> 0,5 s (ägarens fråga (c), bara mätt, inget ändrat): svängning 17 -> 21 % av tak (per fil 11/5/22/18/20/19 -> 13/6/28/22/24/23; kaskad 19 -> 22, twin 18 -> 23,
+    sangare 11 -> 16); hårda uppsteg/min 2,4/1,4/7,8/7,7/9,3/13,5 -> 4,4/2,4/16,4/16,4/16,7/21,6 (dubbelt); tänd median 23/20/31/29/32/28 -> 21/20/27/26/30/24. Lookar och byten lika.
+BRISTER: (1) 160345 Förfest 42-179 s: "svall" står 137 s med lamporna på DMX 17-23 (svängning 2,5 DMX = 2 % av tak). ORSAK, två saker som inte är fel i svall: (a) avsnittet är tyst
+  (nivå 0,04-0,09, "tyst" slår av och på vid släckgränsen) - i Fest ger kickregn 17,6 DMX = 7 % på samma avsnitt; (b) EN refräng på 141 s utan händelse, och i Förfest stiger tier
+  aldrig till full (dirigentrader .arena/natt1211/val-fest|forfest-160345.json: Fest byter svall -> kickregn efter 3,4 s när tier blir full, Förfest har inget byte 40,4 -> 181,1 s).
+  Look-tak i sträck är förkastat 11-04 - inget prov. (2) Middag: samma två brister som 12-10 (kaskad 45 %, twin 30 %), patcharna väntar. (3) Fest: samma tre som 12-07.
+IDÉ: ingen i natt (allt i kön väntar på ägarens ord; inga fler logikprov i dirigenten utan hans öga). Nattens tal är underlag för hans val av uttoning i Middag.
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till fler looker i Middag: båda patcharna (se 12-10 (a)); (b) säger ägaren 0,5 s i Middag: STUND_RATTAR i src/moment.ts (ett tal), bygg, stundkvall
+  fest/forfest ska vara identiska; (c) de sju aldrig valda, KORT_DIPP, LAND_REFRANG, CARRY_FRAS, DROPPAR_HALVA väntar; (d) ingen arena utan ARENA-uppdrag; (e) inga fler logikprov i
+  Fest-dirigenten utan ägarens öga; (f) vill ägaren ha mer takt i Förfest: de jämna lookerna (chase 9 %, linjalen 11 %) - en i taget, hans öga.
+
+NATTEN 2026-12-10 (schemalagda körningen, ingen arena, ingen motorkod; HEAD 3b29fcca = ladan25 + nattens verktyg 12-09, INTE utlagd; ladan kör ladan24 = d9bde877; inget ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. KLART 2026-12-10: NÄSTA 12-09 (a) "mät först" - toggle-vägen i Middag mätt (se IDÉ). Ändrat: ingenting (ägarens ord först).
+BASLINJE natt.py (tools/natt/2026-12-10.json, rad i scoreboard): varje kolumn lika med 2026-12-09 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
+MÄTFEL I GÅR, RÄTTAT: 12-09 års Middag-tal (kaskad 49 %, twin 25 %, byten 3/14/8/14/29/34 och MIDDAG_HIGH 12 %) togs på .arena/fas1/skarv/lang-*.wav (en arenas
+  kopior med samma filnamn, INTE samma ljud - `find` gav dem först). Bevisat: stundkvall på skarv-kopian = .arena/natt1209/bas-171840-forfest.json byte för byte.
+  I natt är ALLT kört på de riktiga (tools/ladan-2026-11-13|14/, samma som 12-08), bas och prov med samma anrop (.arena/natt1210/kor.sh, tab.py).
+  Slutsatserna står sig, talen flyttar sig: bas kaskad 45 % / twin 30 % (= 12-08), MIDDAG_HIGH kaskad 11 % / twin 33 %. FÄLLA: ta alltid inspelningarna ur tools/ladan-2026-11-1*/.
+MIDDAG, FYRA VARIANTER (sex långa, 76 min, ordning 151659/160345/171840/193040/193818/200719; json .arena/natt1210/<v>-<fil>-middag.json + val-<v>-<fil>.json):
+  bas (HEAD):           kaskad 45 %, twin 30 %, pendel 7, sangare 6, mono 6; störst per fil kaskad 63/70/54 %, twin 46/48 %, kaskad 51 %; byten 8/17/6/8/36/29 = 104 (0,9-1,7/min); unika 5/8/4/5/11/7
+  a MIDDAG_HIGH:        twin 33 %, drift 12, kaskad 11, pendel 11, mono 10, sangare 9, sokljus 9; störst twin 23, drift 23, drift 31, twin 46, twin 52, twin 20 %; byten 21/24/8/10/36/38 = 137; unika 8/8/6/7/11/8
+  b HIGH + TOGGLE:      kaskad 17 %, sokljus 16, pendel 16, drift 14, sangare 13, twin 10, mono 10; störst pendel 19, drift 23, drift 31, kaskad 27, pendel 21, kaskad 21 %; byten 24/24/8/16/63/41 = 176 (1,7-2,8/min); unika 9/8/6/7/11/8
+  c TOGGLE ensam:       kaskad 63 % (störst 54-71 % i alla sex) - sämre än bas, faller.
+  Gemensamt: tak 62 håller, ejLugn tom, drop/mini/strobe 0, svart rigg lika (4,7/8,0 % = tysta partier). Hårda uppsteg/min bas 2,4/1,4/7,8/7,7/9,3/13,5 -> b 1,3/0/5,9/5,6/5,5/9,0.
+  Hålltid median bas 27/17/50/22/19/20 -> b 18/17/40/20/17/20 s; kortaste 10/7,8/14,9/1,1/0,3/2,3 -> 2/4,1/13,9/1,1/0,3/2,3 s.
+BRISTER (Middag, riktiga inspelningarna): (1) refrängen = kaskad (enda lugna taggad high): 45 % av tiden; (2) toggle-låtar = twin: 193040 46 %, 193818 48 % (828 av 1717 s) - i 13 av 17
+  byten i en toggle-låt blev det twin; (3) MIDDAG_HIGH ensam flyttar bara problemet: twin blir störst (33 %) och 193818 går 48 -> 52 %.
+IDÉ, VÄNTAR PÅ ÄGARENS ORD (aldrig committad, ingen flagga; patch tools/natt/prov/middagtoggle-20261210.patch, EN rad, läggs OVANPÅ middaghigh-20261209.patch):
+  MIDDAG_TOGGLE - i middag räknas en ensam lugn toggle (twin) inte som en pool: `clearBass = toggles.length > (md ? 1 : 0)`. Då rankas hela lugna poolen och twin
+  behåller basgångens boost. Med HIGH (variant b): ingen look över 31 % i någon fil, twin 30 -> 10 %, kaskad 45 -> 17 %, sju looker på 10-17 %.
+  PRISET: byten 104 -> 176 på 76 min (1,4 -> 2,3/min; 193818 36 -> 63), för i en toggle-låt blev varje sektionsbyte förr "twin igen". Ensam (c) gör den kaskad till 63 %.
+  AV-LÄGET: Fest och Förfest 12 av 12 stundkvall-json identiska mot nattens egen bas (b och c). Ingen domare (den dömer dansgolvets show; Fest orörd).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till fler looker i Middag: lägg in BÅDA patcharna (middaghigh + middagtoggle, `git apply --ignore-whitespace` från repo-roten), bygg,
+  kör om .arena/natt1210/kor.sh bas/b för fest+forfest (ska vara identiska) och committa med backup-tagg; bara HIGH ensam avråds (twin tar över); (b) de sju aldrig valda
+  (breathe, rullandning, airglow, andrum, aurora, gryning, mullra) är samma sju i alla fyra varianter - sektionstaggen low, en i taget, bara på ägarens ord;
+  (c) KORT_DIPP, LAND_REFRANG, CARRY_FRAS, DROPPAR_HALVA väntar; (d) ingen arena utan ARENA-uppdrag; (e) inga fler logikprov i Fest-dirigenten utan ägarens öga.
+
+NATTEN 2026-12-09 (schemalagda körningen, ingen arena, ingen motorkod; HEAD ccabf8b3 = ladan25 fryst 12-08 kväll, INTE utlagd; ladan kör ladan24 = d9bde877; inget ord från ägaren sedan 12-08 20:15):
+UPPDRAG: inga nya i todo. KLART 2026-12-09: NÄSTA 12-08 (b) mätt - varför Middag bärs av två looker och sju lugna aldrig väljs (se BRISTER). Ändrat: ingenting (ägarens öga först).
+BASLINJE natt.py (tools/natt/2026-12-09.json, rad i scoreboard): varje kolumn lika med 2026-12-08 (json skiljer bara datum/tid/git). ren-2026-12-03 gäller för Fest.
+MIDDAGENS LOOKVAL (nytt tools/natt/middagval.mjs = preload-krok på stundkvall.mjs: fångar dirigentens loggrader i switchLook + vilka lugna som klarar krav/är taggade
+  för delen; json i .arena/natt1209/val-*.json, tabell .arena/natt1209/valtab.py; alla sex långa, 76 min, 111 lookbyten, HEAD med STUND-knippan):
+  tid per look: kaskad 49 %, twin 25 %, sokljus 7, mono 5, pendel 5, sangare 4, tide 2, övriga < 1 % (12 unika av 19). Vägar: rank 64, manus-igen 42, toggle 5.
+  Byten per del: high 47, low 46, intro 11, break 4, build 3.
+BRISTER: (1) REFRÄNGEN HAR EN LUGN LOOK: bara kaskad är tier lugn + section high -> snittet tier x sektionspool = 1 i alla 47 high-byten (43 kaskad, 4 twin via
+  toggle-vägen). 151659: kaskad 476 av 530 s. (2) TWIN ÄR ENDA LUGNA TOGGLE: i en toggle-låt (manusTog, tydlig basgång/låst takt) är toggle-poolen = [twin] i både
+  low och high -> 193818 twin 965 av 1717 s. (3) DE SJU ALDRIG VALDA: taggade för delar som knappt förekommer (intro 11, break 4, build 3 byten): breathe och
+  rullandning (intro/break) i snittet 15 gånger, förlorar rankningen (MANUS_TOP 2 + släkt med ankaret); airglow kravfall bright < 0,40 i 48 av 111, i snittet 10;
+  aurora CALM_ONLY (bpm < 90: 7 byten); andrum bara break (4); gryning och mullra bara build (3, stjarnor 2 / flod 1 tog dem). tide kravfall bass < 0,30 i 90 av 111.
+IDÉ, VÄNTAR PÅ ÄGARENS ORD (aldrig committad, ingen flagga; patch tools/natt/prov/middaghigh-20261209.patch, EN rad i kedjan/dmxDirigent.ts switchLook):
+  MIDDAG_HIGH - i middag (md) är refrängens sektionspool high + low. Byggd i .arena/natt1209/a (src ur arbetskopian med tar --exclude).
+  MÅLMÅTTET: kaskad 49 -> 12 % av tiden; största look twin 31 %; unika per fil 3/7/4/5/9/8 -> 8/8/6/8/10/10 (totalt 12 -> 12, samma sju aldrig valda);
+  byten 3/14/8/14/29/34 -> 21/22/9/16/30/40 (hook: 111 -> 147, 1,5 -> 1,9 per min); hålltid median 27/29/31/19/19/16 -> 20/20/19/20/19/20 s; kortaste 160345 7,1 -> 4,1 s;
+  hårda uppsteg/min 3,5/2,4/9,3/7,9/10,1/16 -> 1,6/0,2/3,6/5,0/8,2/5,4; tak 62 håller, ejLugn tom, drop/mini/strobe 0. high-byten väljer nu kaskad 18, twin 15, drift 14,
+  pendel 12, sangare 8, sokljus 8, mono 8, tide 1. AV-LÄGET: Fest och Förfest 12 av 12 stundkvall-json identiska (bas-*/prov-* i .arena/natt1209).
+  Ingen domare (den dömer dansgolvets show; Fest orörd). Rör inte brist (2).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till MIDDAG_HIGH: `git apply --ignore-whitespace tools/natt/prov/middaghigh-20261209.patch` (från repo-roten), bygg, kör om
+  stundkvall fest/forfest (ska vara identiska) och committa med backup-tagg; vill ägaren även bryta twin i toggle-låtar: toggle-vägen i middag kan få hela lugna poolen
+  (mät först); (b) vill ägaren se de sju: de behöver sektionstaggen low (breathe, rullandning, airglow, andrum) - en i taget, ägarens öga; (c) KORT_DIPP, LAND_REFRANG,
+  CARRY_FRAS, DROPPAR_HALVA väntar; (d) ingen arena utan ARENA-uppdrag; (e) inga fler logikprov i Fest-dirigenten utan ägarens öga.
+
+NATTEN 2026-12-08 (schemalagda körningen, ingen arena; EN motorändring committad: knippan STUND i kedjan/dmxDirigent.ts, INTE utlagd; ladan kör ladan24 = d9bde877):
+UPPDRAG: inga nya i todo. LAGET 12-07 kväll: ladan24 (knapparna skriver golv/tak/uttoning/drop/minidrop, Middag följer musiken, Tal = Middag) väntar på ägarens öga;
+  ägaren 21:50: "den följer takten musiken grymt, effektval är bra i 9 av 10 fall". Natten mätte de nya lägena på ALLA sex långa (huvudsessionen mätte 160345, 5 min).
+BASLINJE natt.py (tools/natt/2026-12-08.json, rad i scoreboard): varje kolumn lika med 2026-12-07 -> kvällens fem commits rör inte Fest. ren-2026-12-03 gäller.
+LÄGENA I BÄNKEN (nytt tools/natt/stundkvall.mjs: hela kedjan, 8 lampor, stunden tryckt med pressMoment; json i .arena/natt1208/stund-*.json; ordning
+  151659/160345/171840/193040/193818/200719, mätt från 15 s):
+  tänd kanal median DMX  Fest 28/25/60/44/55/40   Förfest 24/19/32/27/31/29   Middag 23/20/31/29/32/28;  högst 255 / 107 (= tak 40 %) / 62 (= tak 20 %)
+  riggens svängning per s (median)  Fest 29/16/64/58/62/51   Förfest 12/4/21/15/17/17   Middag 4/2/9/8/10/9
+  uppsteg >= 30 DMX per min  Fest 254-570   Förfest 52-156   Middag 1-14;  drop/minidrop tända  Fest 43/304   Förfest 0/307   Middag 0/0;  strobe-kanalen 0 överallt
+  lookbyten per min  Fest 1,9-3,6   Förfest 1,7-2,8   Middag 0,9-1,7.  Svarta sträckor >= 5 s (151659 386-416 s, 160345 194/258/410 s) är tysta partier, lika i alla lägen.
+BRISTER: (1) MIDDAG TRYCKT MITT I FESTEN (STUND_TRYCK=60/105/150/240 s, 24 tryck): i 23 spelade en festlook (kickregn, gallop, tryckvag, minnet ...) och den STOD KVAR
+  1-121 s (median 21 s, 9 av 24 över 25 s; 160345 60 s: kickregn 121 s) - switchLook väljer lugnt först vid nästa byte, och med stund 3 är tier alltid lugn så
+  bara sektionsbytet öppnar. (2) Middag bärs av två looker: kaskad 45 % och twin 30 % av 76 min; 12 av 19 lugna väljs, aldrig: airglow, andrum, aurora, breathe,
+  gryning, mullra, rullandning. Inte rört (ägarens öga på ladan24 först). (3) Fest: samma tre som 12-07.
+IDÉ, HÅLLER - KOD (commit i natt, backup-tagg backup/fore-stund-knippa-20261208, ingen flagga): knippan STUND (STUND FEL + SLAG) i kedjan/dmxDirigent.ts:
+  stund 3 och looken som spelas är inte lugn (och en lugn effekt är påslagen, lugnFinns) -> byte på nästa etta. MÅLMÅTTET: festens look efter trycket
+  1-121 s -> 0-2,6 s (median 1,1 s) i 24 av 24. AV-LÄGET: Fest och Förfest 12 av 12 stundkvall-json identiska, natt.py --snabb --tag stund json-lik baslinjen
+  (mixar, korpus, kvall, ljusLag, sektionLag). Middag från start: startlooken wave (10-27 s i 4 av 6) borta, byten 8/17/6/8/36/25 -> 8/17/6/8/36/29.
+  Ingen domare (regel 1: ändringen syns bara vid knapptrycket i Middag; Fest är orörd). REDO FÖR LADAN: python tools\ladan.py (frys om först; ladan24 = d9bde877).
+MÄTFÄLLA 48 LEVER I dmxDump-FAMILJEN (dmxDump, dmxDumpMoment, momentBench, rokkvall före i natt m.fl. - `grep -l "setVirtualClock(ms)" tools/*.mjs`): analysatorn får
+  EPOCH + t, basnotens ålder (ctx.bassNoteAge, sedan 11-29 ur frame.bassNoteAtMs) blir -1,7e9 s, droppar räknar 0 * exp(1,2e9) = NaN på två lampor och riggen står
+  SVART resten av filen (160345 Förfest: svart 62 % / 321 s i sträck med felet, 10 % / 12,7 s utan; 193818 Fest 72 % med felet, 0,5 % utan). Slagfasen är också
+  godtycklig där. md5-jämförelser före/efter håller (samma fel på båda sidor), LJUSMÅTT ur de verktygen håller inte - huvudsessionens Middag/Förfest-tal 12-07
+  (160345, 5 min) kan vara tagna så. showTight, konsertReplay, concertBench och domaren har rätt klocka. stundkvall och rokkvall rättade (STUND_EPOKFEL / ROK_EPOKFEL = gamla).
+  Rökmätningen 12-07 körd om med rätt klocka: 43 drop, 19 puffar, 17 med rök - samma tal. Motorn själv har inte felet (en klocka på Pi:n).
+TAJTHET: oförändrad (Fest samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt till analysatorn. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) ägarens ord om ladan24 styr (Middag / Tal, Förfest, uttoning 1 s eller 0,5 s); säger ägaren nej till STUND-knippan: git revert, taggen finns;
+  (b) vill ägaren ha fler looker i Middag: mät varför de sju aldrig väljs (lookvalHook.mjs med stund 3) innan något ändras; (c) KORT_DIPP, LAND_REFRANG, CARRY_FRAS,
+  DROPPAR_HALVA väntar fortfarande; (d) ingen arena utan ARENA-uppdrag; (e) byt klockan i dmxDump-familjen bara på huvudsessionens ord (md5-referenser flyttar sig).
+
+NATTEN 2026-12-07 (schemalagda körningen, ingen arena, ingen motorkod och inget ljusprov; HEAD 639a986b = ladan23 + gästsidans rökknapp, engine/src orörd sedan e2d6c7a0):
+UPPDRAG: inga nya i todo. Ägarens ord 12-06 21:50 (LAGET): "har inte rökmaskinen kört på något drop eller liknande alls" - huvudsessionen mätte 160345 (4 puffar)
+  och väntar på en bild av /setup. Natten mätte samma sak på ALLA sex långa (nedan). KLART 2026-12-07: NÄSTA 12-06 (d) - de 7 DROP-bytena i korta dippar är
+  droplooken på dropen (rätt, står 2-16 s); 193818 1226 s = drop på låtgränsen, "tryckvag" står 87 s för att refrängen är 87 s utan händelse (look-tak i sträck
+  förkastat 11-04) - inget fel, inget prov.
+BASLINJE natt.py (tools/natt/2026-12-07.json, rad i scoreboard): varje kolumn lika med 2026-12-06. ren-2026-12-03 gäller (kick->ljus medel 124 ms, byten 26/33/10/24/73/49).
+RÖKEN I BÄNKEN (nytt tools/natt/rokkvall.mjs = huvudsessionens rokprov.mjs + tid/knippa per puff och rök per drop; hela kedjan, läget Fest, ladans tal puff 0,3 s /
+  paus 2 min / rök på drop; json i .arena/natt1207/rok-*.json), ordning 151659/160345/171840/193040/193818/200719:
+  fulla drop 0/14/2/7/12/8 = 43, puffar 1/4/1/2/7/4 = 19 på 76 min = 15 per timme. 17 av 43 drop får rök (40 %), puffen startar SAMMA ruta som dropen (0,0 s).
+  De 26 drop utan rök föll alla på PAUS (4-117 s efter förra puffen). 2 av 19 puffar är HUNGER (minidrop efter 5 min utan rök: 151659 304 s, 193818).
+  Längsta väntan mellan två puffar 325 s. 151659 har 0 fulla drop på 8,9 min (43 minidrop) -> EN puff. Minidrop röker aldrig utom vid hunger: 264 minidrop, 2 puffar.
+  Med paus 60 s i stället (ROK_PAUS_MS=60000, bara mätt, inget ändrat): 27 puffar = 21 per timme, 25 av 43 drop får rök.
+  SLUTSATS: koden röker på drop i alla sex filerna; en kväll i Fest ska ge ~15 puffar per timme på räknaren "Sedan underhåll". Står räknaren still = inställning
+  (ansluten av, rök på drop av, eller annat läge än Fest); stiger den utan rök = adress/kabel/maskin. Men även när allt fungerar får 6 av 10 drop ingen rök (pausen)
+  och en låt utan fulla drop får en puff per 5 min - det kan också vara det ägaren såg.
+BRISTER (samma kod, samma tal som 12-06): (1) korta dippar i refrängen, 14 sektionsbyten/244 s (KORT_DIPP väntar); (2) 171840 vers->refräng 0,01, 200719 0,06;
+  (3) 46 effekter aldrig valda i mixarna.
+IDÉ: ingen i natt. Fyra logikprov i rad stannade i sållningen 12-03..12-06 och väntar på ägarens öga; (d) gav inget att laga. Rökens tal (paus 2 min) är ägarens.
+TAJTHET: oförändrad (samma kod): kick->ljus medel 124 ms, ljusLag t90 10 ms. Uppgången orörd.
+FYND: inget nytt. 12-06- och 11-30-fynden utan lotusstatus.
+NÄSTA FÖR NATTAGENTEN: (a) säger ägaren ja till KORT_DIPP, LAND_REFRANG, CARRY_FRAS eller DROPPAR_HALVA: lägg in patchen som kod; (b) ingen arena utan
+  ARENA-uppdrag; (c) rökens bild från ägaren styr: är felet på boxen finns inget för natten; vill ägaren ha rök på fler drop är det talet "paus" i /setup
+  (60 s = 25 av 43 drop) - rör inte värmebudgeten; (d) inga fler logikprov i dirigenten utan ägarens öga; (e) TRIMRATTAR-raden DMX_SECTION_UNIT_MIN_MS 2000
+  är fortfarande inaktuell (huvudsessionen rättar).
+
 NATTEN 2026-12-06 (schemalagda körningen, ingen arena, ingen motorkod kvar - provet stannade i sållningen; HEAD 5bc90cd1 = ladan23 + nattens verktyg; inget ord från ägaren sedan 12-02):
 UPPDRAG: inga nya. KLART 2026-12-06: NÄSTA 12-05 (d) de tio 5-8 s-fallen = KORTA DIPPAR I REFRÄNGEN, varken sektionsfladder eller mest NASTAN-knippan - se BRISTER (1).
   (a) LAND_REFRANG / CARRY_FRAS / DROPPAR_HALVA: inget ord från ägaren - väntar. (b) ingen arena. (c) inget ord från festen. (e) arenakopian byggd ur arbetskopian (tar --exclude hopp.ts.tmp.*).
@@ -1015,7 +1193,7 @@ tokenåtgång och tid. Skriv också vad som INTE gick och varför.
   FAST LOOK (sex jämförelser). Döm etikettändringar med `KR_MODE=<look>` (fast look) + lookbyten/min ur konsertReplay, inte med
   bank.py rakt av. Rattar i tools/konsertReplay.mjs: KR_MODE, KR_SEED (annan lookdragning), KR_TOG (lås toggle-låt-beslutet).
   Analysdomaren har ny spärr: andelen 'high' per fil högst bas + 10 procentenheter (tvavagar.py HIGH_TOL).
-- ÖGONPROV I LADAN (ägaren, i den här ordningen, en i taget): tempohoppen f757d7d; basenergin (spann 24 mot DMX_B_SPAN_DB=36,
+- ÖGONPROV I LADAN (ägaren, i den här ordningen, en i taget): tempohoppen f757d7d; basenergin (spann 24 mot 36; ratten DMX_B_SPAN_DB är borta 12-14, provet kräver en kodändring i effects.ts B_SPAN_K,
   B_PART_DIM 0,7); snabba kanterna (kommer refrängen direkt, släpper den när musiken faller, byter dirigenten för ofta?);
   Övertoning 300 ms i /setup; Uttoning/Minsta på-tid vid behov.
 - ÖPPET FÖR NATTEN (bänk, ingen deploy): (a) UPPBYGGNADEN - en mätning som håller på BÅDA mängderna (b1: det som syns före en
@@ -1033,13 +1211,13 @@ tokenåtgång och tid. Skriv också vad som INTE gick och varför.
 - KODEN ÄNDRAD I KVÄLL, INGET DEPLOYAT I LADAN: (1) TILLITEN i analysatorn (frame.beatTrust, trustStep i analyserClock.ts; 5b2c6de + 17e9760).
   (2) BASENERGIN i analysatorn (frame.bassEnergy / bassEnergyShort = basens nivå under frasens / taktens tak över 36 dB, taket i SLAG ur
   klockan; frame.bassLevel = partiets bastak mot refrängens). effects.ts mäter inte längre basen: pulsens dal (B_LO_S 0,25 s), ljusets spann
-  (B_SPAN_DB 24, provratt DMX_B_SPAN_DB), versens dämpning (B_PART_DIM 0,7) och dropläget ligger på effektsidan.
+  (B_SPAN_DB 24, låst 12-14, ingen provratt), versens dämpning (B_PART_DIM 0,7) och dropläget ligger på effektsidan.
 - ÄGARENS REGEL (11-11): analysatorn ANALYSERAR bara. Inget som formar ljuset (dal som återhämtar sig inom slaget, kurva, topp, uttoning,
   "lyft i 8 s efter drop") får ligga i analysatorn - det är effekt. Gäller alla kommande arenor och nattprov.
 - NY BASLINJE: engine/dist = denna kod. Arenan basenergi (tools/natt/arena-2026-11-11-basenergi/, .arena/basenergi): mot koden före
   (backup/fore-basenergi-i-analysatorn-20261111) +3,4 i bänken och +3,3 på kontrollmängden (takt -0,6, dynamik +5,8, koreografi +2,3).
   Kör ALDRIG bank.py --bas i .arena/basenergi (bas där = gamla koden, redan bänkad).
-- VÄNTAR PÅ ÄGARENS ÖGA I LADAN (i denna ordning): tempohoppen f757d7d; basenergin (spann 24 mot DMX_B_SPAN_DB=36 om riggen mörknar i
+- VÄNTAR PÅ ÄGARENS ÖGA I LADAN (i denna ordning): tempohoppen f757d7d; basenergin (spann 24 mot 36, kräver en kodändring i effects.ts B_SPAN_K sedan 12-14, om riggen mörknar i
   baslösa partier: megamix släckt +1,6 pe; versen på ~65 % vid 6 dB under refrängen = B_PART_DIM).
 - IDÉBANK basenergi (prova ensam, en i taget): a2 percentiltak (takt +4,4: rA 0,349, t90 10 ms - men jitter 33 ms, plattare ljus);
   a3 snabb dal på ett kvarts slag SOM EFFEKTVAL (slagK +3,7 % - men bryter mot fade-down om den går under 250 ms: får inte);

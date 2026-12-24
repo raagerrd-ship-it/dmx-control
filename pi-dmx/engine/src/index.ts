@@ -12,7 +12,7 @@
  */
 
 import "./v8Tiering.js";   // FORST: V8 optimerar om efter 100 anrop i st f 3000 (skrapet 450 -> 185 kB/s, se filen)
-import { isLogOn } from "./quiet.js";   // FORST: tystar console.log innan ovriga moduler hinner logga (DMX_QUIET)
+import { isLogOn } from "./quiet.js";   // FORST: tystar console.log innan ovriga moduler hinner logga
 import { readFileSync, existsSync } from "node:fs";
 import { AudioCapture } from "./audio.js";
 import { Hopp } from "./hopp.js";
@@ -22,6 +22,7 @@ import { DmxInput } from "./kedjan/input.js";
 import { byggMotor } from "./kedjan/skal.js";
 import { DmxOutput } from "./kedjan/output.js";
 import { warmUpInBackground } from "./warmup.js";
+import { fileURLToPath } from "node:url";
 import { DmxSender } from "./dmx.js";
 import { startServer, applyInputRouting, type Server } from "./server.js";
 import { loadConfig, scheduleSave } from "./persist.js";
@@ -32,9 +33,10 @@ import { applyIntensity, migrateFromMoods, maxOnColdBoot } from "./moods.js";
 import { BeatFeed } from "./beatFeed.js";
 import { LongRecord } from "./longRecord.js";
 import { InputMeter } from "./inputMeter.js";
+import { ljudprogram } from "./ljudprogram.js";
 import * as health from "./runtimeHealth.js";
 import { renderBegin, renderEnd } from "./perfStats.js";
-import { gcWhenDark, gcAfterWarmup } from "./gcDark.js";   // DMX_GC_DARK (opt-in): full GC när riggen är mörk och gamla minnet nära gränsen   // GC/rendering/loop alltid på, GET /api/perf (10-16)
+import { gcWhenDark } from "./gcDark.js";   // DMX_GC_DARK (opt-in): full GC när riggen är mörk och gamla minnet nära gränsen   // GC/rendering/loop alltid på, GET /api/perf (10-16)
 import { logHealth } from "./healthLog.js";
 
 
@@ -42,8 +44,8 @@ import { logHealth } from "./healthLog.js";
 import { activeSlots, type Mode } from "./config.js";
 import { EFFECT_KEYS, EFFECT_MAP } from "./effects/registry.js";
 
-// DMX_QUIET=1 (ladan 2026-09-27, agaren: "inaktivera logg tills vi sager att vi ska kolla nagot"): tystar all console.log
-// (journald pa karna 0 kostar CPU och I/O under spelning). console.warn/error gar fortfarande igenom. Standard PA sedan 09-29; DMX_QUIET=0 slar pa loggen.
+// TYST LOGG (ladan 2026-09-27, agaren: "inaktivera logg tills vi sager att vi ska kolla nagot"): tystar all console.log
+// (journald pa karna 0 kostar CPU och I/O under spelning). console.warn/error gar fortfarande igenom. Alltid tyst vid start (flaggan DMX_QUIET borta 12-24).
 // Brytaren bor i quiet.ts (importerad forst, se ovan) och kan slas om under drift: PUT /api/debug/verbose (2026-10-04).
 
 // Physical button cycles through the fun modes (skips blackout so the button never kills the show).
@@ -94,8 +96,7 @@ try {
 // Re-apply the chosen codec input routing (the boot service restores the aux
 // default; this honors a persisted mic choice).
 applyInputRouting(cfg.audioInput === "mic" ? "mic" : "aux");
-// DELAD ANALYSATOR (analyser.ts/split.ts): utan DMX_ANALYSER_SPLIT ar detta exakt `new Analyser(cfg)`.
-// Med DMX_ANALYSER_SPLIT=worker flyttas tempo/gridfas/sektion till en egen trad pa en egen karna —
+// DELAD ANALYSATOR (analyser.ts/split.ts): tempo/gridfas/sektion gar alltid i en egen trad pa en egen karna —
 // motivet ar matningen 15,6 % av hoppen over budget (0,99 ms snitt, toppar 235 ms mot 2,67 ms).
 const analyser = createAnalyser(BeatFeed.analyserCfg(cfg));   // EN KÄLLA (r0): analysatorns rutnät sätts av dess klocka (setBeatGrid), aldrig i motorns cfg.beat
 analyser.resetGain(cfg.audioInput === "mic" ? 20 : 1);
@@ -119,7 +120,6 @@ const motor = byggMotor(input, effects, output);
 // KOPPLINGEN PER HOPP (hopp.ts, kedjan steg 1): gransdetektorn, latgransen och klockans utfall - samma fil som verktygen kor.
 const hopp = new Hopp(analyser, cfg, {
   softenRange: () => motor.dirigent.softenRange(),   // låtgränsen: dirigentens manus och palett glöms (ritningen steg 8)
-  noteTrack: (n) => { if (recorder) { const name = "ladan-" + n; recorder.noteTrack(name, "dmx"); recorder.trackChanged("dmx", name); } },
   registerKick: (s) => input.kick(s),   // kicken går via kopplingen (ritningen steg 2) in i INPUT (steg 8: rutans information), som i verktygen
 });
 if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }   // /api/health-log split (2026-11-08)
@@ -157,35 +157,18 @@ const capture = new AudioCapture({
 
 const HOP_MS = (cfg.fft.hop / cfg.audio.rate) * 1000;
 health.setAnalyserBudgetMs(HOP_MS);   // en hop far kosta hogst en hop-period
-// INSPELAREN (recorder/recorder.ts - samma fil som i lotus, bredvid analysatorn). AV i DMX; DMX_RECORDER=1 slar pa. Den far
-// samma hop som analysatorn och laser dropCount/sektion ur ramen; varje latgrans (boundaryDetector) ar en ny "lat"
-// (ladan-<n>). Fangsterna (tempo 10 s in/30 s, drop 15+15 s, max 2 per lat, ko 30) hamnar i DMX_RECORDER_DIR.
-let recorder: import("./recorder/recorder.js").Recorder | null = null;   // PC-/optimeringsmodul: laddas BARA med DMX_RECORDER=1 (realtidsprincipen)
-if (process.env.DMX_RECORDER === "1") {
-  const { Recorder } = await import("./recorder/recorder.js");
-  recorder = new Recorder({ dir: process.env.DMX_RECORDER_DIR || "/var/lib/audio-dmx-engine/snippets", sampleRate: cfg.audio.rate, enabled: true }, {
-    latestFrame: () => latestFrame,
-    beatInfo: () => cfg.beat ?? null,
-    isPlaying: () => Date.now() - lastChunkAt < 1000,
-    songKey: (artist, title) => (artist + "|" + title).toLowerCase().replace(/[^a-z0-9|]+/g, ""),
-  });
-  recorder.enablePreroll(true);
-  recorder.noteTrack("ladan-0", "dmx");
-  recorder.start();
-}
 capture.on("chunk", (samples: Float32Array) => {
   // MATNING BARA VID FELSOKNING (2026-10-04, agaren): runtimeHealth ar ren diagnostik (/api/health-log); watchdogens /health
   // bygger pa lastChunkAt och paverkas inte. PUT /api/debug/verbose {enabled:true} slar pa tidtagningen.
   const diag = isLogOn();
   const t0 = diag ? performance.now() : 0;
-  const frame = hopp.analys(samples);   // släckgränsen live + analysatorn (hopp.ts)
+  const frame = ljudprogram.efter(hopp.analys(ljudprogram.fore(samples)));   // släckgränsen live + analysatorn (hopp.ts); ljudprogrammets krokar (ljudprogram.ts)
   if (diag) {
     const anMs = performance.now() - t0;
     health.noteSlowCall("analyser.process", anMs);
     health.noteAnalyser(anMs);   // kostnad mot hop-budgeten (avgor om DMX ocksa behover worker-delningen)
     health.noteChunk();
   }
-  recorder?.push(samples);   // inspelaren (AV utan DMX_RECORDER=1): samma hop som analysatorn
   longRec.push(samples);     // langinspelningen (knappen i /setup; en null-koll i vila, se longRecord.ts)
   inputMeter.push(samples);  // ingångsmätaren (/setup; en jämförelse i vila)
   latestFrame = frame;
@@ -417,17 +400,14 @@ const serverDeps = {
 const s80 = await startServer(serverDeps, Number(process.env.PORT ?? 80));
 // UPPVARMNING (2026-09-27, realtidsprincipen - se warmup.ts): V8 far se alla sallsynta grenar pa skrap-instanser sa att
 // process() optimeras en gang och ligger kvar. Startas EFTER server + ljud (22:54: bitar under uppstarten forsenade /health
-// -> vakthunden startade om) och kors i 10-hop-bitar i bakgrunden. DMX_WARMUP=0 stanger av.
+// -> vakthunden startade om) och kors i sma bitar i bakgrunden. Klippet ligger bredvid bygget (../warmup/warmup.wav; flaggan DMX_WARMUP borta 12-24).
 {
-  const wp = process.env.DMX_WARMUP ?? "/opt/audio-dmx-engine/warmup/warmup.wav";
-  if (wp !== "0") {
-    // I BAKGRUNDEN i sma bitar (22:49: synkron uppvarmning blockerade /health -> pi-dmx-watchdog startade om i loop).
-    warmUpInBackground(cfg, wp, (r) => {
-      if (r) console.warn(`[warmup] klar: ${r.secs.toFixed(0)} s ljud, ${r.hops} hop pa ${(r.ms / 1000).toFixed(1)} s (i bakgrunden)`);
-      if (r) gcAfterWarmup();   // DMX_WARMUP_GC=1 (opt-in): skrapmotorns skräp städas en gång direkt
-      else console.warn(`[warmup] hoppas over: ${wp} saknas eller fel format (mono 16-bit ${cfg.audio.rate} Hz)`);
-    });
-  }
+  const wp = fileURLToPath(new URL("../warmup/warmup.wav", import.meta.url));
+  // I BAKGRUNDEN i sma bitar (22:49: synkron uppvarmning blockerade /health -> pi-dmx-watchdog startade om i loop).
+  warmUpInBackground(cfg, wp, (r) => {
+    if (r) console.warn(`[warmup] klar: ${r.secs.toFixed(0)} s ljud, ${r.hops} hop pa ${(r.ms / 1000).toFixed(1)} s (i bakgrunden)`);
+    else console.warn(`[warmup] hoppas over: ${wp} saknas eller fel format (mono 16-bit ${cfg.audio.rate} Hz)`);
+  });
 }
 
 // HTTPS on 443 (self-signed) — kept in case future features need a secure
@@ -486,7 +466,7 @@ const momentButtons: Button[] = [];
 for (const mb of cfg.momentButtons ?? []) {
   if (!isMoment(mb.moment)) continue;
   const b = new Button({ chip: mb.chip, line: mb.line, activeHigh: !!mb.activeHigh });
-  const fire = () => { const now = pressMoment(cfg, mb.moment); console.log(`[stund] knapp ${mb.line} -> ${now}`); scheduleSave(cfg); server?.broadcastConfig(); };
+  const fire = () => { if (!ljudprogram.stundGar(cfg, mb.moment)) return; const now = pressMoment(cfg, mb.moment); console.log(`[stund] knapp ${mb.line} -> ${now}`); scheduleSave(cfg); server?.broadcastConfig(); };
   b.on("press", fire); b.on("longPress", fire);
   b.on("stderr", (s) => console.error("[gpiomon]", s));
   b.start(); momentButtons.push(b);
@@ -542,8 +522,9 @@ if (cfg.intensityKnob) {
   }
 }
 
-// WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). Koden ligger kvar i knobRing.ts men laddas inte (spi-device
-// laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ ringblocket ur git (före 10-18).
+// WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). knobRing.ts togs bort 2026-12-14 (laddades inte; spi-device
+// laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ filen ur taggen
+// backup/fore-dodkod-20261214 och ringblocket ur git (före 10-18).
 cfg.intensityRing = null;
 
 // Rökens drifträknare tickar i RENDERLOOPEN, inte via config-meddelanden — utan

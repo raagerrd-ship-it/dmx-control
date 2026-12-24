@@ -25,7 +25,6 @@ def main():
     env = dict(os.environ)
     for k, v, _w in SHOW_ENV: env[k] = v
     for e in a.env: k, _, v = e.partition('='); env[k] = v
-    env['DMX_QUIET'] = '1'
     dist = os.path.relpath(os.path.abspath(a.dist), ENGINE).replace('\\', '/')
     out = {'datum': date.today().isoformat(), 'tag': a.tag, 'dist': dist, 'env': a.env, 'mixar': {}, 'ljusLag': {}}
     t0 = time.time()

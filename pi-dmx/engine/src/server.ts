@@ -19,7 +19,7 @@ import { isLogOn, setLogOn } from "./quiet.js";
 const execFileP = promisify(execFile);
 import { readFileSync, writeFileSync, copyFileSync, existsSync, createReadStream } from "node:fs";
 import type { EngineConfig, FixtureConfig, Mode, FixturePreset, ChannelRole } from "./config.js";
-import { fixtureRoles } from "./config.js";
+import { fixtureRoles, PLATS_CM, STALLNING_LUCKA_CM } from "./config.js";
 import { applyIntensity } from "./moods.js";
 import { isMoment, pressMoment, cleanTheme } from "./moment.js";
 import type { FogStatus } from "./kedjan/output.js";
@@ -28,6 +28,7 @@ import { EFFECT_MAP, EFFECT_META } from "./effects/registry.js";
 import { logHealth, getHealthLog } from "./healthLog.js";
 import { getRuntimeHealth, getAnalyserCost, getSplitStats } from "./runtimeHealth.js";
 import { getPerf } from "./perfStats.js";
+import { ljudprogram } from "./ljudprogram.js";
 
 
 // Version hämtas från package.json vid startup — ingen build-tid-magi, bara en
@@ -48,15 +49,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export function applyInputRouting(input: "aux" | "mic") {
   // Hela analoga kedjan sätts explicit — restore tappar även Aux-amp/mixins.
   const sw = input === "aux"
-    ? "amixer -c 0 -q set 'AUX Jack' on; amixer -c 0 -q set 'Onboard MIC' off; amixer -c 0 -q set 'MIC Jack' off; " +
+    ? "amixer -c Zero -q set 'AUX Jack' on; amixer -c Zero -q set 'Onboard MIC' off; amixer -c Zero -q set 'MIC Jack' off; " +
       // INGANGSNIVA (ladan 2026-10-07, agaren: "mycket battre nu"): Aux 53 (0 dB) + Mixin PGA +6/+3 dB overstyrde - 22-29 % av
       // samplen klippta, nastan varje sekund i 0 dBFS, nivaskillnaderna nadde aldrig analysatorn. Aux 49 = -6 dB, PGA 3 = 0 dB.
       // 10-08: klippte FORTFARANDE vid -6 dB (live niva 0,71-0,86, ~2,5 dB spann); 12 dB lagre gav 16,5 dB fall och ~9 dB spann
       // => klippningen satt i kodekens forstarkning, inte i mixern. Aux 41 = -18 dB STANDARD (agaren i ladan 10-08).
-      "amixer -c 0 -q set 'Aux' 41 on; amixer -c 0 -q set 'Mixin PGA' 3; amixer -c 0 -q set 'Mixin Left Aux Left' on; amixer -c 0 -q set 'Mixin Right Aux Right' on"
-    : "amixer -c 0 -q set 'Onboard MIC' on; amixer -c 0 -q set 'AUX Jack' off; amixer -c 0 -q set 'MIC Jack' off; " +
-      "amixer -c 0 -q set 'Aux' 0 off; amixer -c 0 -q set 'Mixin Left Aux Left' off; amixer -c 0 -q set 'Mixin Right Aux Right' off";
-  spawn("sh", ["-c", `alsactl restore 0 -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
+      "amixer -c Zero -q set 'Aux' 41 on; amixer -c Zero -q set 'Mixin PGA' 3; amixer -c Zero -q set 'Mixin Left Aux Left' on; amixer -c Zero -q set 'Mixin Right Aux Right' on"
+    : "amixer -c Zero -q set 'Onboard MIC' on; amixer -c Zero -q set 'AUX Jack' off; amixer -c Zero -q set 'MIC Jack' off; " +
+      "amixer -c Zero -q set 'Aux' 0 off; amixer -c Zero -q set 'Mixin Left Aux Left' off; amixer -c Zero -q set 'Mixin Right Aux Right' off";
+  spawn("sh", ["-c", `alsactl restore Zero -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
     .on("error", (e) => console.error("[audioInput] spawn:", (e as Error).message));   // annars kraschar ett spawn-fel hela root-processen
 }
 
@@ -225,8 +226,8 @@ export async function startServer(
   // "vad hände de senaste minuterna" utan SSH. Version läses en gång vid start
   // (PKG_VERSION), logg är en ring­buffert i minnet (se healthLog.ts).
   app.get("/api/version", async () => ({ version: PKG_VERSION }));
-  // LOGGBRYTAREN (2026-10-04, samma som lotus): PUT {enabled:true|false} slar console.log pa/av utan omstart; startlaget = DMX_QUIET.
-  // record finns inte har - inspelaren laddas bara med DMX_RECORDER=1 (som LOTUS_RECORDER).
+  // LOGGBRYTAREN (2026-10-04, samma som lotus): PUT {enabled:true|false} slar console.log pa/av utan omstart; motorn startar alltid tyst.
+  // record finns inte har - ladans motor har ingen inspelare (recorder.ts borta ur bada repona 12-24; langinspelningen ar longRecord.ts).
   app.get("/api/debug/verbose", async () => ({ enabled: isLogOn(), record: false }));
   app.put("/api/debug/verbose", async (req) => {
     const on = ((req.body ?? {}) as Record<string, unknown>).enabled === true;
@@ -237,6 +238,7 @@ export async function startServer(
   // det råa ljudet Pi:n hör just nu (spelas i webbläsaren); POST las {mixer} låser nuvarande nivå med ägarens anteckning om mixern,
   // POST las {clear:true} tar bort låsningen.
   app.get("/api/input/level", async () => ({ ...(deps.inputMeter?.status() ?? { state: "saknas" }), input: deps.cfg.audioInput, cal: deps.cfg.inputCal ?? null }));
+  ljudprogram.rutter(app, deps.cfg);   // ljudprogrammet bredvid motorn: tystnad, nivå, och start av kalibrering, karaoke och diskant (ljudprogram.ts)
   app.get("/api/input/klipp.wav", async (req, reply) => {
     if (!deps.inputMeter) return reply.code(404).send({ ok: false });
     const s = Math.max(1, Math.min(8, Number((req.query as Record<string, unknown>)?.s ?? 4) || 4));
@@ -276,17 +278,12 @@ export async function startServer(
   // GC-stopp per sort, renderingstid och händelseloopens fördröjning per minut - alltid på (perfStats.ts, 10-16)
   app.get("/api/perf", async () => getPerf());
   // BRÖLLOPSLÄGET (moment.ts): {"moment":"middag"} - samma väg som gästsidans knappar (tryck på aktiv stund = fest).
-  app.get("/api/moment", async () => ({ moment: deps.cfg.moment ?? "fest", themeColors: deps.cfg.themeColors ?? null, lab: (deps.cfg as unknown as { labState?: unknown }).labState ?? null }));
+  app.get("/api/moment", async () => ({ moment: deps.cfg.moment ?? "fest", themeColors: deps.cfg.themeColors ?? null }));
   app.post("/api/moment", async (req, reply) => {
     const m = ((req.body ?? {}) as Record<string, unknown>).moment;
-    if (!isMoment(m)) return reply.code(400).send({ ok: false, error: "moment: fest | forfest | middag | tal | forstadans | tartan | show | lab | lab2 | lab3 | lab4 | lab5 | lab6" });
+    if (!isMoment(m)) return reply.code(400).send({ ok: false, error: "moment: fest | forfest | middag | karaoke | forstadans | tartan | show" });
+    if (!ljudprogram.stundGar(deps.cfg, m)) return reply.code(400).send({ ok: false, error: "karaoke kräver mixern (Flow 8) i USB" });
     const now = pressMoment(deps.cfg, m); deps.onConfigChanged?.(); broadcast(); return { ok: true, moment: now };
-  });
-  // LABBET: tvinga en idé ({idea:'manen'}; '' = musiken väljer). Sparas inte (icke-uppräknelig på cfg).
-  app.post("/api/labforce", async (req) => {
-    const idea = String(((req.body ?? {}) as Record<string, unknown>).idea ?? "").replace(/[^a-z]/g, "").slice(0, 20);
-    Object.defineProperty(deps.cfg, "labForce", { value: idea, enumerable: false, configurable: true, writable: true });
-    return { ok: true, idea };
   });
   app.get("/api/health-log", async () => ({
     version: PKG_VERSION,
@@ -554,6 +551,7 @@ export async function startServer(
       // Send initial state — effekt-katalogen (en sanningskälla för UI-listorna)
       // följt av configen.
       sock.send(JSON.stringify({ type: "effects", effects: EFFECT_META }));
+      sock.send(JSON.stringify({ type: "lampmatt", platsCm: PLATS_CM, luckaCm: STALLNING_LUCKA_CM }));   // lampkartans mått: sidan ritar med motorns tal (en källa)
       sock.send(JSON.stringify({ type: "config", config: deps.cfg }));
 
       // Starta den delade fläkten vid första klienten (den stoppar sig själv
@@ -567,7 +565,7 @@ export async function startServer(
           if (msg.type === "setIntensity" && typeof msg.value === "number") {
             // Vred/slider 0..1 = ljustaket (stämningarna borttagna 10-11) - samma kontrakt för KY-040 och UI.
             applyIntensity(deps.cfg, msg.value);
-          } else if (msg.type === "setMoment" && isMoment(msg.value)) {
+          } else if (msg.type === "setMoment" && isMoment(msg.value) && ljudprogram.stundGar(deps.cfg, msg.value)) {
             // BRÖLLOPSLÄGET (moment.ts): samma väg som POST /api/moment och de fysiska knapparna; tryck på aktiv stund = fest.
             pressMoment(deps.cfg, msg.value);
           } else if (msg.type === "setThemeColors") {
@@ -602,6 +600,12 @@ export async function startServer(
           } else if (msg.type === "setUtTak" && Number.isFinite(msg.value)) {
             // "Tak": högsta ljus, andel av lampans kalibrerade område. Golvet följer med ner.
             deps.cfg.utTak = Math.max(0, Math.min(1, Number(msg.value))); if ((deps.cfg.utGolv ?? 0) > deps.cfg.utTak) deps.cfg.utGolv = deps.cfg.utTak;
+          } else if (msg.type === "setStallningVanster" && (msg.value === "A" || msg.value === "B")) {
+            deps.cfg.stallningVanster = msg.value;   // LAMPKARTAN: ställningen som står till vänster (kedjan/output.ts)
+          } else if (msg.type === "setDrop") {
+            deps.cfg.drop = !!msg.value;       // "Drop": dirigenten tänder dropen (kedjan/dmxDirigent.ts)
+          } else if (msg.type === "setMiniDrop") {
+            deps.cfg.miniDrop = !!msg.value;   // "Minidrop": dirigenten tänder minidropen
           } else if (msg.type === "setVerseCeil" && Number.isFinite(msg.value)) {
             // "Tak i vers": ljustaket i vers/intro/break (0,3..1), ägaren 10-12 'gör det justerbart'.
             deps.cfg.verseCeil = Math.max(0.3, Math.min(1, Number(msg.value)));
@@ -692,7 +696,7 @@ export async function startServer(
     });
   });
 
-  await app.listen({ port, host: "0.0.0.0" });
+  await app.listen({ port, host: "::" });   // 12-21 (ägaren i ladan: "ja"): :: tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
   logHealth("info", "server", `HTTP redo på port ${port} (v${PKG_VERSION})`);
 
   const broadcastConfig = () => broadcast();
@@ -748,7 +752,13 @@ function sanitizeFixtures(input: unknown[]): FixtureConfig[] | null {
       { const t = Number(cr.top); if (cr.top !== undefined && cr.top !== null && cr.top !== "" && Number.isFinite(t) && t >= 0.5 && t <= 1) perCol.top = Math.round(t * 1000) / 1000; }
       if (off > 0 || on > 0 || Object.keys(perCol).length) cal = { off, on, ...perCol };
     }
-    const fx: FixtureConfig = { name, address, preset, ...(roles ? { roles } : {}), ...(bandsArr?.length ? { bands: bandsArr } : {}), ...(cal ? { cal } : {}) };
+    // LAMPKARTAN (12-19): ställning A eller B och plats 1..16 i ställningen; annat = ingen karta för lampan (listans ordning).
+    let plats: FixtureConfig["plats"];
+    if (r.plats && typeof r.plats === "object") {
+      const pr = r.plats as Record<string, unknown>, p = Math.floor(Number(pr.plats));
+      if ((pr.stallning === "A" || pr.stallning === "B") && p >= 1 && p <= 16) plats = { stallning: pr.stallning, plats: p };
+    }
+    const fx: FixtureConfig = { name, address, preset, ...(roles ? { roles } : {}), ...(bandsArr?.length ? { bands: bandsArr } : {}), ...(cal ? { cal } : {}), ...(plats ? { plats } : {}) };
 
     // Check the fixture fits within the universe
     const width = fixtureRoles(fx).length;

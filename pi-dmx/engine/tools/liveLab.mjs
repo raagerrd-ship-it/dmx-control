@@ -73,8 +73,6 @@ const tmp = fs.mkdtempSync(path.join(process.env.TEMP ?? "/tmp", "livelab-"));
 process.env.PORT = String(PORT);
 process.env.CONFIG_PATH = path.join(tmp, "config.json");
 process.env.DMX_RECORDER_DIR = path.join(tmp, "snippets");
-process.env.DMX_WARMUP = process.env.DMX_WARMUP ?? path.join(HERE, "..", "warmup", "warmup.wav");
-process.env.DMX_QUIET = "1";
 await import(pathToFileURL(path.join(HERE, "..", "dist", "index.js")).href);
 
 let ws = null;
@@ -120,7 +118,7 @@ const bySite = new Map(), byFile = new Map(); let tot = 0;
   }
   for (const c of n.children) walk(c);
 })(profile.head);
-const say = (...a) => process.stdout.write(a.join(" ") + "\n");   // console.log tystas av DMX_QUIET
+const say = (...a) => process.stdout.write(a.join(" ") + "\n");   // motorn tystar console.log
 // objektstorlekar per ställe (16 B = HeapNumber = ett boxat decimaltal på 64-bit utan pekarkomprimering)
 const nodeKey = new Map(); (function w(n) { const cf = n.callFrame; nodeKey.set(n.id, `${cf.functionName || "(anon)"}  ${(cf.url || "(native)").replace(/^.*\/(dist|node_modules)\//, "$1/")}:${cf.lineNumber + 1}`); for (const c of n.children) w(c); })(profile.head);
 const sizes = new Map(); for (const sm of profile.samples ?? []) { const k = nodeKey.get(sm.nodeId); const m = sizes.get(k) ?? new Map(); m.set(sm.size, (m.get(sm.size) ?? 0) + 1); sizes.set(k, m); }

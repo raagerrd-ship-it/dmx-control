@@ -39,8 +39,7 @@ async function make(spec) {
   let an;
   if (mode === 'odelad') { an = new m.Analyser(acfg); an.clock = new m.BeatFeed(); }   // odelad: klockan i process(), som createAnalyser utan delning
   else {
-    process.env.DMX_ANALYSER_SPLIT = 'inline';
-    an = m.createAnalyser(acfg, mode === 'sync' ? 'sync' : undefined);
+    an = m.createAnalyser(acfg, mode === 'sync' ? 'sync' : 'inline');
   }
   an.setGainLock(true, 1);
   const cfg = JSON.parse(JSON.stringify(m.defaultConfig));

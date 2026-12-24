@@ -1,0 +1,17 @@
+[Unit]
+Description=Karaoke %i: mikrofonernas effekt i mixern (karaoke.mjs, kors en gang)
+# ENGANGSMODUL (2026-12-14, agaren: "karaoken som en egen modul som aktiveras av sin knapp"): motorn startar pi-dmx-karaoke@pa
+# nar kvallens stund blir karaoke och pi-dmx-karaoke@av nar den slutar vara det. Programmet staller mixern och avslutas.
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pi-dmx-ljud
+ExecStart=/opt/node24/bin/node --max-old-space-size=24 karaoke.mjs %i
+MemoryMax=64M
+
+# KARNA 0 och lag prioritet, som kalibreringen (pi-dmx-ljud.service): aldrig pa motorns karnor.
+CPUAffinity=0
+Nice=10
+IOSchedulingClass=idle
+
+User=root

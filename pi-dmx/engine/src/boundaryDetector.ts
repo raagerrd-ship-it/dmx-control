@@ -14,11 +14,6 @@ const NOV_TAU_S = 45;   // glomska pa fordelningen
 const NOV_DIST_MIN_S = 20;   // innan sa mycket data samlats galler bara absoluta kravet
 const NOV_DIST_BUCKETS = 48;   // d ar ett L1-avstand i 0..2
 const NOV_BANDS = [40, 80, 160, 320, 640, 1280, 2560, 5120, 11000];
-const TEMPO_SHIFT_PCT = 0.06;   // TEMPOVAXLING UPPAT
-const TEMPO_SHIFT_MAX = 0.40;   // mer = troligen oktavhopp, inte musik
-const TEMPO_SHIFT_HOLD_MS = 900;   // sa lange maste okningen sta
-const TEMPO_SHIFT_REFRACT_MS = 12000;
-const TEMPO_REF_S = 20;   // latens etablerade tempo
 const F_NB = 24, F_BLO = 40, F_BHI = 12000;   // LATENS FORM
 const F_CLO = 250, F_CHI = 5000;   // kromagrammets omfang
 const F_BLK_MS = 500;   // ett sarlagsblock
@@ -53,13 +48,6 @@ export class BoundaryDetector {
 
   boundaryCount = 0;   // Stiger vid varje passerad latgrans
   lastBoundary = "";   // Varfor senaste gransen sattes
-  tempoShiftCount = 0;   // Stiger vid varje tempoVAXLING uppat
-  tempoShiftFrom = 0; tempoShiftTo = 0;   // Tempot vaxlingen gick fran
-  private tempoUpSince = 0;
-  private tempoUpFrom = 0;
-  private tempoRef = 0;
-  private tempoRefAt = 0;
-  private tempoShiftAt = -1e9;
   /** Gransignalen vid senaste beslutet. */
   get lastEvidence(): string[] { return this.lastBoundary ? [this.lastBoundary] : []; }
 
@@ -90,7 +78,7 @@ export class BoundaryDetector {
 
   private pX = new Float32Array(P_RING); private pR = new Float64Array(P_ML + 1); private pA = new Float64Array(P_ML + 2);   // RYTMEN SOM VITTNE
   private pB = new Float64Array(F_NB); private pL = new Float64Array(F_NB); private pS = 0; private pCnt = 0; private pPos = 0; private pT0 = 0;
-  private pRef = 0; private pCand = 0; private pRun = 0; private pNew = 0; private pNewRun = 0; private pRefS = 0; private pBestS = 0; private pMs = 8;   // perioder i spektrum
+  private pRef = 0; private pCand = 0; private pRun = 0; private pNew = 0; private pNewRun = 0; private pMs = 8;   // perioder i spektrum
   private pPend = 0;
 
   /** Anslagsstyrkan i ett spektrum och dess lopande sjalvlikhet. */
@@ -116,7 +104,6 @@ export class BoundaryDetector {
 
   /** Pulsens period i de senaste sekunderna mot latens etablerade; ett ihallande byte = ny lat. */
   private pulseDecide(now: number): void {
-    this.pBestS = 0; this.pRefS = 0;
     if (this.pCnt < P_N + P_ML) return;
     const dt = (now - this.pT0) / (this.pCnt - 1), R = this.pR, A = this.pA, m2 = this.pS * this.pS / P_N, v0 = R[0] - m2;
     if (!(v0 > 0) || !(dt > 0)) { this.pRun = 0; this.pNewRun = 0; return; }
@@ -127,13 +114,13 @@ export class BoundaryDetector {
       let fs = 0, fl = 0; for (let lag = bl * P_FINE * (1 - P_SAME), e = bl * P_FINE * (1 + P_SAME); lag <= e; lag += 0.25) { const s = this.pComb(lag); if (s > fs) { fs = s; fl = lag; } }
       if (fs >= P_GONE * bs) bl = fl;
     }
-    const clear = bs >= P_CLEAR; this.pBestS = bs; this.pMs = dt;
+    const clear = bs >= P_CLEAR; this.pMs = dt;
     if (!this.pRef) {
       if (clear && this.pCand > 0 && Math.abs(bl / this.pCand - 1) <= P_SAME) { if (++this.pRun >= P_EST) { this.pRef = bl; this.pRun = 0; } }
       else { this.pCand = clear ? bl : 0; this.pRun = clear ? 1 : 0; }
       return;
     }
-    const rs = this.pComb(this.pRef); this.pRefS = rs;
+    const rs = this.pComb(this.pRef);
     if (clear && Math.abs(bl / this.pRef - 1) <= P_SAME) { this.pRef += P_FOLLOW * (bl - this.pRef); this.pNewRun = 0; return; }
     if (clear && rs <= P_GONE * bs) {
       if (this.pNewRun > 0 && Math.abs(bl / this.pNew - 1) <= P_SAME) this.pNewRun++; else { this.pNew = bl; this.pNewRun = 1; }
@@ -291,31 +278,6 @@ export class BoundaryDetector {
 
   /** LATGRANS I EN GAPLOS STROM. */
   private boundary(now: number, tLive: number, o: { bpm: number; bpmConfidence: number; level: number }): boolean {
-    if (o.bpmConfidence > 0.5 && o.bpm > 40) {
-      if (!this.tempoRef) this.tempoRef = o.bpm;
-      const up = (o.bpm - this.tempoRef) / this.tempoRef;
-      if (up >= TEMPO_SHIFT_PCT) {
-        if (!this.tempoUpSince) { this.tempoUpSince = now; this.tempoUpFrom = this.tempoRef; }
-        else if (now - this.tempoUpSince >= TEMPO_SHIFT_HOLD_MS && now - this.tempoShiftAt >= TEMPO_SHIFT_REFRACT_MS) {
-          const trueUp = (o.bpm - this.tempoUpFrom) / this.tempoUpFrom;
-          const octave = Math.abs(trueUp - 0.5) < 0.07 || trueUp > TEMPO_SHIFT_MAX;
-          this.tempoUpSince = 0;
-          if (!octave) {
-            this.tempoShiftAt = now;
-            this.tempoShiftFrom = Math.round(this.tempoUpFrom); this.tempoShiftTo = Math.round(o.bpm);
-            this.tempoShiftCount++;
-            this.tempoRef = o.bpm; this.tempoRefAt = now;
-          }
-        }
-      } else {
-        this.tempoUpSince = 0;
-        const dtS = this.tempoRefAt ? Math.min(0.5, (now - this.tempoRefAt) / 1000) : 0;
-        const a = TEMPO_REF_S > 0 ? Math.min(1, dtS / TEMPO_REF_S) : 1;
-        this.tempoRef += (o.bpm - this.tempoRef) * a;
-        this.tempoRefAt = now;
-      }
-    }
-
     let why = "";
     let back = 0;
     const np = this.pPend;
@@ -340,7 +302,7 @@ export class BoundaryDetector {
     this.boundaryCount++;
     this.playStart = 0;
     this.resetNovelty(); this.fPendAt = 0; this.loudSince = 0;
-    this.pRef = 0; this.pCand = 0; this.pRun = 0; this.pNewRun = 0; this.pPend = 0; this.pRefS = 0;
+    this.pRef = 0; this.pCand = 0; this.pRun = 0; this.pNewRun = 0; this.pPend = 0;
   }
 
   /** Nytt segment efter tystnad: anslagsringen borjar om. */

@@ -33,7 +33,7 @@
  * --norm DBFS (bank v2): frozen6-klippen ligger ~28 dB under ladans aux-inspelningar (median 100 ms-RMS -31,7 mot
  * pop -3,4 / megamix -4,1 dBFS) och aux kor med last gain 1 - utan nivaanpassning matar korpusen en rigg som far
  * en tjugondel av signalen (matfalla 35). --norm skalar klippet sa medianen hamnar pa DBFS (hard klippning vid +-1).
- * --trace ut.json skriver per-ruta-serier + handelser (tempoShiftBench.mjs laser den).
+ * --trace ut.json skriver per-ruta-serier + handelser.
  *
  * MATFALLA: analysatorn ateranvander SAMMA ruta-objekt varje hop - allt som sparas maste klonas (det var felet
  * som gav 0 i alla effektbankar i tre dygn). Och den virtuella klockan maste sta FORE motorn skapas, annars blir
@@ -92,7 +92,7 @@ const lamps = cfg.fixtures.map((fx) => {
 
 // MÄTFÄLLA 47 (rättad här 10-19): live får analysatorn MOTORNS cfg (index.ts), så kickgrinden mot taktgridet är på - med en egen kopia
 // fyrade 'kick' var ~290 ms oavsett låt. --egen-cfg = gamla vägen.
-// DELNINGEN SOM LIVE (10-19): ladan kör den delade analysatorn delad (DMX-profilen ANALYSER_SPLIT 'worker') - snabba sidan i motorns
+// DELNINGEN SOM LIVE (10-19): ladan kör den delade analysatorn delad (worker) - snabba sidan i motorns
 // tråd med motorns cfg, långsamma (tempo/gridfas/sektion + taktvägen) i en worker. Här som motorns inline-läge (createAnalyser 'inline',
 // deterministiskt). --odelad = en analysator i en tråd med klockan i process().
 const liveAnalyser = (c) => { if (!args.includes("--odelad")) return createAnalyser(c, "inline"); const a = new Analyser(c); a.clock = new BeatFeed(); return a; };
@@ -102,7 +102,7 @@ const an = liveAnalyser(flag("--egen-cfg") ? ladanCfg(defaultConfig) : BeatFeed.
 if (!flag("--agc")) an.setGainLock(true, 1);
 // LATGRANSENS SIDOKEDJA och taktvägen som i index.ts: hopp.js. Klockan ar Date.now = den virtuella.
 const EV = [];   // {t, typ, txt}
-let tNow = 0, lastCharShift = 0, lastTempoShift = 0;
+let tNow = 0, lastCharShift = 0;
 const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => EV.push({ t: tNow, typ: 'grans' }) }), bounds = hopp.bounds;
 
 // Klockan FORE motorn skapas (matfallan ovan).
@@ -144,7 +144,6 @@ for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off 
   an.setVirtualClock(flag("--epok-fel") ? ms : ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   tNow = tS; const fr = hopp.analys(buf); hopp.koppla(fr);   // TAKTMATNINGEN SOM LIVE (hopp.js)
   if (bounds.charShiftCount !== lastCharShift) { lastCharShift = bounds.charShiftCount; EV.push({ t: tS, typ: 'karaktar' }); }
-  if (bounds.tempoShiftCount !== lastTempoShift) { lastTempoShift = bounds.tempoShiftCount; EV.push({ t: tS, typ: 'tempo', fran: bounds.tempoShiftFrom, till: bounds.tempoShiftTo }); }
   if (process.env.ST_ONS) { ONS.push(+(fr.onset?.kick ?? 0).toFixed(4)); ANC.push(cfg.beat ? [cfg.beat.anchorMs - EPOCH, cfg.beat.bpm] : null); }
   if (process.env.ST_PHASE2 && cfg.beat && cfg.beat.bpm > 0) { const bm = 60000 / cfg.beat.bpm; const ph = ((((ms - cfg.beat.anchorMs) % bm) + bm) % bm) / bm; const bi = Math.floor(ph * 40); PH2[bi] += (fr.onset?.kick ?? 0); PH2N[bi]++; }
   if (fr.kick) { if (!kickPending) kickAtS = tS; kickPending = true; }                                   // tappa ingen kick mellan renderrutorna

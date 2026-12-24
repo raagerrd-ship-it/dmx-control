@@ -155,7 +155,7 @@ Sektionens privata delar och ledningen mellan trådarna ligger i stenen (förr p
 - `resume(st)`: `wire.drops = st[BS_CAND]` (förr `secVDrops = drop.dropCand` direkt efter `drop.resume`).
 - `pack(s)`/`unpack(s)`: `S_SECTION` … `S_LVL_HIGH` i tillståndsblocket; `|| 'intro'` och `|| ''` följer med ordagrant.
 - `carry()`: SECTION_CARRY-blocket i `hintTrackChange` (ratten läses i stenen, därför inget argument).
-- Rattarna `SECTION_SCORE_F32`, `SECTION_CARRY`, `SECTION_WIN` (`RANK_WIN`), `SECTION_RUN`, `SECTION_RUN_IN`, `SECTION_REPEAT`, `SECTION_EARLY_DB`, `SECTION_DUMP`
+- Rattarna `SECTION_SCORE_F32`, `SECTION_CARRY`, `SECTION_WIN` (`RANK_WIN`), `SECTION_RUN`, `SECTION_RUN_IN`, `SECTION_REPEAT` (borttagen 2026-12-19), `SECTION_EARLY_DB`, `SECTION_DUMP`
   är modulkonstanter i `analyserSection.ts` (förr statiska på `Analyser` och `export const SECTION_SCORE_F32`); `Analyser.BE_SPAN_DB`, `BE_MEM_BEATS`, `BASSON_LEN`,
   `BODY_HIGH_MS/DB` borta (ingen läser dem längre; värdena i facket). `stabilise(secRank)` sist i stenens konstruktor (förr sist i Analysers).
 

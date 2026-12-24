@@ -6,8 +6,8 @@ Koden har bara en kort etikett kvar per deklaration. Nya anteckningar skrivs hä
 ## Filhuvudet
 
 ```text
-Den LANGSAMMA analysatortraden (se split.ts). Startas av createAnalyser() nar
-<prefix>ANALYSER_SPLIT=worker: samma Analyser-klass, roll 'slow', matad ur SAB-ringen.
+Den LANGSAMMA analysatortraden (se split.ts). Startas av createAnalyser() i
+worker-laget (motorns enda lage): samma Analyser-klass, roll 'slow', matad ur SAB-ringen.
 Loopen blockerar i Atomics.wait tills den snabba traden skrivit ett record (10 ms-takt),
 dranerar allt som ligger, publicerar tillstandet och somnar igen. Ingen event-loop-
 korning behovs; workern har egen V8-heap, sa dess GC ror aldrig ljusvagen.

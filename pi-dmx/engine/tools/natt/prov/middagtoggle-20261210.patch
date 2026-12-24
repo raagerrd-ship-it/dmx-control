@@ -1,0 +1,11 @@
+--- a/pi-dmx/engine/src/kedjan/dmxDirigent.ts
++++ b/pi-dmx/engine/src/kedjan/dmxDirigent.ts
+@@ -542,7 +542,7 @@
+         const beatClear = secKey ? !!this.manusTog && takt : takt && this.smartCount % 2 === 1;
+         const bassHard = !(secKey === 'build') && (secKey ? !!this.manusTog && !allaBuild : (beatClear || (bas && this.smartCount % 2 === 1)));   // MIX_V2 (1); konsertlaget: aldrig i build
+         const toggles = bassHard ? (() => { const cut = pool.filter((m) => TOGGLE_POOL.includes(m)); const t = cut.length ? cut : secKey === 'break' ? [] : enabled(TOGGLE_POOL).filter(req); const full = secKey === 'high' ? t.filter((m) => !SPARSAM.includes(m)) : t; return full.length ? full : t; })() : [];   // refrängen: inga glesa looker via basgången heller (10-12); break: toggles bara ur breakets egna (LUGNT BREAK, standard 10-26)
+-        const clearBass = toggles.length > 0;
++        const clearBass = toggles.length > (md ? 1 : 0);   // MIDDAG: en ensam lugn toggle (twin) ar ingen pool - da rankas hela lugna poolen (twin far basgangens boost)
+         if (clearBass) {
+           const ranked = toggles.map((m) => ({ m, s: fitScore(m, frame.profile) - (this.recentLooks.includes(m) ? MIX_RECENT_PENALTY : 0) + (!this.seenLooks.has(m) ? MIX_UNSEEN_BONUS : 0) - unitPen(m) + rel(m) })).sort((a, b) => b.s - a.s);
+           const cands = ranked.filter((x) => x.m !== this.smartMode && x.m !== avoid);

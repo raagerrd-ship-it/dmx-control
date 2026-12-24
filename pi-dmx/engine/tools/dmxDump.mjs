@@ -13,17 +13,19 @@ cfg.mode = process.env.DUMP_MODE || "smart"; cfg.energyDrivesMode = true;   // D
  cfg.beatPulse = true; cfg.master = 1; cfg.energyCeiling = true;
 cfg.rotation = {}; for (const k of EFFECT_KEYS) cfg.rotation[k] = true;
 for (const fx of cfg.fixtures) fx.cal = { off: 0, on: 16 };
+if (process.env.DUMP_MOMENT) (await imp("moment.js")).pressMoment(cfg, process.env.DUMP_MOMENT);   // DUMP_MOMENT=<stund> trycker kvällens knapp före start (12-13, beviset för karaoke = fest)
+if (process.env.DUMP_KARTA) { const k = JSON.parse(process.env.DUMP_KARTA); if (k.vanster) cfg.stallningVanster = k.vanster; (k.plats || []).forEach((p, i) => { if (p) cfg.fixtures[i].plats = { stallning: p[0], plats: p[1] }; }); }   // DUMP_KARTA={"vanster":"B","plats":[["A",2],["A",1]]}: lampkartan (12-19)
 if (gL !== undefined && gL !== "-") cfg.fixtures[Number(gL)].cal.gamma = Number(gV);
 if (tL !== undefined && tL !== "-") cfg.fixtures[Number(tL)].cal.top = Number(tV);
 const lamps = cfg.fixtures.map((fx) => { const roles = fixtureRoles(fx), base = fx.address - 1; return roles.map((_, i) => base + i); });
 // DUMP_SPLIT (bänken, 11-08): osatt = odelad analysator med klockan i process() (motorns odelade väg, createAnalyser); inline = delad analysator i samma tråd (motorns väg,
 // analysatorn matar taktvägen själv i långsamma sidan, kedjan steg 10N); sync = den RIKTIGA workern i lås-steg (createAnalyser(cfg, "sync")); worker = motorns asynkrona worker (bara CPU-mått, ljuset ej deterministiskt).
-const SPLIT = process.env.DUMP_SPLIT || ""; if (SPLIT) process.env.DMX_ANALYSER_SPLIT = SPLIT === "worker" ? "worker" : "inline";
+const SPLIT = process.env.DUMP_SPLIT || "";
 // DUMP_KICK=1 (ritningen steg 1, 11-30): kickvägen som index.ts - registerKick på frame.kick + rendering direkt på kicken (KICK-BYPASS),
 // rastret räknas om från kicken. Osatt = som förr (ingen kick, bara rastret).
 // Steg 2: kicken ligger i kopplingen (hopp.js registerKick); byggen före steg 2 kickar inte själva, då gör verktyget det (samma formel).
 const KICK = process.env.DUMP_KICK === "1"; let kickN = 0, hoppKick = false;
-const acfg = JSON.parse(JSON.stringify(defaultConfig)); const an = SPLIT ? createAnalyser(acfg, SPLIT === "sync" ? "sync" : undefined) : new Analyser(acfg); if (!SPLIT) an.clock = new BeatFeed(); an.setGainLock(true, 1);
+const acfg = JSON.parse(JSON.stringify(defaultConfig)); const an = SPLIT ? createAnalyser(acfg, SPLIT) : new Analyser(acfg); if (!SPLIT) an.clock = new BeatFeed(); an.setGainLock(true, 1);
 // KOPPLINGEN PER HOPP = motorns (hopp.js, kedjan steg 1): låtgränsen, dropräknaren och taktvägen/publishClock som index.ts.
 const hopp = new Hopp(an, cfg, { softenRange: () => (rendera.dirigent ?? eng).softenRange(), noteTrack: () => {}, registerKick: KICK ? (s) => { hoppKick = true; rendera.kick(s); } : undefined });
 if (SPLIT === "worker") await new Promise((r) => setTimeout(r, 1000));   // workern startar (dynamisk import, som i motorn)

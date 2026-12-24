@@ -9,6 +9,17 @@ Koden har bara en kort etikett kvar per deklaration. Nya anteckningar skrivs hä
  SEKTIONSFÖLJAREN (utbruten ur analyser.ts 2026-11-14). Samlar låtens block (nivå, täthet, klang), rangordnar dem till sektionsetiketter, känner igen upprepning och förutsäger nästa refräng. Körs i långsamma vägen; läser nivå, klang, drop-räknare och klockans tempo ur analysatorn (this.a).
 ```
 
+## Struket 2026-12-19 (död last, ägaren: "gör dessa rensningar")
+
+- Fem särdrag i rangpoängen med vikt 0 (`RANK_W_BASSON`, `RANK_W_BASSENV`, `RANK_W_FLAT`, `RANK_W_FLUX`, `RANK_W_DYN`): termerna gick ut direkt i
+  `rankTerm` (vikt 0), men varje block räknade ändå planhet och dynamik och sköt in sex värden i `secBlkH`. Insamlingen (`bonSum`, `bpk`, `fluxSum`,
+  `rms4Sum`) matades aldrig med annat än 0. `RANK_W_HIGH` (1,0, läser `secBlkHighH`) står kvar; `secBlkH.high` var en oläst kopia av den.
+- Upprepningsminnet v2 bakom `<prefix>SECTION_REPEAT` (bitmask, `repeatStep`, `secFp2*`, `secBlkT`, `secRank`, `secScoreSorted`, `repeatHighRun`,
+  `secHighRunMs`, `REPEAT_THR/STEP/W`): flaggan stod inte i någon profil och sattes inte i någon enhetsfil (lotus-Pi:ns drop-in togs bort 11-10).
+  Version 1 (11 dim, cosinus) och `repeatSim`/`repeatAgoMs` är oförändrade. `repeatTier`, `repeatHighAtMs`, `repeatHighEndAtMs` står kvar i facket
+  med sina vilovärden (-1, 0, 0). Felsökningskroken `dbgSecBlock` tappade `bBon`, `bBpk`, `bFlux`, `bDyn`, `bFlat` (inget verktyg läste dem).
+- Mätningarna nedan (RANK_W_*, REPEAT) står kvar som protokoll. Koden finns i taggen `backup/fore-dodlast-20261219`.
+
 ## Toppnivå
 
 ### DOUBLE_FROM_START
@@ -50,7 +61,7 @@ På raden: standard 2 sedan frasgittret: minnet gav +1,6 falska/min utan traffar
  RISE=0 12/22, 6,0/min; DIP=5 ensam 3/22, 0,8/min (kort lead 2,3 s) men +1,2/min ovanpa standard utan nya traffar.
 ```
 
-### RANK_W_BASSON
+### RANK_W_BASSON, RANK_W_BASSENV, RANK_W_FLAT, RANK_W_FLUX, RANK_W_DYN (borttaget 2026-12-19); RANK_W_HIGH kvar
 
 ```text
  NYA SARDRAG I RANGPOANGEN (09-23, agent-sec6; alla 0 = av = identisk poang). Bakgrund: vers 2 och refrang skiljer < 1,5 dB,
@@ -125,7 +136,7 @@ På raden: frasgittrets ankare (senaste high-start), sug-regelns mal + flank
  secCarryHighDb = förra låtens referens, buren över låtgränsen som blocken (SECTION_CARRY) tills nya låten har en egen (bara UPP).
 ```
 
-### secScoreSorted
+### secScoreSorted (borttaget 2026-12-19)
 
 På raden: 2026-10-17: typad scratch, sorteras på plats (var number[] + sort((a, b) => a - b): ~10 kB skräp per block)
 
@@ -195,7 +206,7 @@ På raden: 2026-10-17: typad scratch, sorteras på plats (var number[] + sort((a
 ```text
  Blockets sardrag och etikett (1 s): den kalla delen av sectionHop, egen funktion sa att dess sallan korda grenar inte deoptimerar 100 Hz-ackumuleringen.
 ```
-Vid `const bBon = this.secBlkBon / n, bBpk = this.secBlkBpk / Math.max(0.25, this.secBlkMs /...`:
+Borttaget 2026-12-19, stod vid `const bBon = this.secBlkBon / n, bBpk = this.secBlkBpk / Math.max(0.25, this.secBlkMs /...`:
 
 ```text
 NYA SARDRAG (09-23): basonset-envelope/toppar, hoga band, flathet, flux, dynamik - per block, se RANK_W_*.
@@ -248,13 +259,13 @@ rang-lage: tier 2 = high, tier 0 = low, mitten = 'break' pa vag ner fran high, '
 SECTION_BODY_HIGH aven i intro (DMX-fyndet 10-20: latgransen 0,1-7 s fore dropen nollade till intro, smallen nadde aldrig high):
 basen tillbaka = 'high' direkt och kvar tills rangen har 20 block.
 ```
-Vid `if ((Analyser.REPEAT & 64) && this.a.repeatSim >= SectionTracker.REPEAT_THR && this.a.r...`:
+Borttaget 2026-12-19, stod vid `if ((Analyser.REPEAT & 64) && this.a.repeatSim >= SectionTracker.REPEAT_THR && this.a.r...`:
 
 ```text
 MINNET (bit 2/8): nuet liknar ett tidigare parti -> det partiets tier (omrankad med dagens kunskap) vager in.
 INTRADE VIA LAG (bit 64): det forflutnas high-start + lag ar NU (-1,5..+1 s) -> high direkt, utan rangens 2-blocks-hysteres + 4 s-fonster
 ```
-Vid `if ((Analyser.REPEAT & 48) && prev === 'high' && label === 'break' && st === 1) {`:
+Borttaget 2026-12-19, stod vid `if ((Analyser.REPEAT & 48) && prev === 'high' && label === 'break' && st === 1) {`:
 
 ```text
 ATERINTRADE (REENTRY_PCT): nivan ar tillbaka pa refrangens och rangen nastan uppe -> high direkt (refrang 2 <= 4 s)
@@ -331,7 +342,7 @@ ordning. Poangen summeras i 64 bitar och lagras en gang (SECTION_SCORE_F32 avrun
  En RANK_W_*-term (2026-10-17: fasta objekt i secTerms i st f en ny array + objekt + closure per block). Samma räkning som förr.
 ```
 
-### repeatStep()
+### repeatStep() (borttaget 2026-12-19)
 
 ```text
  UPPREPNINGSMINNE v2 (se REPEAT). Kors per sektionsblock; avtryck var REPEAT_STEP:e block. Bara sectionHops blocksummor + egna falt.
@@ -381,7 +392,7 @@ Ett aktivt mal behalls om det nya ligger inom +-4 s; ett mal publiceras forst na
  (stigande energi -> nasta gitterpunkt), 3 sug (dyk i dB strax fore smallen). Frasgittret ligger i takter fran senaste
  high-starten (PREDICT_GRID 'hi') sa att en forutsagelse pekar pa samma tid oavsett i vilket block regeln tander.
 ```
-Vid `if ((Analyser.REPEAT & 4) && this.a.section !== 'high' && this.a.repeatSim >= SectionTr...`:
+Borttaget 2026-12-19, stod vid `if ((Analyser.REPEAT & 4) && this.a.section !== 'high' && this.a.repeatSim >= SectionTr...`:
 
 ```text
 (4) UPPREPNING (REPEAT bit 4): det forflutna spelas upp igen med lag L -> forra gangens high-start + L

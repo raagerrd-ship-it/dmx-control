@@ -79,7 +79,8 @@ Copy `effects/tick.ts` as a template. The full list of fields and tags is in
 
 ## Shared files
 
-The analyser files and four chain files (`motor.ts`, `dirigent.ts`, `effektram.ts`, `hjartslag.ts`)
+The analyser files and five chain files (`motor.ts`, `dirigent.ts`, `effektram.ts`, `hjartslag.ts`,
+`slagstart.ts`)
 are byte-identical in the sister repository
 [lotus-light-link](https://github.com/raagerrd-ship-it/lotus-light-link). The manifests
 `src/ANALYSER_SHARED.md5` and `src/kedjan/KEDJAN_SHARED.md5` list them, and the deploy scripts refuse

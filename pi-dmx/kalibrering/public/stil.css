@@ -1,0 +1,45 @@
+/* Ljudsidornas utseende. Samma färger, kort och knappar som boxens egna sidor (engine/public/index.html),
+   så att de här sidorna kan flytta in där utan att se främmande ut. Bara mörkt, som boxen. */
+:root { --bg:#0a0a0f; --card:#15151f; --line:#252535; --fg:#e8e8f0; --text:#a4a4b8; --dim:#7a7a90; --hot:#ff3a6b; --ok:#40e0a0; --warn:#ffb020; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+html, body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+body { max-width:28rem; margin:0 auto; padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 72px); }
+h1 { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin:20px 0 10px; font-weight:600; }
+h2 { font-size:17px; font-weight:600; margin:0 0 6px; }
+h3 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; margin:16px 0 6px; }
+p { margin:0 0 10px; color:var(--text); font-size:14px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+.card > :last-child { margin-bottom:0; }
+
+button { font:inherit; font-weight:600; color:var(--fg); background:transparent; border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-height:44px; cursor:pointer; }
+button.stor { width:100%; min-height:56px; font-size:17px; background:var(--hot); border-color:var(--hot); color:#fff; }
+button.fylld, button.pa { background:var(--hot); border-color:var(--hot); color:#fff; }
+button.lank { border:0; min-height:0; padding:8px 0; color:var(--dim); font-weight:500; text-decoration:underline; }
+button:disabled { opacity:.35; cursor:default; }
+.rad { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.val { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; } .val button { padding:10px 2px; }   /* knappar bredvid varandra där en är vald */
+
+/* En rad som säger något viktigt: gul = se upp, grön = bra. */
+.not { border-radius:10px; padding:10px 12px; font-size:14px; margin:0 0 12px; color:var(--fg); background:rgba(255,176,32,.12); border:1px solid rgba(255,176,32,.45); }
+.not.bra { background:rgba(64,224,160,.10); border-color:rgba(64,224,160,.4); }
+
+#status { min-height:1.45em; margin:12px 0 0; font-size:15px; color:var(--fg); }
+#status.fel { color:var(--hot); }
+#status:empty { min-height:0; margin:0; }
+.matare { height:6px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:12px; }
+.matare i { display:block; height:100%; width:0; background:var(--hot); }
+.matare.gar i { animation:fyll 9s linear forwards; }
+@keyframes fyll { to { width:100%; } }
+
+/* Kort besked längst ner, för knappar som inte hör till mätningen. */
+#besked { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 16px); transform:translateX(-50%); width:calc(100% - 32px); max-width:26rem;
+  background:#22222f; border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; }
+#besked.syns { opacity:1; } #besked.fel { border-color:var(--hot); }
+
+table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+th, td { text-align:right; padding:7px 4px; border-bottom:1px solid var(--line); font-weight:400; }
+th { color:var(--dim); font-size:12px; } th:first-child, td:first-child { text-align:left; }
+tr:last-child td { border-bottom:0; }
+td.svag { color:var(--dim); }
+details summary { color:var(--dim); font-size:13px; cursor:pointer; padding:8px 0; }

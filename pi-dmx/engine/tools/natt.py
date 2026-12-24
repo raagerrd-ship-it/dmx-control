@@ -154,7 +154,6 @@ def main():
     for k, v, _why in SHOW_ENV: env[k] = v
     for e in a.env:
         k, _, v = e.partition('='); env[k] = v
-    env['DMX_QUIET'] = '1'
     git = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ENGINE, capture_output=True, text=True).stdout.strip()
     t0 = time.time()
     out = {'datum': a.datum, 'tag': a.tag, 'git': git, 'env': {k: v for k, v, _ in SHOW_ENV} | {e.partition('=')[0]: e.partition('=')[2] for e in a.env},

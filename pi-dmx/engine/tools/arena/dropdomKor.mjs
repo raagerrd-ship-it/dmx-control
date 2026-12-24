@@ -11,7 +11,7 @@ const ch = d.readUInt16LE(22), SR = d.readUInt32LE(24), n = Math.floor(len / 2 /
 const realNow = performance.now.bind(performance), log = console.log; console.log = () => {};
 // MED KLOCKAN (v2, 11-13 kväll; a7:s fynd i runda 1: v1 skapade en naken Analyser utan taktmatning -> bpm 0 hela filen, tempospärren tom
 // och klockberoende mekanismer dömda på reservslaget). Nu som motorn: den delade analysatorn i lås-steg (createAnalyser sync) + motorns koppling per hopp (hopp.js).
-process.env.DMX_ANALYSER_SPLIT = "inline"; const cfg = JSON.parse(JSON.stringify(defaultConfig));
+const cfg = JSON.parse(JSON.stringify(defaultConfig));
 const an = createAnalyser(JSON.parse(JSON.stringify(defaultConfig)), "sync"); an.setGainLock(true, 1);
 const hopp = new Hopp(an, cfg, { softenRange: () => {}, noteTrack: () => {} });
 const buf = new Float32Array(HOP); let lastD = 0, lastM = 0, cpu = 0, hops = 0;

@@ -169,7 +169,6 @@ def main():
     env = dict(os.environ)
     for k, v, _w in SHOW_ENV: env[k] = v
     for e in a.env: k, _, v = e.partition('='); env[k] = v
-    env['DMX_QUIET'] = '1'
     res = {'tag': a.tag, 'env': a.env, 'wav': {}}; t00 = time.time()
     for nm in a.wav.split(','):
         wav = WAVS[nm]; tr = os.path.join(OUT, f'{a.tag}-{nm}.f32')

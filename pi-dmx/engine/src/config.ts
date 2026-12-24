@@ -40,11 +40,15 @@ export interface FixtureConfig {
    *  gamma = lampans ljuskurva (1..3, standard 1,6 = output.ts GAMMA); top = lampans tak (0,5..1, standard 0,95 = MAP_TOP; full drop öppnar
    *        resten) - 2026-11-08, kalibrering per lampa: en ny lampa = kalibrera i UI:t, inget annat. Saknas = som förr. */
   cal?: { off: number; on: number; onR?: number; onG?: number; onB?: number; onW?: number; full?: number; gamma?: number; top?: number };
+  /** LAMPKARTAN (12-19, ägaren: "två ställningar, i varje ställning sitter lamporna med fasta mått"): vilken ställning lampan sitter i
+   *  och vilken plats i ställningen (1 = längst till vänster). Saknas = listans ordning: första halvan i A, andra i B. Måtten mellan
+   *  lamporna och mellan ställningarna: PLATS_CM, STALLNING_LUCKA_CM och lampLagen nedan. Bara output läser kartan (lampOrdning). */
+  plats?: { stallning: "A" | "B"; plats: number };
 }
 
 export interface EngineConfig {
   audio: {
-    device: string;       // "hw:0,0" — Codec Zero (line-in via 3.5mm AUX)
+    device: string;       // "hw:CARD=Zero,DEV=0" — Codec Zero (line-in via 3.5mm AUX). Kortets NAMN, inte numret: med mixern i USB finns två kort och ordningen är slumpad (12-13)
     rate: number;         // 48000
     channels: 1 | 2;      // 2 for stereo line-in (summed to mono internally)
   };
@@ -112,6 +116,8 @@ export interface EngineConfig {
    *  område (tändpunkten+1 .. lampans tak). En tänd lampa mappas om till golvet..taket, en släckt förblir släckt. 0 och 1 = hela
    *  området, som förut. Samma ratt som lotus utGolv/utTak. */
   utGolv?: number; utTak?: number;
+  /** LAMPKARTAN: ställningen som står till vänster (sett från dansgolvet). Det enda som anges på plats. Standard A. */
+  stallningVanster?: "A" | "B";
   /** "Tak i vers" (10-12): ljustaket i vers/intro/break 0,3..1 (refrängen alltid fullt, builden stiger mot 0,85). */
   verseCeil?: number;
   /** "Släcktid" (2026-10-10, ägaren i ladan): sekunder ingången måste ligga under släckgränsen innan riggen släcks (0..5).
@@ -123,6 +129,10 @@ export interface EngineConfig {
   /** ÖVERTONING MELLAN EFFEKTER (fade-planen steg 4, 11-12): ms som dirigentens effektbyte tonas över (0..3000). 0 = direkt byte.
    *  Drop/minidrop slår alltid direkt. Ratt i /setup. */
   lookFadeMs?: number;
+  /** DROP OCH MINIDROP (12-07, ägaren: "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"): av = dirigenten
+   *  tänder inte dropen (det vita, lyftet in i refrängen, lookbytet på dropet) respektive minidropen (stöten och lyftet). Reglage i
+   *  /setup; kvällens knappar skriver dem (moment.ts STUND_RATTAR). Saknas = på. */
+  drop?: boolean; miniDrop?: boolean;
   /** "chase" sub-pattern: sweep (L→R loop) or ping-pong (bounce). */
   chaseStyle: "sweep" | "pingpong";
   /** Which modes are included in the physical button / WS cycle. */
@@ -195,7 +205,7 @@ export interface EngineConfig {
 }
 
 export const defaultConfig: EngineConfig = {
-  audio: { device: "hw:0,0", rate: 48000, channels: 2 },
+  audio: { device: "hw:CARD=Zero,DEV=0", rate: 48000, channels: 2 },
   fft: { size: 512, hop: 128 },
   detection: {
     autoGainTarget: 0.5,
@@ -223,6 +233,7 @@ export const defaultConfig: EngineConfig = {
   verseCeil: 0.65,     // "Tak i vers" i /setup (10-12)
   utGolv: 0, utTak: 1,  // golv och tak i output (rattar i /setup: "Golv" och "Tak"): 0 och 1 = lampans hela område
   energyFloor: 0,       // energins golv (ratt i /setup: "Lägsta nivå"); 0 sedan 10-12 (ägaren: "sätt till 0 %" - basenergin, slagdjup refräng 52 -> 58 %); var 0,2
+  drop: true, miniDrop: true,   // dropen och minidropen på (reglage i /setup, kvällens knappar skriver dem)
   lookFadeMs: 0,        // övertoning mellan effekter (ratt i /setup); 0 = direkt byte tills den trimmats in i ladan
   fadeMinS: 0.25, minOnMs: 150, chMinOnMs: 100,   // effekternas uttoning och minsta på-tid (kedjan/heartbeat.ts; rattar i /setup)
   silenceHoldS: 3,      // släcktid (ratt i /setup: "Släcktid"); 3 s = ägarens val i ladan 10-10
@@ -258,6 +269,26 @@ export const PRESET_ROLES: Record<Exclude<FixturePreset, "custom">, ChannelRole[
 export function fixtureRoles(fx: FixtureConfig): ChannelRole[] {
   if (fx.preset === "custom") return fx.roles ?? [];
   return PRESET_ROLES[fx.preset];
+}
+
+/** LAMPKARTAN: riggens ordning från vänster till höger. ut[p] = platsen i listan (cfg.fixtures) för lampan som står på plats p:
+ *  vänstra ställningens lampor efter plats, sedan den högras. Utan karta och med A till vänster = listans ordning. */
+export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
+  const n = fixtures.length, per = Math.ceil(n / 2), v = vanster === "B" ? "B" : "A";
+  const st = (f: number) => fixtures[f].plats?.stallning ?? (f < per ? "A" : "B"), pl = (f: number) => fixtures[f].plats?.plats ?? (f < per ? f : f - per) + 1;
+  return fixtures.map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
+}
+
+/** LAMPKARTANS MÅTT (ägaren 12-21: "varje ställning 30 + 50 + 30 mellan lamporna", "50 cm mellan dom just nu"): platsernas läge i
+ *  ställningen i cm från dess vänstra lampa (fast), och luckan mellan ställningarna (fast tills vidare, de står på en linje). */
+export const PLATS_CM = [0, 30, 80, 110], STALLNING_LUCKA_CM = 50;
+/** Lampornas läge i cm längs raden, från vänster: ut[p] = läget för lampan på plats p i lampOrdning. Ingen läser den än. */
+export function lampLagen(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
+  const per = Math.ceil(fixtures.length / 2), v = vanster === "B" ? "B" : "A", hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
+  return lampOrdning(fixtures, vanster).map((f) => {
+    const x = fixtures[f].plats, i = (x?.plats ?? (f < per ? f : f - per) + 1) - 1;
+    return ((x?.stallning ?? (f < per ? "A" : "B")) === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[PLATS_CM.length - 1] + 30 * (i - PLATS_CM.length + 1));
+  });
 }
 
 /**

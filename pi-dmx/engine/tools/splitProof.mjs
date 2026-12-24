@@ -77,8 +77,7 @@ function step(an, hopp, buf, ms) {
   return f;
 }
 function run(y, rate, mode) {
-  process.env.DMX_ANALYSER_SPLIT = mode;
-  const cfg = makeCfg(rate), an = createAnalyser(cfg); an.setGainLock(true, 1);
+  const cfg = makeCfg(rate), an = createAnalyser(cfg, mode); an.setGainLock(true, 1);
   const hopp = new Hopp(an, cfg, { softenRange: () => {}, noteTrack: () => {} }), buf = new Float32Array(HOP), out = [];
   for (let h = 0; (h + 1) * HOP <= y.length; h++) { buf.set(y.subarray(h * HOP, (h + 1) * HOP)); out.push(flat(step(an, hopp, buf, EPOCH + h * HOP / rate * 1000), '', {})); }
   return out;
@@ -91,7 +90,7 @@ const diff = new Map(); let totHops = 0;
 for (const f of files) {
   const { y, rate } = readWav(join(CORPUS, f));
   console.log = () => {};
-  const A = run(y, rate, ''), B = run(y, rate, 'inline');
+  const A = run(y, rate, 'odelad'), B = run(y, rate, 'inline');
   console.log = realLog;
   const keys = new Set([...Object.keys(A[A.length - 1]), ...Object.keys(B[B.length - 1])]);
   for (const k of keys) { let d = 0, first = -1; for (let i = 0; i < A.length; i++) if (A[i][k] !== B[i][k]) { d++; if (first < 0) first = i; }
@@ -120,8 +119,7 @@ if (bad || tbad) process.exitCode = 1;
 
 if (WORKER) {
   const { y, rate } = readWav(join(CORPUS, files[0]));
-  process.env.DMX_ANALYSER_SPLIT = 'worker';
-  const cfg = makeCfg(rate), an = createAnalyser(cfg); an.setGainLock(true, 1);
+  const cfg = makeCfg(rate), an = createAnalyser(cfg, 'worker'); an.setGainLock(true, 1);
   const hopp = new Hopp(an, cfg, { softenRange: () => {}, noteTrack: () => {} }), buf = new Float32Array(HOP); let h = 0; const t0 = performance.now(); let lastBpm = 0;
   await new Promise((res) => {
     const iv = setInterval(() => {

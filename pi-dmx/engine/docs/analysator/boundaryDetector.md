@@ -86,7 +86,11 @@ På raden: innan sa mycket data samlats galler bara absoluta kravet
 På raden: d ar ett L1-avstand i 0..2
 
 
-### TEMPO_SHIFT_PCT
+### TEMPO_SHIFT_PCT (borttaget 2026-12-19)
+
+Tempoväxlingen uppåt (räknaren `tempoShiftCount`, `tempoShiftFrom/To`, den långsamma referensen `tempoRef`) är struken 2026-12-19 (ägaren: "gör dessa
+rensningar"): ingen i motorn läste räknaren (index.ts slutade läsa den tidigare), blocket rörde bara eget tillstånd och kördes varje hopp.
+Texten nedan står kvar som protokoll. `tools/showTight.mjs` slutade lägga 'tempo'-händelser; `tools/tempoShiftBench.mjs` har inget underlag längre.
 
 ```text
 TEMPOVAXLING UPPAT (agaren i ladan 2026-10-06: "nar laten okar tempo sa kanske dirigenten direkt skall byta
@@ -99,17 +103,17 @@ sa bara okningar i intervallet [PCT, MAX] raknas - 2x (100 %) och 1,5x (50 %) fa
 På raden: minst sa mycket snabbare
 
 
-### TEMPO_SHIFT_MAX
+### TEMPO_SHIFT_MAX (borttaget 2026-12-19)
 
 På raden: mer = troligen oktavhopp, inte musik
 
 
-### TEMPO_SHIFT_HOLD_MS
+### TEMPO_SHIFT_HOLD_MS (borttaget 2026-12-19)
 
 På raden: sa lange maste okningen sta
 
 
-### TEMPO_REF_S
+### TEMPO_REF_S (borttaget 2026-12-19)
 
 På raden: latens etablerade tempo: langsamt medel
 
@@ -192,13 +196,13 @@ På raden: >= F_LB + F_LA + 2 F_G + 1
  Varfor senaste gransen sattes (diagnostik).
 ```
 
-### tempoShiftCount
+### tempoShiftCount (borttaget 2026-12-19)
 
 ```text
  Stiger vid varje tempoVAXLING uppat (se TEMPO_SHIFT_*). Lases av index.ts som bytesskal.
 ```
 
-### tempoShiftFrom
+### tempoShiftFrom (borttaget 2026-12-19)
 
 ```text
  Tempot vaxlingen gick fran -> till (diagnostik).
@@ -329,7 +333,7 @@ lases av index.ts -> effects.noteCharShift(). Spärr CHAR_REFRACT_MS mellan skif
 ```text
  LATGRANS I EN GAPLOS STROM. Returnerar true om vi delade.
 ```
-Vid `if (o.bpmConfidence > 0.5 && o.bpm > 40) {`:
+Borttaget 2026-12-19, stod vid `if (o.bpmConfidence > 0.5 && o.bpm > 40) {`:
 
 ```text
 TEMPOVAXLING UPPAT (se TEMPO_SHIFT_*). EGEN LANGSAM REFERENS, inte det forna segBpm: det jagade tempot med
@@ -338,17 +342,17 @@ tidskonstant ~50 ms (0,95/0,05 per HOP) och var till for gransens 7 %-grind. Mot
 fyrade tva ganger pa samma 92->110, och ett 1,5x-oktavhopp (87->130) smog igenom som 33 %.
 tempoRef ar ett langsamt medel (TEMPO_REF_S) sa en akta vaxling star ut mot latens etablerade tempo.
 ```
-Vid `const octave = Math.abs(trueUp - 0.5) < 0.07 || trueUp > TEMPO_SHIFT_MAX;`:
+Borttaget 2026-12-19, stod vid `const octave = Math.abs(trueUp - 0.5) < 0.07 || trueUp > TEMPO_SHIFT_MAX;`:
 
 ```text
 Oktavvakt: 1,5x (halv-/dubbeltakt) och allt over MAX ar analysatorns hopp, inte musikens tempo.
 ```
-Vid `this.tempoRef = o.bpm; this.tempoRefAt = now;`:
+Borttaget 2026-12-19, stod vid `this.tempoRef = o.bpm; this.tempoRefAt = now;`:
 
 ```text
 nya tempot ar nu det etablerade
 ```
-Vid `this.tempoRef += (o.bpm - this.tempoRef) * a;`:
+Borttaget 2026-12-19, stod vid `this.tempoRef += (o.bpm - this.tempoRef) * a;`:
 
 ```text
 glider bara nar tempot INTE sticker upp

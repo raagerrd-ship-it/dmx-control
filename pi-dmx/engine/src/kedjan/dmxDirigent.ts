@@ -169,7 +169,7 @@ const SWITCH_ON = 4;   // fras r0: ettan
  *  för 4:e gången eller fler i samma låt får den NÄSTA look - minst spelad ur sektionens manusHist, annars ny ur poolen - i stället för
  *  manusets. 1:a-3:e gången oförändrade (refrängen känns igen). Drop-bytet orört. natt --snabb: mega tryckvag 36 -> 21 %, lampspr 83 -> 88,
  *  dropsprång hög 0,44 -> 0,50, r 0,12 -> 0,17, ljusLag mega 35 -> 15 ms; återseende 78 -> 65 %, hör ihop 84 -> 81. Från 3:e: lampspr 83 -> 74. */
-const HIGH_VARV = 4;
+const HIGH_VARV = 3;   // 4 -> 3 (12-16, ägaren i ladan: 'känns som många lika just nu', ja till tredje gången; live 8 min: 12 effekter på 30 byten, 3-5 per låt)
 /** BUILD_TOPP (STANDARD 2026-11-08, ladan 11-07 godkänt; förr PROV DMX_BUILD_TOPP): i builden väljs bland topp-MIX_TOP_FRAC av poolen i stället för MANUS_TOP
  *  (kvällen: 38 av 39 fria build-val hade ankare -> bara topp-2 av 16, pulse/stegring/sug/gryning valdes aldrig). */
 /** ALLA LOOKER (prov 2026-10-09, STANDARD sedan 2026-10-10 - agaren i ladan; kraven ligger i registry.ts). Tva dirigentregler:
@@ -195,7 +195,7 @@ const GAP_HOLD_MS = 4000;   // I LUCKAN: spärren efter uppbyggnadssignalen slä
  *  En knippa per bytesskäl; ett byte när ALLA dess nycklar hålls. Ordningen = företräde ('land' prövas bara om ingen annan knippa öppnar). */
 const DK = { TRAFF: 0, ENERGI: 1, HALLEN: 2, EJ_BASSTARK: 3, NY_DEL: 4, REFRANG: 5, DROP_NYSS: 6, EJ_LANDAT: 7, GRANS: 8, DEL: 9, BUILD: 10, HALLEN_2S: 11, FRAS: 12, SLAG: 13, EJ_LUCKA: 14, EJ_BUILDLAS: 15,
   BUILD_NY: 16, BUILDLOOK: 17, BUILDLOOK_2S: 18, TOPP: 19, INGEN_DEL: 20, TIER: 21, DWELL: 22, LANDNING: 23, HALLEN_LAND: 24, BASDEL: 25, NASTAN: 26, HALLEN_NARA: 27, EJ_BUILD_BREAK: 28, EJ_BUILD_BREAK_HIGH: 29,
-  EFTER_DL: 30, EJ_EFTER_DL: 31, EJ_INTRO: 32, UPPBYGGNAD: 33, EJ_NYSS: 34 } as const;
+  EFTER_DL: 30, EJ_EFTER_DL: 31, EJ_INTRO: 32, UPPBYGGNAD: 33, EJ_NYSS: 34, STUND_FEL: 35 } as const;
 const DK_NAMN = Object.keys(DK).map((s) => s.replace(/_/g, ' '));
 type Knippa = { namn: string; typ: 'drop' | 'byte' | 'land'; n: readonly number[] };
 const knippa = (namn: string, typ: Knippa['typ'], ...n: number[]): Knippa => ({ namn, typ, n });
@@ -203,6 +203,7 @@ const KNIPPOR: readonly Knippa[] = [
   knippa('DROP', 'drop', DK.TRAFF, DK.ENERGI, DK.HALLEN),
   knippa('DROP FEL LOOK', 'drop', DK.TRAFF, DK.ENERGI, DK.EJ_BASSTARK, DK.EJ_NYSS),   // konsertläget: dropen avslutar builden direkt
   knippa('DROP IN', 'byte', DK.NY_DEL, DK.REFRANG, DK.DROP_NYSS, DK.EJ_LANDAT),   // refrängen efter en drop som blev minidrop: direkt (ingen hålltid/fras/slag)
+  knippa('STUND', 'byte', DK.STUND_FEL, DK.SLAG),   // knappen Middag / Tal mitt i festen: festens look byts på nästa slag (natt 12-08: den stod kvar 1-121 s, median 21 s, tills sektionen bytte)
   knippa('SEKTION', 'byte', DK.DEL, DK.GRANS, DK.HALLEN, DK.FRAS, DK.SLAG, DK.EJ_LUCKA, DK.EJ_INTRO),
   knippa('BUILD IN', 'byte', DK.BUILD, DK.GRANS, DK.HALLEN_2S, DK.SLAG, DK.EJ_LUCKA, DK.EJ_BUILDLAS, DK.UPPBYGGNAD),   // konsertläget: in i build direkt
   knippa('BUILD', 'byte', DK.BUILD, DK.BUILD_NY, DK.HALLEN_2S, DK.SLAG, DK.EJ_LUCKA, DK.EJ_BUILDLAS, DK.UPPBYGGNAD),
@@ -238,6 +239,12 @@ export class DmxVal {
   lookNr = 0;
   /** Paletten (låtens kulörfamilj, PALETTES[i].sectors; manuella lägen ALL_SECTORS). Effekten sätter den (setPalette) före effekterna. */
   palett: number[] = ALL_SECTORS;
+  /** PARTIETS KULÖR (12-16): platsen i paletten som effekternas grundkulör tas från. Varje sorts parti får sin första gången det
+   *  kommer i låten och samma tillbaka varje gång (stepPalette). Effekten ger den till setPalette. */
+  kulor = 0;
+  /** FART PER PARTI (12-19, ägaren: "2 och 6"): mönstrets fart, 0,5 i vers och intro (effekternas stegräknare går på vartannat slag),
+   *  1 annars. Pulsen och energin rörs inte. Effekten läser den i stegräknaren (effects.ts). */
+  fart = 1;
   /** Analysatorns drop (full drop på flanken) i denna ruta. */
   drop = false;
   /** En minidrop eller nästan-drop i denna ruta (rökbeslutet). */
@@ -245,7 +252,13 @@ export class DmxVal {
   /** Showens fönster (väggklocka, ms): dropen (dropBangUntil), dropens lyft (dropLiftUntil), minidropens stöt (miniBangUntil) och
    *  lyft (miniLiftUntil). miniFore = minidropens stöt som den stod före rutans lyft (stepLifts): stötens mål räknas på den, som förr. */
   dropBangUntil = 0; dropLiftUntil = 0; miniBangUntil = 0; miniLiftUntil = 0; miniFore = 0;
+  /** SÄKER TAKT (12-14, portat från lotus, ägaren "kör"): analysatorns lås (beatClock hasBeat) i TAKT_SAKER.ms i följd med tempot
+   *  inom TAKT_SAKER.andel; släpper direkt. EN källa: dirigentens nycklar och effekten läser den här. */
+  takt = false;
 }
+
+/** Säker takt: låst så här länge (ms) i följd med tempot inom andel (lotus 12-14: efter låtbyten slog takten av/på 12 gånger på 30 s). */
+export const TAKT_SAKER = { ms: 2000, andel: 0.05 };
 
 export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** Rutans val till effekten (samma objekt varje ruta). */
@@ -282,6 +295,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** LÅTMANUS: sektionstyp -> låtens look för den (se MANUS_REL). Glöms bara på en verklig låtgräns (softenRange). */
   private manus = new Map<string, Mode>(); private manusHist = new Map<string, Mode[]>(); private secVisits = new Map<string, number>(); private visitKey = '';   // manusHist: MANUS_RETURN, sektionens looker i låten
   private songPal = -1;   // LÅTMANUS: låtens kulörfamilj (palettindex), -1 = väljs vid nästa sektion
+  private partiKulor = new Map<string, number>(); private kulorKey = '';   // LÅTMANUS: partiets kulör i låten (se stepPalette) och partiet som har den nu
   private songNo = 0; private manusTog: boolean | null = null;   // LÅTMANUS: låtnummer och om låten är en toggle-låt (null = ej avgjort)
 
   /** Misstänkt låtbyte → låt auto-rangen kalibrera om snabbt mot nya nivåer. */
@@ -290,6 +304,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     this.songPal = -1; this.songNo++; this.manusTog = null;
     if (this.manus.size) { for (const [k, m] of this.manus) this.prevSongLook.set(k, m); console.log(`[dirigent] latgrans: nytt manus (forra: ${[...this.manus].map(([k, m]) => k + '=' + m).join(' ')})`); this.manus.clear(); this.manusHist.clear(); }
     this.secVisits.clear(); this.visitKey = '';
+    this.partiKulor.clear(); if (this.kulorKey) this.partiKulor.set(this.kulorKey, this.val.kulor);   // pågående partiet behåller sin kulör över gränsen, som looken bärs
     // LÅTGRÄNS MITT I SEKTIONEN (arena tvavagar a6, 11-08): gränsen kommer ~9 s efter skarven (bakdaterad) och mitt i en sektion. Den
     // pågående sektionens look bärs tills sektionen byts - då väljer nya låtens manus (förra låtens look straffas som förr). Förr bytte
     // looken direkt på gränsen: ett bryskt byte mitt i frasen, och med fler (rätta) gränser drog lotteriet ljuset uppåt (megamix +21 %).
@@ -311,9 +326,10 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
    *  knippa = reserven: ingen knippa öppnar, looken står kvar). Nycklarna läser rutans villkor (dk, en rad per nyckel i stepDirigent);
    *  SLAG är väntnyckeln. Steg två (valjEffekt = byt): knippans skäl -> switchLook väljer looken ur DMX:s lista. */
   private readonly dir: Dirigent<DmxInfo>;
+  private taktSedan = NaN; private taktBpm = 0;   // SÄKER TAKT: när låset började med nuvarande tempo (NaN = olåst)
   private slagV = false; private slagMaxMs = 0;   // SLAG denna ruta: villkoret (ettan eller ingen säker takt) och längsta väntan
   private bFrame: Frame | null = null; private bBpm = 0; private bTier: Mode[] = []; private bTierName = ''; private bBassClear = false;   // rutans fakta till steg två (byt)
-  private bLiveSec = ''; private bMemSection = false; private bTierChanged = false;
+  private bLiveSec = ''; private bMemSection = false; private bTierChanged = false; private bMiddag = false;
   // noteCharShift: bytesskal giltigt 6 s               // SECTION_UNIT: sektionsgrans passerad men bytet blockerat (riser/MIN_HOLD) -> gor det sa fort det gar
   private prevSongLook = new Map<string, Mode>();  // SECTION_UNIT: forra latens look per sektionstyp (straffas sa nasta lat far en annan)
   private lastSmartTier = "";
@@ -347,9 +363,12 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       else if (idx < this.slagIdx) this.slagIdx = idx;
     }
     this.slagNu = slag;
+    if (!beatLocked(frame)) this.taktSedan = NaN;
+    else if (!(this.taktSedan === this.taktSedan) || Math.abs(frame.bpm - this.taktBpm) > TAKT_SAKER.andel * this.taktBpm) { this.taktSedan = nowWall; this.taktBpm = frame.bpm; }
+    v.takt = beatLocked(frame) && nowWall - this.taktSedan >= TAKT_SAKER.ms;
     if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) return v;   // blackout/testläge: effekten visar mörkt/testläget (som förr)
     this.beatTrust = frame.beatTrust ?? 0;
-    const dropHit = this.stepDrop(frame);
+    let dropHit = this.stepDrop(frame);
     const dropActive = nowWall < this.dropBangUntil;
     if (frame.dropMiniBack !== this.lastMiniBack) {   // MINIDROP EFTER ENERGIN: analysatorns baskropp föll tillbaka -> släpp stöten och lyftet
       this.lastMiniBack = frame.dropMiniBack;
@@ -358,7 +377,13 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     }
     v.miniFore = this.miniBangUntil;   // stötens mål (effekten) räknas på fönstret före lyften, som förr
     this.stepLifts(frame, dropActive);
-    const hasBeat = beatLocked(frame);
+    // DROP OCH MINIDROP AV (12-07, cfg.drop / cfg.miniDrop, reglage i /setup som kvällens knappar skriver, moment.ts; ägaren: "drop borde
+    // vara en toggle som vi kan ställa in på olika presets, samt minidrop"): dropen (det vita, lyftet, lookbytet) respektive minidropen
+    // (stöten, lyftet) tänds inte. Räknarna följs som vanligt ovan, så inget gammalt drop fyrar när reglaget slås på igen.
+    const utanDrop = this.cfg.drop === false, utanMini = this.cfg.miniDrop === false;
+    if (utanDrop) { dropHit = false; this.dropBangUntil = 0; this.dropLiftUntil = 0; }
+    if (utanMini) { this.miniBangUntil = 0; this.miniLiftUntil = 0; }
+    const hasBeat = v.takt;
     v.effekt = this.cfg.mode === "smart" ? this.stepDirigent(info, frame, dropHit, hasBeat) : this.cfg.mode;
     this.stepPalette(frame, slag);
     { const dtMs = info.dt * 1000; let cell = this.lookPlayMs.get(this.smartMode); if (!cell) this.lookPlayMs.set(this.smartMode, cell = new Float64Array(1)); cell[0] += dtMs; }   // SPELTIDEN (pickLook: minst spelad)
@@ -369,7 +394,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       if (!this.frasGrid || want + this.frasK > this.frasRaknare) this.frasRaknare = want + this.frasK;
       this.frasGrid = true;
     } else this.frasGrid = false;   // ingen takt: räknaren står (ritningen steg 13b; förr stegade den på kickarna)
-    v.drop = dropHit; v.mini = this.lastMiniWall === nowWall || this.nearAt === nowWall;   // minidrop = fireMini eller nästan-drop i denna ruta
+    v.drop = dropHit; v.mini = !utanMini && (this.lastMiniWall === nowWall || this.nearAt === nowWall);   // minidrop = fireMini eller nästan-drop i denna ruta
     v.dropBangUntil = this.dropBangUntil; v.dropLiftUntil = this.dropLiftUntil; v.miniBangUntil = this.miniBangUntil; v.miniLiftUntil = this.miniLiftUntil;
     v.lookNr = this.smartCount;
     return v;
@@ -419,6 +444,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private static bassDropLooks: Mode[] | null = null;
   // + TYDLIG TAKT (ägaren 11-01: 'välj effekter där takten syns tydligt'): passform beat >= DROP_BEAT_MIN - gallop, backbeat, party, kickregn,
   //   motor; drumkit (0,6), fyrverkeri (0,6) och duel (0,4) föll bort.
+  /** En lugn effekt är påslagen (annars har middagen inget att byta till och STUND-knippan ska inte öppna). Läses bara när STUND FEL annars hålls. */
+  private lugnFinns(): boolean { for (const e of EFFECT_MAP.values()) if (e.tier === 'lugn' && this.cfg.rotation?.[e.key] !== false) return true; return false; }
   private bassStrong(m: Mode): boolean { const f = FIT[m], e = EFFECT_MAP.get(m); return !!f && !!e && e.tier === 'full' && f.bass >= 0.6 && f.punch >= 0.75 && f.beat >= DROP_BEAT_MIN; }
   private bassDropLooks(): Mode[] {
     if (!DmxDirigent.bassDropLooks) DmxDirigent.bassDropLooks = ([...EFFECT_MAP.keys()] as Mode[]).filter((m) => this.bassStrong(m) && !DROP_GLES.includes(m)).sort((a, b) => (FIT[b]!.bass + FIT[b]!.punch) - (FIT[a]!.bass + FIT[a]!.punch));
@@ -427,7 +454,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private switchLook(frame: Frame, bpm: number, tierS: Mode[], tierName: string, bassClear: boolean, allaBuild: boolean, buildEntry: boolean, buildExit: boolean, dropSwitch: boolean, liveSec: string, memSection: boolean, secEntry: boolean, tierChanged: boolean): void {
     const now = this.rNowP, nowWall = this.rNowWall, LUGN = TIER.lugn, FART = TIER.fart, FULLFART = TIER.full;
         // (skrapjakten 10-01: enabled/req skapades forr pa varje ruta men anvands bara har, i bytet)
-        const enabled = (list: Mode[]) => list.filter((m) => this.cfg.rotation?.[m] !== false);
+        const md = this.bMiddag;   // MIDDAG (12-07, moment.ts): bara de lugna effekterna, vilken väg valet än tar (manus, sektionspool, basgång, drop)
+        const enabled = (list: Mode[]) => list.filter((m) => this.cfg.rotation?.[m] !== false && (!md || EFFECT_MAP.get(m)?.tier === 'lugn'));
         const req = (m: Mode) => meetsRequirements(m, bpm, frame.profile);
         // LÅTMANUS: vilken del av manuset bytet galler. Builden (aven ALLA_LOOKER-builden) -> build; drop och build som slutar ->
         // refrangens look (dropen landar i refrangen); annars sektionen. Utan sektion (ingen analys an) finns inget manus.
@@ -438,7 +466,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         let kept = secKey ? this.manus.get(secKey) : undefined;
         // Manusets look galler om den fortfarande ar pa och passar (krav, och inte tva tiers fran energin just nu - en lugn vers-look i en
         // vers som blivit full far en ny look, som blir manusets nya).
-        const fits = (m: Mode) => this.cfg.rotation?.[m] !== false && (calm || secKey === 'build' || Math.abs(tierRank(m) - tierNow) <= 1);
+        const fits = (m: Mode) => this.cfg.rotation?.[m] !== false && (calm || secKey === 'build' || Math.abs(tierRank(m) - tierNow) <= 1) && (!md || tierRank(m) === 0);
         let varv = 0;   // HIGH-VARV: vilken gång sektionstypen kommer i låten (räknas när nyckeln byts)
         if (secKey && this.carryKey && secKey !== this.carryKey) { this.manus.delete(this.carryKey); this.carryKey = ''; }   // burna looken släpps (softenRange)
         if (secKey && secKey !== this.visitKey) { varv = (this.secVisits.get(secKey) ?? 0) + 1; this.secVisits.set(secKey, varv); this.visitKey = secKey; }
@@ -487,7 +515,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // HALVERAT: de delade lookerna (och hjärtat) ska finnas i poolen oavsett tier.
         // (innerouter borttagen 2026-09-23: rPerm 1,00 mot varannan - samma effekt upp till lampordning.)
         { const show = pool.filter((m) => !(CALM_ONLY.includes(m) && !(bpm > 0 && bpm < CALM_BPM))); if (show.length) pool = show; }   // UNIFORM tillbaka 10-11 (energi pa utvalda lampor)
-        if (secKey === 'build') { const b = pool.filter((m) => BUILD_LOOKS.includes(m)); pool = b.length ? b : enabled(BUILD_LOOKS); }   // BUILD SOM HÅLLER   // KONSERTLÄGET: ingen enhetlig look
+        if (secKey === 'build') { const b = pool.filter((m) => BUILD_LOOKS.includes(m)), b2 = b.length ? b : enabled(BUILD_LOOKS); if (b2.length || !md) pool = b2; }   // BUILD SOM HÅLLER   // KONSERTLÄGET: ingen enhetlig look
         if (secKey === 'high') {                                   // LAMPTRAPPA: refrängen -> hela riggen
           const full = pool.filter((m) => !SPARSAM.includes(m) && !((dropSwitch || tierName === 'full') && DROP_GLES.includes(m))); if (full.length) pool = full;   // full hel (11-28): i full ingen gles look heller
         }
@@ -524,7 +552,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // basgang - varannat look-byte tas ur toggle-poolen (parvisa/gruppvisa effekter i takt) nar takten ar last och tilliten >= 0,85.
         // LÅTMANUS: med manus avgors det per LAT i stallet for vartannat byte - varannan lat med last takt/tydlig basgang blir en
         // toggle-lat (hela laten samma gruppering); annars hade samma sektionstyp alltid hamnat pa samma paritet.
-        const takt = !allaBuild && beatLocked(frame) && this.beatTrust >= 0.85, bas = !allaBuild && bassClear && (frame.profile.bassline ?? 0) >= CLEAR_BASS_HARD;
+        const takt = !allaBuild && this.val.takt && this.beatTrust >= 0.85, bas = !allaBuild && bassClear && (frame.profile.bassline ?? 0) >= CLEAR_BASS_HARD;
         // EN KLOCKA (entempo m1, 11-09): klockans tillit står på 1,00 vid nästan varje val -> 'låst takt' ensam gjorde VARJE låt till en
         // toggle-låt (lang1815: 6/6 manusval toggles, bas 5/9 med tillit 0,90-1,00). Toggle-låten kräver nu tydlig basgång (bassClear,
         // >= CLEAR_BASS med hysteres) utöver låst takt; hård basgång (bas) räcker ensam som förr.
@@ -573,7 +601,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // EKO FÖRST VID TYDLIG BASGÅNG (ägaren i ladan 10-11: basslaget som glider genom lamporna som en våg -> 'ja' till förstaval):
         // bassline >= 0,6 (där eko själv följer basnoterna) -> eko, utom i build, efter drop, eller om eko just gick.
         if ((frame.profile.bassline ?? 0) >= EKO_BASS && this.smartMode !== 'eko' && lastLookBeforeSwitch !== 'eko' && !BUILD_LOOKS.includes(this.smartMode)
-            && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high') this.smartMode = 'eko';
+            && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high' && !md) this.smartMode = 'eko';
         if (secKey) this.manus.set(secKey, this.smartMode);   // LÅTMANUS: sektionstypens look resten av laten
         if (secKey) { const h = this.manusHist.get(secKey) ?? []; if (!h.includes(this.smartMode)) h.push(this.smartMode); this.manusHist.set(secKey, h); }
         }
@@ -644,6 +672,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // spärra högre än 100 hade dödat hardstyle helt, så bandet stannar där.
         if (bpm > 0 && bpm < 100 && tier === FULLFART) tier = FART;
         if (info.stund === 1 && tier === FULLFART) tier = FART;   // FÖRFEST (12-02, moment.ts): festens show, men aldrig full fart
+        if (info.stund === 3) tier = LUGN;                        // MIDDAG (12-07, ägaren: "middag ska följa musiken mjukt som lotus"): bara de lugna effekterna
         const tierName = tier === LUGN ? "lugn" : tier === FART ? "fart" : "full";
         // EFFEKT-ORKESTRERING. En effekt ska hinna LÄSAS av publiken innan nästa
         // kommer — därför byter vi bara på MENINGSFULLA händelser, och alltid med
@@ -726,12 +755,13 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         k[DK.UPPBYGGNAD] = (frame.buildUp ?? 0) >= 0.25;                         // analysatorns uppbyggnad (knippan LUCKA+AKTIV+DISKANT, steg 40), ~0,9 s in
         k[DK.EJ_NYSS] = held > SAMMA_MS;                                         // inget byte de senaste 0,3 s (samma händelse: ett byte, inte två)
         k[DK.EJ_INTRO] = liveSec !== 'intro';                                     // delen är inte analysatorns intro (lugnt parti mitt i låten)
+        k[DK.STUND_FEL] = info.stund === 3 && EFFECT_MAP.get(this.smartMode)?.tier !== 'lugn' && this.lugnFinns();   // middag (moment.ts) och looken som spelas är inte lugn (festens look vid knapptrycket, eller startlooken)
         // SLAG (BYTE PÅ SLAGET, SWITCH_ON): sista nyckeln, väntnyckeln i den delade dirigenten. Väntan börjar när resten av en slagknippa hålls; öppen på ettan, utan säker takt, eller efter SWITCH_ON x 1,25 slag.
         this.slagV = !(hasBeat && bpm > 0) ||   // EN TAKTGRIND (steg 13a): förr också tillit >= 0,5
            (this.slagNu && this.slagIdx % SWITCH_ON === 0);
         this.slagMaxMs = SWITCH_ON * 1.25 * 60000 / bpm;
         // Fakta till steg två (byt), läses bara inne i dir.valj.
-        this.bFrame = frame; this.bBpm = bpm; this.bTier = tier; this.bTierName = tierName; this.bBassClear = bassClear;
+        this.bMiddag = info.stund === 3; this.bFrame = frame; this.bBpm = bpm; this.bTier = tier; this.bTierName = tierName; this.bBassClear = bassClear;
         this.bLiveSec = liveSec; this.bMemSection = memSection; this.bTierChanged = tierChanged;
         return this.dir.valj(info).effekt as Mode;
   }
@@ -752,7 +782,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         if (kn.typ !== 'land') this.switchLook(frame, bpm, tierS, tierName, bassClear, allaBuild, buildEntry, buildExit, kn.typ === 'drop', liveSec, memSection, secEntry, tierChanged);
         else {
           this.landForce = true;   // basen är tillbaka: aldrig lugna poolen (tierEma bär fortfarande luckan)
-          this.switchLook(frame, bpm, tier === LUGN ? FART : tier, tier === LUGN ? 'fart' : tierName, bassClear, false, false, false, false, liveSec, false, false, tierChanged);
+          const upp = tier === LUGN && !this.bMiddag;   // middag (moment.ts) stannar i de lugna effekterna även när basen kommer tillbaka
+          this.switchLook(frame, bpm, upp ? FART : tier, upp ? 'fart' : tierName, bassClear, false, false, false, false, liveSec, false, false, tierChanged);
           this.landForce = false; this.landAbsorbUntil = nowWall + LAND_ABSORB_MS;
         }
         if (this.switchCount !== n0) console.log(`[dirigent] knippa ${kn.namn}: ${kn.n.map((i) => DK_NAMN[i]).join(' ')}`);
@@ -843,13 +874,13 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       const secKey = frame.section ?? '';
       if (secKey !== '') {
         // LÅTMANUS: EN kulorfamilj per lat - valjs (efter klangen) vid latens forsta sektion och galler tills en verklig latgrans
-        // (softenRange). Kuloren roterar inom familjen per fras (HUE_PHRASE). (Sektionspaletten - en palett per sektionstyp - ersatt 10-12.)
+        // (softenRange). Kuloren inom familjen foljer partiet (12-16, se nedan). (Sektionspaletten - en palett per sektionstyp - ersatt 10-12.)
         if (this.songPal < 0) { this.pickPalette(frame.profile.bright); this.songPal = this.paletteIdx; }
         this.paletteIdx = this.songPal;
       } else if (frame.bpm === 0) this.phraseBeat = 0;            // tyst/ej låst → nollställ frasen
       // Räkna bara takter när BPM är PÅLITLIGT (confidence) → palettbytena
       // hamnar på riktiga fraser, inte på ett hoppigt/osäkert tempo.
-      else if (beatTick && beatLocked(frame) && ++this.phraseBeat >= this.phraseBeats) {   // EN TAKTGRIND (steg 13a): förr konfidens > 0,35
+      else if (beatTick && this.val.takt && ++this.phraseBeat >= this.phraseBeats) {   // EN TAKTGRIND (steg 13a): förr konfidens > 0,35
         this.phraseBeat = 0;
         this.pickPalette(frame.profile.bright);
       }
@@ -857,5 +888,25 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     } else {
       this.val.palett = ALL_SECTORS;             // manuella lägen: obegränsad färg
     }
+    // KULÖREN FÖLJER PARTIET (12-16, ägaren valde "Kulören följer partiet"; förr stegade effekternas kulörklocka var 16:e slag oavsett
+    // parti). Partiet = manusets nyckel (visitKey, sätts i lookbytet; manuella lägen har inget manus och följer analysatorns sektion).
+    // Första gången i låten får partiet den minst använda kulören som varken förra partiet har eller motparten i paret vers/refräng,
+    // sedan samma varje gång. Låtgränsen nollar (softenRange).
+    const parti = this.cfg.mode === "smart" ? this.visitKey : frame.section ?? '';
+    if (parti !== '' && parti !== this.kulorKey) {
+      let k = this.partiKulor.get(parti);
+      if (k === undefined) {
+        const forra = this.kulorKey === '' ? -1 : this.val.kulor, mot = this.partiKulor.get(parti === 'high' ? 'low' : parti === 'low' ? 'high' : '') ?? -1;
+        let bast = Infinity; k = 0;
+        for (let i = 0; i < 3; i++) {
+          if (i === forra || i === mot) continue;
+          let n = 0; for (const x of this.partiKulor.values()) if (x === i) n++;
+          if (n < bast) { bast = n; k = i; }
+        }
+        this.partiKulor.set(parti, k);
+      }
+      this.kulorKey = parti; this.val.kulor = k;
+    }
+    this.val.fart = this.kulorKey === 'low' || this.kulorKey === 'intro' ? 0.5 : 1;   // FART PER PARTI: vers och intro i halv fart
   }
 }

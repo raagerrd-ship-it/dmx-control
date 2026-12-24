@@ -88,7 +88,7 @@ MÅTTEN (nyckel, riktning, golv; mängden står under MÄNGDERNA)
                              uppvärmning (bänkens raster, ~10 Hz, bpm > 0). q25..q75 valdes före start för att det skiljer bäst hos bas
                              (se VAXLING_SPANN nedan); min..max redovisas bredvid (lotus.vaxling_minmax) men räknas inte.
   kallaren     - golv 0,5    NYTT. Källarklippen (<körning>/kallaren/v-*.wav, 150 s från lotus-micen medan klockan växlade 11-12) spelade med
-                             tools/arena/kallarspel.mjs mot <mapp>/lotus/dist/audio-analyser/index.js (LOTUS_ANALYSER_SPLIT='' som bänken):
+                             tools/arena/kallarspel.mjs mot <mapp>/lotus/dist/audio-analyser/index.js (odelad som bänken):
                              tempobyten per min, där ett byte = två sekundprov i följd (bpm > 0, efter 10 s) som skiljer > 12 %.
                              Bara klippen i <körning>/kallaren/urval.json: de där BAS återskapar växlingen motorn hade live (klippets .csv):
                              live >= 2 byten, bas >= 2 byten och tidsfördelningen per tempo (4 BPM-fack) överlappar >= 50 %.
@@ -143,7 +143,7 @@ FRIA SONDER (räknas INTE mot budgeten; bara klockan, bara ÖVNINGSFILER, ta int
   node tools/tempoHoppDiag.mjs .arena/klocka2/<mapp>/dist <lista.json> <ut.json>      (lista: .arena/klocka2/bas/klockdom/<namn>.lista.json,
        namn = ovn, pop, mega, l1021, l1011, l1028; ~10 s per 5 min ljud) och sedan  V=1 node tools/tempoHoppUtflykt.mjs <ut.json>
   node tools/arena/kallarspel.mjs .arena/klocka2/<mapp>/lotus/dist/audio-analyser/index.js .arena/klocka2/kallaren/<övningsklipp>.wav ut.csv
-       (med LOTUS_ANALYSER_SPLIT= tomt i env; ~5 s per klipp; lotusbygget görs av --mat, eller utan mätning:
+       (odelad analysator; ~5 s per klipp; lotusbygget görs av --mat, eller utan mätning:
         python -c "import sys; sys.path.insert(0,'tools/arena'); import lotusbank as L, os; L.bygg(os.path.abspath('.arena/klocka2/<mapp>'), os.path.abspath('.arena/klocka2/<mapp>/src'), False)")
   Inte fritt: tvavagarKor.mjs, lotusbank.py/bench.mjs, allt på kontrollmängden (kon, l1014, l1107, KORPUS_HOLDOUT, urval 'kontroll').
 
@@ -356,7 +356,7 @@ def kallar_spela(mapp, ut, klipp, kdir):
     an = os.path.join(mapp, 'lotus', 'dist', 'audio-analyser', 'index.js'); os.makedirs(os.path.join(ut, 'kallaren'), exist_ok=True); out = {}
     for k in klipp:
         csvp = os.path.join(ut, 'kallaren', k + '.csv')
-        node([os.path.join(HERE, 'kallarspel.mjs'), an, os.path.join(kdir, k + '.wav'), csvp], dict(os.environ, LOTUS_ANALYSER_SPLIT=''))
+        node([os.path.join(HERE, 'kallarspel.mjs'), an, os.path.join(kdir, k + '.wav'), csvp], dict(os.environ))
         out[k] = kallar_stat(kallar_csv(csvp))
     return out
 

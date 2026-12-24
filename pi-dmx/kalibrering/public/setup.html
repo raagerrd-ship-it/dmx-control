@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0f">
+<title>Ljudet – inställning</title>
+<link rel="stylesheet" href="stil.css">
+<style>
+  #mixer { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--text); margin:0 0 12px; }
+  #mixer i { width:9px; height:9px; border-radius:50%; background:var(--warn); flex:none; } #mixer.finns i { background:var(--ok); }
+  #mixer a { margin-left:auto; color:var(--dim); }
+  .forklaring { display:flex; gap:14px; font-size:12px; color:var(--dim); margin:14px 0 2px; }
+  .forklaring i { display:inline-block; width:16px; height:0; border-top:2px solid; vertical-align:middle; margin-right:5px; }
+  canvas { width:100%; height:240px; display:block; }
+  /* Råden om riggens egna rattar: en rad per ratt, namnet först. */
+  #rad { list-style:none; padding:0; margin:0 0 4px; }
+  #rad li { padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; font-size:14px; color:var(--text); }
+  #rad li b { display:block; color:var(--fg); font-size:15px; margin-bottom:2px; }
+  #rad li.bra { border-color:rgba(64,224,160,.4); color:var(--fg); }
+  td.andras { color:var(--fg); font-weight:600; }
+  /* Reglage som stegas: namnet till vänster, minus och plus runt talet. */
+  .steg { display:grid; grid-template-columns:44px 44px 1fr 44px 44px; gap:6px; align-items:center; margin:4px 0 14px; }
+  .steg button { padding:0; } .steg b { text-align:center; font-size:17px; font-variant-numeric:tabular-nums; }
+  /* Tre tal bredvid varandra: talet stort, vad det är under. */
+  .tal3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:4px 0 12px; }
+  .tal3 div { border:1px solid var(--line); border-radius:10px; padding:10px 6px; text-align:center; }
+  .tal3 b { display:block; font-size:18px; font-variant-numeric:tabular-nums; } .tal3 span { font-size:12px; color:var(--dim); }
+</style>
+</head>
+<body>
+<!-- ÄGARENS SIDA (ägaren 12-13: "dessa tak mm skall väl ligga under /setup där jag går in ock sätter vissa saker").
+     Korten ligger i den ordning man gör det i en ny lokal: mät, rätta riggen och mixern, sätt nivå och tak, sedan kvällens hjälp. -->
+<h1>Ljudet · inställning</h1>
+<div id="mixer"><i></i><span></span><a href="./">Hyrarens sida</a></div>
+
+<div class="card">
+  <h2>Mät rummet</h2>
+  <p>Stäng av musiken. Stå på dansgolvet med telefonen i brösthöjd. Mät på tre eller fyra platser.</p>
+  <div class="rad"><button id="mat" class="fylld" style="flex:1;min-height:52px;font-size:16px">Mät här</button><button id="om" hidden>Börja om</button></div>
+  <div class="matare" id="matare" hidden><i></i></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="resultat" hidden>
+    <div class="forklaring"><span><i style="color:var(--hot)"></i>medel</span><span><i style="color:#5a5a72"></i>varje mätning</span><span><i style="color:var(--fg);border-top-style:dashed"></i>mål</span></div>
+    <canvas id="kurva" role="img" aria-label="Rummets kurva i decibel från 40 Hz till 16 kHz: en linje per mätning, en för medel och en streckad för målet">Kurvan står i tabellen under.</canvas>
+    <details><summary>Visa talen</summary><table id="tabell"></table><p id="telefon" style="margin-top:8px"></p></details>
+  </div>
+</div>
+
+<div class="card" id="forslag" hidden>
+  <h2>Förslag</h2>
+  <p id="malrad"></p>
+  <h3>På riggen, för hand</h3>
+  <ul id="rad"></ul>
+  <h3>I mixern, de nio banden</h3>
+  <table id="eqtabell"></table>
+  <p id="mixerrad" style="margin:10px 0"></p>
+  <div class="rad"><button id="stall" class="fylld" style="flex:1">Ställ mixern</button><button id="rakt">Raka band</button></div>
+  <h3>Målet</h3>
+  <p>Låter riggen som du vill ha den just nu? Spara då den här kurvan som mål. Nästa lokal ställs mot den.</p>
+  <button id="sparamal">Spara som mål</button>
+</div>
+
+<div class="card" id="kortniva">
+  <h2>Nivå och tak</h2>
+  <p id="nivarad"></p>
+  <div>
+    <h3>Ut från Flow 8</h3>
+    <div class="steg" id="niva"><button data-d="-5" aria-label="Sänk 5 dB">−5</button><button data-d="-1" aria-label="Sänk 1 dB">−1</button><b></b><button data-d="1" aria-label="Höj 1 dB">+1</button><button data-d="5" aria-label="Höj 5 dB">+5</button></div>
+    <h3>Taket (begränsaren)</h3>
+    <div class="steg" id="begr"><button data-d="-3" aria-label="Sänk 3 dB">−3</button><button data-d="-1" aria-label="Sänk 1 dB">−1</button><b></b><button data-d="1" aria-label="Höj 1 dB">+1</button><button data-d="3" aria-label="Höj 3 dB">+3</button></div>
+  </div>
+</div>
+
+<div class="card" id="kortdiskant">
+  <h2>Lugnare diskant när volymen ökar</h2>
+  <p id="festrad"></p>
+  <div class="tal3"><div><b id="tnu">–</b><span>musiken nu</span></div><div><b id="tfest">–</b><span>festnivå</span></div><div><b id="tsank">–</b><span>sänker</span></div></div>
+  <div class="rad"><button id="fest" style="flex:1">Det här är festnivå</button><button id="festbort">Ta bort</button></div>
+</div>
+
+<div class="card" id="kortkaraoke">
+  <h2>Karaoke</h2>
+  <p>Knappen Karaoke på boxens sida lägger mixerns effekt 1 på mikrofonerna. Vilken effekt det är väljer du i mixerappen.</p>
+  <h3>Mikrofonerna sitter i ingång</h3>
+  <div class="val" id="mikar"></div>
+  <p id="karaokerad" style="margin:10px 0"></p>
+  <button id="karaokeprov"></button>
+</div>
+<div id="besked" role="status" aria-live="polite"></div>
+
+<script src="mat.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const matningar = [];   // svaren från servern, ett per plats
+function status(t, fel) { $("status").textContent = t; $("status").className = fel ? "fel" : ""; }
+// Besked för allt utom mätningen: syns längst ner i fyra sekunder, var man än är på sidan.
+let beskedT;
+function besked(t, fel) { const b = $("besked"); b.textContent = t; b.className = "syns" + (fel ? " fel" : ""); clearTimeout(beskedT); beskedT = setTimeout(() => (b.className = ""), 4000); }
+const gor = async (f) => { try { await f(); } catch (e) { besked(felText(e), true); } };
+
+async function mat() {
+  $("mat").disabled = true;
+  try {
+    const { svar, s } = await matEnGang(status);
+    matningar.push(svar);
+    const pa = [s.noiseSuppression && "brusdämpning", s.echoCancellation && "ekosläckning", s.autoGainControl && "automatisk nivå"].filter(Boolean);
+    $("telefon").textContent = (pa.length ? "Telefonen har kvar: " + pa.join(", ") + "." : "Telefonen bearbetar inte ljudet.") + " Starkast " + tal(svar.toppDbfs) + " dB av fullt.";
+    status(svar.klipper ? "Mätning " + matningar.length + ": mikrofonen klipper. Sänk volymen och börja om." : matningar.length + (matningar.length === 1 ? " plats mätt. Gå till nästa." : " platser mätta."), svar.klipper);
+    rita();
+  } catch (e) { status(felText(e), true); }
+  finally { $("mat").disabled = false; }
+}
+
+const medel = (nyckel) => medelAv(matningar, nyckel);
+function rita() {
+  $("resultat").hidden = $("om").hidden = !matningar.length;
+  visaForslag();
+  if (!matningar.length) return;
+  const c = $("kurva"), css = getComputedStyle(document.documentElement), farg = (n) => css.getPropertyValue(n).trim();
+  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const v = 34, h = 8, t = 8, b = 22, DB = 20;
+  const x = (hz) => v + (W - v - h) * Math.log(hz / 40) / Math.log(20000 / 40), y = (db) => t + (H - t - b) * (DB - Math.max(-DB, Math.min(DB, db))) / (2 * DB);
+  g.font = "12px system-ui, sans-serif"; g.lineWidth = 1;
+  for (const db of [-20, -10, 0, 10, 20]) {
+    g.strokeStyle = db === 0 ? "#3a3a50" : farg("--line"); g.beginPath(); g.moveTo(v, y(db) + .5); g.lineTo(W - h, y(db) + .5); g.stroke();
+    g.fillStyle = farg("--dim"); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText((db > 0 ? "+" : db < 0 ? "−" : "") + Math.abs(db), v - 6, y(db));
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const [hz, namn] of [[62, "62"], [250, "250"], [1000, "1k"], [4000, "4k"], [16000, "16k Hz"]]) g.fillText(namn, x(hz), H - b + 6);
+  const linje = (p, f, bredd, streck) => { g.strokeStyle = f; g.lineWidth = bredd; g.lineJoin = g.lineCap = "round"; g.setLineDash(streck || []); g.beginPath(); p.forEach((r, i) => (i ? g.lineTo(x(r.hz), y(r.db)) : g.moveTo(x(r.hz), y(r.db)))); g.stroke(); g.setLineDash([]); };
+  for (const m of matningar) linje(m.ters, "#5a5a72", 1);
+  const mb = medel("band");
+  if (F) { const noll = mb[2].db - F.mal[2] - F.avvik[2]; linje(mb.map((r, i) => ({ hz: r.hz, db: F.mal[i] + noll })), farg("--fg"), 1.5, [5, 5]); }   // målet, lagt i samma höjd som mätningen
+  linje(medel("ters"), farg("--hot"), 2);
+  for (const r of mb) { g.fillStyle = farg("--card"); g.beginPath(); g.arc(x(r.hz), y(r.db), 6, 0, 7); g.fill(); g.fillStyle = farg("--hot"); g.beginPath(); g.arc(x(r.hz), y(r.db), 4, 0, 7); g.fill(); }
+  $("tabell").innerHTML = "<tr><th>Band</th><th>Medel, dB</th><th>Skiljer mellan platserna</th></tr>" + mb.map((r, i) => {
+    const alla = matningar.map((m) => m.band[i].db), spr = Math.max(...alla) - Math.min(...alla);
+    return "<tr><td>" + hzNamn(r.hz) + "</td><td" + (r.osaker ? ' class="svag"' : "") + ">" + tal(r.db) + (r.osaker ? " (för svagt)" : "") + "</td><td>" + (matningar.length > 1 ? spr.toFixed(1).replace(".", ",") + " dB" : "–") + "</td></tr>";
+  }).join("");
+}
+
+// Förslagen: servern räknar (forslag.mjs), sidan visar. F = senaste svaret.
+let F = null;
+const RATT = { slutsteg: "Slutsteget till topparna", "l-pot": "L-potten på topparna", lpf: "LPF på basarna" };
+async function visaForslag() {
+  $("forslag").hidden = !matningar.length;
+  if (!matningar.length) { F = null; return; }
+  try {
+    const mb = medel("band"), forr = F;
+    F = await post("api/forslag", { band: mb });
+    if (!forr) rita();   // första svaret: nu kan målet ritas in i kurvan
+    $("malrad").textContent = F.egetMal ? "Jämfört med målet du har sparat." : "Jämfört med en färdig målkurva (lyft bas, lite mjukare topp). Den är en gissning tills du har sparat en egen.";
+    $("rad").innerHTML = F.rattar.length
+      ? F.rattar.map((r) => "<li><b>" + RATT[r.ratt] + "</b>" + r.text + "</li>").join("") + '<li style="border:0;padding:0 2px">Vrid, och mät sedan om. Mixerns band ska bara ta det som blir kvar.</li>'
+      : '<li class="bra">Inget att vrida på riggen. Mixerns band tar resten.</li>';
+    const nu = F.stallt || mb.map(() => 0);
+    $("eqtabell").innerHTML = "<tr><th>Band</th><th>Mot målet</th><th>Nu</th><th>Förslag</th></tr>" + mb.map((r, i) => {
+      const andras = F.eq[i] !== nu[i];
+      return "<tr><td>" + hzNamn(r.hz) + '</td><td class="' + (r.osaker ? "svag" : "") + '">' + tal(F.avvik[i]) + '</td><td class="svag">' + tal(nu[i]) + '</td><td class="' + (andras ? "andras" : "svag") + '">' + tal(F.eq[i]) + "</td></tr>";
+    }).join("");
+    const lika = F.eq.every((v, i) => v === nu[i]);
+    $("mixerrad").textContent = !F.mixer ? "Mixern är inte ansluten, så banden kan bara ställas för hand i mixerappen."
+      : !F.stallt ? "Jag vet inte hur mixerns band står nu. Tryck Raka band och mät om, så räknar jag från ett känt läge."
+      : lika ? "Banden står redan som förslaget." : "Efter Ställ mixern: mät igen och se resultatet.";
+    $("stall").disabled = !F.mixer || !F.stallt || lika;
+    $("rakt").disabled = !F.mixer;
+  } catch (e) { besked(felText(e), true); }
+}
+async function stall(db, klart) {
+  await post("api/band", { db }); matningar.length = 0; rita(); status(klart);   // gamla mätningar gällde de gamla banden
+}
+$("stall").onclick = () => gor(() => stall(F.eq, "Mixerns band är ställda. Mät igen."));
+$("rakt").onclick = () => gor(() => stall(F.eq.map(() => 0), "Mixerns band står rakt. Mät igen."));
+$("sparamal").onclick = () => gor(async () => {
+  if (!confirm("Spara den här kurvan som mål? Gör det bara när riggen låter som du vill ha den.")) return;
+  await post("api/mal", { mal: medel("band").map((r) => Math.round(r.db * 10) / 10) }); F = null; await visaForslag(); besked("Målet är sparat.");
+});
+
+// Läget från servern: L. Hämtas var tredje sekund, så att nivån "musiken nu" lever.
+let L = null;
+const START = { niva: -20, begr: 0 }, GRANS = { niva: [-70, 10], begr: [-30, 0] }, VAG = { niva: "api/niva", begr: "api/begransare" };
+function visaLage() {
+  if (!L) return;
+  $("mixer").className = L.mixer ? "finns" : "";
+  $("mixer").querySelector("span").textContent = L.mixer ? "Mixern är ansluten" : "Mixern är inte ansluten med USB";
+
+  // Nivå och tak. Mixern svarar inte över USB: första trycket ställer ett känt läge, sedan stegas det.
+  for (const k of ["niva", "begr"]) {
+    $(k).querySelector("b").textContent = L[k] !== null ? tal(L[k]) + " dB" : "okänd";
+    for (const b of $(k).querySelectorAll("button")) b.disabled = !L.mixer;
+  }
+  $("nivarad").textContent = !L.mixer ? "Kräver mixern i USB."
+    : L.niva === null || L.begr === null ? "Jag vet inte var reglagen står. Första trycket ställer nivån på −20 dB och taket på 0 dB. Sedan stegar knapparna."
+    : "Spela det starkaste du vill tillåta. Höj nivån tills den röda lampan på slutsteget eller basarna blinkar. Sänk sedan taket tills den slutar.";
+
+  // Diskanten: festnivån är så starkt som musiken spelar när du trycker. Därifrån sänker boxen av sig själv, långsamt.
+  const sank = Math.min(L.auto, [0, -2, -4][L.diskant]);
+  $("tnu").textContent = L.hort === null ? "–" : tal(L.hort);
+  $("tfest").textContent = L.fest === null ? "–" : tal(L.fest);
+  $("tsank").textContent = sank ? Math.abs(sank).toFixed(1).replace(".", ",") + " dB" : "0";
+  $("festrad").textContent = !L.mixer ? "Kräver mixern i USB."
+    : L.fest === null ? "Spela så starkt som en fest brukar gå och tryck på knappen. Sedan sänker boxen diskanten av sig själv när musiken närmar sig den nivån."
+    : "Boxen sänker diskanten upp till 4 dB när musiken närmar sig festnivån. Hyrarens ratt står på " + ["normal", "mjukare", "mjukast"][L.diskant] + ".";
+  $("fest").disabled = L.hort === null; $("festbort").disabled = L.fest === null;
+
+  // Karaoke: vilka ingångar som är mikrofoner, och en knapp för att prova effekten utan boxens knapp.
+  for (const b of $("mikar").children) { const pa = L.mikar.includes(Number(b.dataset.i)); b.className = pa ? "pa" : ""; b.setAttribute("aria-pressed", pa); }
+  $("karaokerad").textContent = !L.mikar.length ? "Ingen ingång är vald, så Karaoke ändrar inget i ljudet än." : L.karaoke ? "Mikrofonerna har effekten på nu." : "Mikrofonerna går utan effekt nu.";
+  $("karaokeprov").textContent = L.karaoke ? "Prova: ta bort effekten" : "Prova: lägg på effekten";
+  $("karaokeprov").disabled = !L.mixer || !L.mikar.length;
+}
+for (const k of ["niva", "begr"]) $(k).onclick = (e) => gor(async () => {
+  const d = Number(e.target.dataset.d); if (!d) return;
+  const kand = L[k] !== null, ny = kand ? Math.max(GRANS[k][0], Math.min(GRANS[k][1], Math.round(L[k]) + d)) : START[k];
+  if (!kand && !confirm((k === "niva" ? "Ställa ut från Flow 8 på " : "Ställa taket på ") + ny + " dB? Ljudet kan ändras tvärt.")) return;
+  L = await post(VAG[k], { db: ny }); visaLage();
+});
+$("fest").onclick = () => gor(async () => { L = await post("api/fest", {}); visaLage(); besked("Festnivån är satt."); });
+$("festbort").onclick = () => gor(async () => { L = await post("api/fest", { bort: true }); visaLage(); besked("Festnivån är borta. Inget sänks av sig självt."); });
+$("mikar").innerHTML = ["1", "2", "3", "4", "5/6", "7/8"].map((n, i) => '<button data-i="' + i + '">' + n + "</button>").join("");
+$("mikar").onclick = (e) => gor(async () => {
+  if (!e.target.dataset.i) return; const i = Number(e.target.dataset.i);
+  L = await post("api/mikar", { mikar: L.mikar.includes(i) ? L.mikar.filter((m) => m !== i) : [...L.mikar, i] }); visaLage();
+});
+$("karaokeprov").onclick = () => gor(async () => { L = await post("api/karaoke", { pa: !L.karaoke }); visaLage(); });
+const hamtaLage = () => fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaLage(); }).catch(() => {});
+hamtaLage(); setInterval(hamtaLage, 3000);
+
+$("mat").onclick = mat;
+$("om").onclick = () => { matningar.length = 0; status(""); rita(); };
+addEventListener("resize", () => { if (matningar.length) rita(); });
+rita();
+</script>
+</body>
+</html>

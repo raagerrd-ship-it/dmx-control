@@ -28,7 +28,7 @@
  */
 
 import type { EngineConfig, FixtureConfig } from "../config.js";
-import { fixtureRoles } from "../config.js";
+import { fixtureRoles, lampOrdning } from "../config.js";
 import { isLogOn } from "../quiet.js";
 import { KNIPPOR, MASKIN, SPARR, RK, rokNamn } from "../rok.js";
 import type { DmxLjus } from "../effects.js";
@@ -405,6 +405,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   readonly rok = new RokMaskin();
   /** Golvet och taket som gäller nu (glider mot cfg.utGolv/utTak, -1 = första rutan). */
   private golvNu = -1; private takNu = -1;
+  /** LAMPKARTAN: riggens ordning (config.ts lampOrdning) och vad den räknades för. */
+  private ord: number[] = []; private ordFor: FixtureConfig[] | null = null; private ordV: "A" | "B" | undefined = undefined;
   /** cfg = systemets inställningar (samma objekt som effektmotorns); sandare + slots = sändningen; efter = ramens bokföring efter
    *  sändningen (index.ts: sonden, perf, gc, reservvägens kopia). */
   constructor(private readonly cfg: EngineConfig, private readonly sandare: DmxSandare, private readonly slots: () => number,
@@ -417,16 +419,20 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     else if (ljus.lage === 0) {                   // lamporna (lage 1 = blackout: mörkt)
       const guard = this.guard, rgb = ljus.rgb, svart = ljus.svart, specialty = ljus.specialty;
       guard.tune(ljus.dt);
+      // LAMPKARTAN (12-19): effektens lampa i hamnar på lampan som står på plats i i riggen (vänster till höger). Räknas om bara när
+      // lamplistan eller ställningarnas ordning ändras.
+      if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster) { this.ordFor = cfg.fixtures; this.ordV = cfg.stallningVanster; this.ord = lampOrdning(cfg.fixtures, cfg.stallningVanster); }
+      const ord = this.ord;
       for (let i = 0; i < ljus.n; i++) {
-        const fx = cfg.fixtures[i], c = rgb[i];
-        // GOLV MOT STROBE (LampGuard); uttryckligt svart: golvet börjar om från noll
-        if (svart[i] === 1) guard.cut(i); else guard.step(i, fx, c);
+        const f = ord[i], fx = cfg.fixtures[f], c = rgb[i];
+        // GOLV MOT STROBE (LampGuard, per fysisk lampa); uttryckligt svart: golvet börjar om från noll
+        if (svart[i] === 1) guard.cut(f); else guard.step(f, fx, c);
         fix.writeFixture(u, fx, c, 1, 0, specialty);
       }
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; {   // GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter taket, moment.ts STUND_TAK) nås på högst 2,5 s, som stundernas
+      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; {   // GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter golvet och taket, moment.ts STUND_GOLV_TAK) nås på högst 2,5 s, som stundernas
         // övertoning - ljuset hoppar inte. Stilla värden = exakt cfg:s tal.
         const g = cfg.utGolv ?? 0, t = cfg.utTak ?? 1, st = ljus.dt / 2.5;
         this.golvNu = this.golvNu < 0 || Math.abs(g - this.golvNu) <= st ? g : this.golvNu + (g > this.golvNu ? st : -st);

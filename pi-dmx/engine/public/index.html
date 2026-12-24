@@ -462,14 +462,17 @@
   <section class="moments" id="momentCard" aria-label="Kvällens stunder">
     <div class="mom-grid">
       <button type="button" data-m="forfest">Förfest</button>
-      <button type="button" data-m="middag">Middag</button>
-      <button type="button" data-m="tal">Tal</button>
-      <button type="button" data-m="fest">Fest</button>
+      <button type="button" data-m="middag">Middag / Tal</button>
+      <button type="button" data-m="fest" id="momFest" style="grid-column:1 / -1">Fest</button>
+      <!-- KARAOKE (12-13, ägaren: "ja en fjärde knapp"): festens ljus, och ljudprogrammet lägger effekt på mikrofonerna. Syns bara när mixern sitter i USB. -->
+      <button type="button" data-m="karaoke" id="momKaraoke" style="display:none">Karaoke</button>
     </div>
     <div style="display:flex;justify-content:center;gap:8px">
       <button type="button" class="mom-small" style="margin:8px 0 0" data-m="forstadans">Första dansen</button>
       <button type="button" class="mom-small" style="margin:8px 0 0" data-m="tartan">Tårtan</button>
     </div>
+    <!-- RÖKPUFF FÖR GÄSTEN (12-06, ägaren: "Om rökmaskinen syns, så måste ju hyrestagaren kunna köra puffar"): syns bara när maskinen är ansluten (framens fog), samma puff som Rök nu i /setup. -->
+    <button type="button" id="fogGuest" style="display:none;width:100%;margin-top:8px">💨 Rök</button>
   </section>
 
   <section class="audio-section">
@@ -525,6 +528,17 @@
 
   <div class="card lamp-card">
     <div class="status" style="margin:0 0 12px">Tryck på en lampa för att hitta den, ställa in ljuset eller ändra namn och kanal.</div>
+    <div class="lamp-addr" style="margin:0 0 12px">
+      <label class="lamp-l" style="margin:0">Ställningen till vänster (sett från dansgolvet)</label>
+      <select id="stVanster"><option value="A">A</option><option value="B">B</option></select>
+    </div>
+    <div class="status" id="stOrdning" style="margin:0 0 12px"></div>
+    <div id="lampBild" style="margin:0 0 12px"></div>
+    <div class="fx-actions" style="margin:0 0 12px">
+      <button class="btn" id="stByt">Byt plats på ställningarna</button>
+      <button class="btn" data-vand="A">Vänd A</button>
+      <button class="btn" data-vand="B">Vänd B</button>
+    </div>
     <div id="fixtures"></div>
     <button class="btn primary lamp-add" id="fxAdd">+ Lägg till lampa</button>
     <div class="fx-actions">
@@ -548,7 +562,7 @@
       <button type="button" data-s="4" style="background:#2040ff" aria-label="Blå"></button>
       <button type="button" data-s="5" style="background:#f020f0" aria-label="Magenta"></button>
     </div>
-    <div class="status" style="margin-top:8px">Välj 1-3 färger för Middag, Tal och Tårtan (knapparna under reglaget). Lamporna är RGB - bara de sex rena färgerna blir klara.</div>
+    <div class="status" style="margin-top:8px">Välj 1-3 färger för Tårtan (knappen under reglaget). Övriga lägen följer musiken och väljer färger själva. Lamporna är RGB - bara de sex rena färgerna blir klara.</div>
   </div>
   <h1>Ljusnivå</h1>
   <div class="card" id="levelCard">
@@ -560,7 +574,10 @@
       <input type="range" min="0" max="100" step="1" id="lvlUtTak" style="flex:1;margin:0 10px">
       <span class="val" id="lvlUtTakV">–</span>
     </div>
-    <div class="status" style="margin-top:2px;margin-bottom:8px">Lampans ljus mappas om mellan golvet och taket. Nära varandra = liten dynamik, 0 och 100 % = full dynamik (standard). En släckt lampa förblir släckt. Knapparna Förfest, Middag och Tal sänker taket (60, 50 och 25 %), Fest sätter det till 100 %.</div>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Lampans ljus mappas om mellan golvet och taket. Nära varandra = liten dynamik, 0 och 100 % = full dynamik (standard). En släckt lampa förblir släckt. Knapparna ställer båda reglagen: Förfest 0 och 40 %, Middag / Tal 1 och 20 %, Fest 0 och 100 %. De ställer också Uttoning (Middag / Tal 1 s, Förfest 0,5 s, Fest 0,25 s), Drop (på bara i Fest) och Minidrop (av i Middag / Tal).</div>
+    <label class="tgl"><span>Drop</span><input type="checkbox" id="tDrop"></label>
+    <label class="tgl"><span>Minidrop</span><input type="checkbox" id="tMiniDrop"></label>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Av = dropet (det vita och lookbytet) respektive minidropet (den korta stöten) tänds inte. Knapparna för kvällens lägen ställer dem.</div>
     <div class="row"><label>Lägsta nivå</label>
       <input type="range" min="0" max="50" step="1" id="lvlFloor" style="flex:1;margin:0 10px">
       <span class="val" id="lvlFloorV">–</span>
@@ -648,6 +665,16 @@
 
 </div>
 <div class="tab-pane" data-pane="mer">
+  <h1 id="ljudH" hidden>Ljud</h1>
+  <div class="card" id="ljudCard" hidden>
+    <div class="status" id="ljudStatus" style="margin-top:0"></div>
+    <div class="fx-actions" style="margin-top:10px"><button class="btn" id="ljudKal">Starta kalibreringen</button></div>
+    <div class="status" style="margin-top:2px;margin-bottom:8px">Mätning av rummet, mixerns band, nivå och tak, och mikrofonerna för karaoke. Programmet går bara medan du kalibrerar.</div>
+    <label class="tgl"><span>Lugnare diskant av sig själv</span><input type="checkbox" id="tLjudDiskant"></label>
+    <div class="status" style="margin-top:2px">På = diskanten sänks långsamt när musiken närmar sig festnivån (den sätts i kalibreringen). Av = inget program går för det. Kräver mixern i USB.</div>
+    <label class="tgl"><span>Ingångsnivån ställs av sig själv</span><input type="checkbox" id="tLjudMonitor"></label>
+    <div class="status" style="margin-top:2px">På = boxen ställer mixerns Monitor (MON 1 och 2) så att ingången håller den låsta nivån under Ingångsnivå: ner direkt om det klipper, upp långsamt. Av = Monitor ställs för hand. Kräver mixern i USB och en låst nivå.</div>
+  </div>
   <h1>Ingångsnivå</h1>
   <div class="card" id="inCard">
     <div class="status" style="margin-top:0">Spela en låt med fart. Börja lågt på mixern och öka sakta tills stapeln ligger i det gröna och klippet låter rent. Lås då nivån och skriv av mixerns inställning.</div>
@@ -861,7 +888,8 @@ function connect() {
   ws.onclose = () => { connEl.textContent = "Disconnected — retrying…"; wsOk = false; renderHealth(); setFooterOnline(false); setTimeout(connect, 1500); };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
-    if (m.type === "config") applyConfig(m.config);
+    if (m.type === "lampmatt") lampMatt = m;
+    else if (m.type === "config") applyConfig(m.config);
     else if (m.type === "frame") applyFrame(m);
     else if (m.type === "effects") applyEffects(m.effects);
   };
@@ -874,6 +902,29 @@ function setMomentUi(m) {
   curMoment = m || "fest";
   momentCard.querySelectorAll("button[data-m]").forEach((b) => b.classList.toggle("on", b.dataset.m === curMoment));
 }
+// LJUDPROGRAMMET (ljudprogram.ts, GET /api/ljud): Karaoke-knappen visas när mixern sitter i USB, och kortet Ljud under /setup visar om
+// kalibreringen går och om diskanten sänks av sig själv. Finns inget ljudprogram i motorn händer inget.
+function kollaLjud() {
+  fetch("/api/ljud").then((r) => r.json()).then((l) => {
+    document.getElementById("momKaraoke").style.display = l.mixer ? "" : "none";
+    document.getElementById("momFest").style.gridColumn = l.mixer ? "" : "1 / -1";
+    const k = document.getElementById("ljudCard"); if (!k) return;
+    document.getElementById("ljudH").hidden = false; k.hidden = false;
+    document.getElementById("ljudKal").textContent = l.kalibrering ? "Öppna kalibreringen" : "Starta kalibreringen";
+    document.getElementById("ljudKal").dataset.gar = l.kalibrering ? "1" : "";
+    document.getElementById("tLjudDiskant").checked = !!l.diskant; document.getElementById("tLjudDiskant").disabled = !l.mixer && !l.diskant;
+    document.getElementById("tLjudMonitor").checked = !!l.monitor; document.getElementById("tLjudMonitor").disabled = !l.mixer && !l.monitor;   // slås bara på med mixern i USB
+    document.getElementById("ljudStatus").textContent = (l.mixer ? "Mixern sitter i USB. " : "Ingen mixer i USB. ") + (l.kalibrering ? "Kalibreringen går och stänger sig själv efter tio minuter utan besök." : "Kalibreringen går inte.");
+  }).catch(() => {});
+}
+kollaLjud(); setInterval(kollaLjud, 30000);
+{ const kal = document.getElementById("ljudKal"), dis = document.getElementById("tLjudDiskant");
+  const oppna = () => { location.href = "https://" + location.hostname + ":8443/setup"; };
+  if (kal) kal.onclick = () => { if (kal.dataset.gar) return oppna(); kal.disabled = true; kal.textContent = "Startar ...";
+    fetch("/api/ljud/kalibrering", { method: "POST" }).then(() => setTimeout(() => { kal.disabled = false; kollaLjud(); }, 4000)).catch(() => { kal.disabled = false; kollaLjud(); }); };
+  if (dis) dis.onchange = () => fetch("/api/ljud/diskant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: dis.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud);
+  const mon = document.getElementById("tLjudMonitor");
+  if (mon) mon.onchange = () => fetch("/api/ljud/monitor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: mon.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud); }
 momentCard.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-m]"); if (!b) return;
   const m = b.dataset.m;
@@ -881,6 +932,8 @@ momentCard.addEventListener("click", (e) => {
   send({ type: "setMoment", value: m });
 });
 setMomentUi("fest");
+const fogGuest = document.getElementById("fogGuest");
+fogGuest.onclick = () => send({ type: "fogNow" });
 const themeSw = document.getElementById("themeSw");
 let curTheme = [5, 0];
 function setThemeUi(t) {
@@ -1075,6 +1128,7 @@ function applyConfig(cfg) {
   if (tScenicAnchor) tScenicAnchor.checked = !!cfg.scenicAnchor;
   syncLevelUi(cfg);
   identifyingIndex = cfg.identify?.index ?? -1;
+  { const sv = document.getElementById("stVanster"); if (sv) sv.value = cfg.stallningVanster === "B" ? "B" : "A"; }
   if (calTestActive) { /* kalibrering pågår → rör inte fixture-DOM:en (nollar annars slidern) */ }
   else if (!fxDirty) { fxDraft = deepClone(cfg.fixtures); renderFixtures(); }
   else renderFixtures();
@@ -1099,6 +1153,7 @@ function syncLevelUi(cfg) {
   { const m = Math.round(cfg.minOnMs ?? 150); setR("lvlMinOn", m); setV("lvlMinOnV", m + " ms"); }
   { const m = Math.round(cfg.chMinOnMs ?? 100); setR("lvlChMinOn", m); setV("lvlChMinOnV", m + " ms"); }
   { const m = Math.round(cfg.lookFadeMs ?? 0); setR("lvlLookFade", m); setV("lvlLookFadeV", m + " ms"); }
+  { const d = document.getElementById("tDrop"), mi = document.getElementById("tMiniDrop"); if (d) d.checked = cfg.drop !== false; if (mi) mi.checked = cfg.miniDrop !== false; }
 }
 (function wireLevel() {
   let t = null;
@@ -1122,6 +1177,11 @@ function syncLevelUi(cfg) {
   bind("lvlMinOn", "lvlMinOnV", (v) => v + " ms", (v) => ({ type: "setMinOn", value: v }));
   bind("lvlChMinOn", "lvlChMinOnV", (v) => v + " ms", (v) => ({ type: "setChMinOn", value: v }));
   bind("lvlLookFade", "lvlLookFadeV", (v) => v + " ms", (v) => ({ type: "setLookFade", value: v }));
+  document.getElementById("tDrop").onchange = (e) => send({ type: "setDrop", value: e.target.checked });
+  document.getElementById("stVanster").onchange = (e) => { send({ type: "setStallningVanster", value: e.target.value }); visaOrdning(); };
+  document.getElementById("stByt").onclick = () => { const sv = document.getElementById("stVanster"); sv.value = sv.value === "A" ? "B" : "A"; sv.onchange({ target: sv }); };
+  document.querySelectorAll("[data-vand]").forEach((b) => { b.onclick = () => vandStallning(b.dataset.vand); });
+  document.getElementById("tMiniDrop").onchange = (e) => send({ type: "setMiniDrop", value: e.target.checked });
 })();
 
 /* LED-ring (WS2812 på vredet) — visas bara om hårdvaran är konfigurerad. */
@@ -1253,6 +1313,15 @@ function applyFrame(f) {
    nedräkningen SÄGER att inget kommer ännu. Värmekontot visar hur nära
    den termiska budgeten vi ligger — sjunker av sig själv i vila. */
 function applyFogStatus(s) {
+  // Gästens knapp: borta utan maskin, lyser under puffen, och säger varför inget kommer (värmer / vilar = värmekontot fullt).
+  fogGuest.style.display = s ? "" : "none";
+  if (s) {
+    const left = Math.ceil(s.warmLeftMs / 1000);
+    const txt = s.state === "heating" ? "💨 Rök · värmer " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0")
+      : s.state !== "spraying" && s.heat > 0.98 ? "💨 Rök · vilar" : "💨 Rök";
+    if (fogGuest.textContent !== txt) fogGuest.textContent = txt;
+    fogGuest.classList.toggle("on", s.state === "spraying");
+  }
   if (!fogState) return;
   if (!s) {
     fogState.textContent = "Ej ansluten.";
@@ -1353,7 +1422,7 @@ function renderFixtures() {
     errByIdx.get(e.i).push(e.msg);
   });
 
-  fxEl.innerHTML = "";
+  fxEl.innerHTML = ""; visaOrdning();
   fxDraft.forEach((fx, i) => {
     const width = rolesOf(fx).length;
     const div = document.createElement("div");
@@ -1407,6 +1476,11 @@ function renderFixtures() {
               <button type="button" class="btn" data-addr-i="${i}" data-addr-d="-1" aria-label="Minska">−</button>
               <input type="number" min="1" max="512" value="${fx.address}" data-i="${i}" data-k="address" inputmode="numeric" />
               <button type="button" class="btn" data-addr-i="${i}" data-addr-d="1" aria-label="Öka">+</button>
+            </div>
+            <label class="lamp-l">Ställning och plats i ställningen (1 = längst till vänster)</label>
+            <div class="lamp-addr">
+              <select data-i="${i}" data-k="stallning">${["A","B"].map((s) => `<option value="${s}" ${s === platsAv(fxDraft, i).stallning ? "selected" : ""}>Ställning ${s}</option>`).join("")}</select>
+              <select data-i="${i}" data-k="platsnr">${[1,2,3,4,5,6,7,8].map((p) => `<option value="${p}" ${p === platsAv(fxDraft, i).plats ? "selected" : ""}>Plats ${p}</option>`).join("")}</select>
             </div>
             <label class="lamp-l">Typ av lampa</label>
             <select data-i="${i}" data-k="preset">
@@ -1618,10 +1692,38 @@ function nextFreeAddress(width, others) {
   return 0;
 }
 
+// LAMPKARTAN (12-19): lampans ställning och plats (utan sparad karta: listans ordning, första halvan i A) och riggens ordning från
+// vänster. Samma räkning som motorns lampOrdning (config.ts).
+function platsAv(list, f) { const per = Math.ceil(list.length / 2); return list[f].plats || { stallning: f < per ? "A" : "B", plats: (f < per ? f : f - per) + 1 }; }
+let lampMatt = null;   // lampkartans mått från motorn
+function visaOrdning() {
+  const el = document.getElementById("stOrdning"), sel = document.getElementById("stVanster"); if (!el || !sel) return;
+  const v = sel.value, ord = fxDraft.map((_, f) => f).sort((a, b) => (platsAv(fxDraft, a).stallning === v ? 0 : 1) - (platsAv(fxDraft, b).stallning === v ? 0 : 1) || platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
+  el.textContent = "Från vänster: " + ord.map((f) => fxDraft[f].name || "Lampa " + (f + 1)).join(", ");
+  // BILDEN AV RADEN (12-21): varje lampa på sitt läge i cm. Måtten kommer från motorn (meddelandet lampmatt = config.ts PLATS_CM, STALLNING_LUCKA_CM).
+  const bild = document.getElementById("lampBild"); if (!bild || !lampMatt) return;
+  const PLATS_CM = lampMatt.platsCm, LUCKA_CM = lampMatt.luckaCm, hoger = PLATS_CM[3] + LUCKA_CM, bredd = hoger + PLATS_CM[3];
+  const cm = (f) => { const p = platsAv(fxDraft, f), i = p.plats - 1; return (p.stallning === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[3] + 30 * (i - 3)); };
+  const x = (c) => 6 + 88 * c / bredd, andra = v === "A" ? "B" : "A";
+  bild.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--dim)"><span>Vänster</span><span>sett från dansgolvet</span><span>Höger</span></div>
+    <div style="position:relative;height:74px;margin-top:4px">
+      ${[[v, 0], [andra, hoger]].map(([s, o]) => `<div style="position:absolute;left:${x(o) - 5}%;width:${88 * PLATS_CM[3] / bredd + 10}%;top:0;bottom:0;border:1px solid var(--line);border-radius:10px;background:var(--card)"><span style="position:absolute;left:8px;bottom:4px;font-size:11px;color:var(--dim)">Ställning ${s}</span></div>`).join("")}
+      ${ord.map((f) => `<button type="button" data-bild="${f}" title="${(fxDraft[f].name || "Lampa " + (f + 1)) + ", " + cm(f) + " cm"}" style="position:absolute;left:${x(cm(f))}%;top:8px;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;border:1px solid ${f === identifyingIndex ? "var(--ok)" : "var(--line)"};background:var(--bg);color:var(--fg);font-size:13px;font-weight:600;cursor:pointer;padding:0">${f + 1}</button>`).join("")}
+    </div>`;
+  bild.querySelectorAll("[data-bild]").forEach((b) => { b.onclick = () => { if (fxDirty) { fxHint.textContent = "Spara ändringarna först"; return; } send({ type: "identifyOne", index: Number(b.dataset.bild) }); }; });
+}
+/** Vänd en ställning (monterad åt andra hållet): lamporna i ställningen byter plats spegelvänt. Sparas med kartan. */
+function vandStallning(s) {
+  const i = fxDraft.map((_, f) => f).filter((f) => platsAv(fxDraft, f).stallning === s).sort((a, b) => platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b);
+  const pl = i.map((f) => platsAv(fxDraft, f).plats);
+  i.forEach((f, k) => { fxDraft[f].plats = { stallning: s, plats: pl[pl.length - 1 - k] }; });
+  fxDirty = true; renderFixtures();
+}
 function onFieldChange(e) {
   const i = Number(e.target.dataset.i);
   const k = e.target.dataset.k;
   const fx = fxDraft[i];
+  if (k === "stallning" || k === "platsnr") { const p = platsAv(fxDraft, i); fx.plats = { stallning: k === "stallning" ? e.target.value : p.stallning, plats: k === "platsnr" ? Number(e.target.value) : p.plats }; }
   if (k === "name")    fx.name = e.target.value;
   if (k === "address") fx.address = parseInt(e.target.value, 10) || 0;
   // Medan man skriver: rita inte om (då tappades markören efter varje tecken). Omritning när fältet lämnas (change).

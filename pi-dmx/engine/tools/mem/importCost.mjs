@@ -34,7 +34,6 @@ const MODS = [
   ["dist/beatClock.js", ENG + "dist/beatClock.js", "index.ts"],
   ["dist/runtimeHealth.js", ENG + "dist/runtimeHealth.js", "index.ts/server.ts"],
   ["dist/healthLog.js", ENG + "dist/healthLog.js", "index.ts/server.ts"],
-  ["dist/recorder/recorder.js", ENG + "dist/recorder/recorder.js", "index.ts: dynamisk import bara med DMX_RECORDER=1"],
 ];
 
 if (args[0] === "--one") {
