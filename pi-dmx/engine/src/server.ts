@@ -227,7 +227,7 @@ export async function startServer(
   // (PKG_VERSION), logg är en ring­buffert i minnet (se healthLog.ts).
   app.get("/api/version", async () => ({ version: PKG_VERSION }));
   // LOGGBRYTAREN (2026-10-04, samma som lotus): PUT {enabled:true|false} slar console.log pa/av utan omstart; motorn startar alltid tyst.
-  // record finns inte har - inspelaren laddas bara med DMX_RECORDER=1 (som LOTUS_RECORDER).
+  // record finns inte har - ladans motor har ingen inspelare (borttagen 12-24; langinspelningen ar longRecord.ts).
   app.get("/api/debug/verbose", async () => ({ enabled: isLogOn(), record: false }));
   app.put("/api/debug/verbose", async (req) => {
     const on = ((req.body ?? {}) as Record<string, unknown>).enabled === true;

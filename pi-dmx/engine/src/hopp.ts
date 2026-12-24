@@ -1,11 +1,11 @@
 /**
  * KOPPLINGEN PER HOPP (kedjan steg 1, 2026-11-27): det motorn gör med varje ljudhopp mellan analysatorn och effekterna.
  * Flyttad ordagrant ur index.ts, så att motorn och verktygen kör SAMMA koppling (verktygen läser <bygget>/hopp.js).
- *   const hopp = new Hopp(analyser, cfg, { softenRange: () => motor.dirigent.softenRange(), noteTrack: (n) => ..., registerKick: (s) => input.kick(s) });
- *   per hopp: const frame = hopp.analys(samples); ...motorns eget (diagnostik, inspelare)...; hopp.koppla(frame);
- * Det motorn själv gör vid en låtgräns går in som två anrop: softenRange (dynamikens omkalibrering) och noteTrack (inspelaren).
+ *   const hopp = new Hopp(analyser, cfg, { softenRange: () => motor.dirigent.softenRange(), registerKick: (s) => input.kick(s) });
+ *   per hopp: const frame = hopp.analys(samples); ...motorns eget (diagnostik, långinspelning)...; hopp.koppla(frame);
+ * Det motorn själv gör vid en låtgräns går in som ett anrop: softenRange (dynamikens omkalibrering).
  * LÅTGRÄNSEN (ritningen steg 12, 2026-11-30): gränsdetektorn och låtbytes-hinten ligger i analysatorn (analyser.ts bounds, sist i
- * process()); kopplingen läser bara analysatorns gränsräknare och för gränsen vidare till dirigenten och inspelaren.
+ * process()); kopplingen läser bara analysatorns gränsräknare och för gränsen vidare till dirigenten.
  */
 import type { Analyser, Frame } from "./analyser.js";
 import type { BoundaryDetector } from "./boundaryDetector.js";
@@ -13,7 +13,6 @@ import type { EngineConfig } from "./config.js";
 
 export interface HoppMotor {
   softenRange(): void;               // dirigentens låtgräns: manuset och paletten glöms (kedjan/dmxDirigent.ts, ritningen steg 8)
-  noteTrack(boundary: number): void; // inspelaren: en ny "låt" (ladan-<n>)
   registerKick?(strength: number): void;   // kicken till INPUT (kedjan/input.ts kick: rutans kickräknare och show-tidens knuff); verktyg utan effekter lämnar den bort
 }
 
@@ -38,7 +37,6 @@ export class Hopp {
     const b = analyser.bounds;
     if (b && b.boundaryCount !== this.lastBoundary) {
       this.lastBoundary = b.boundaryCount; this.motor.softenRange();
-      this.motor.noteTrack(this.lastBoundary);
     }
     // frame.dropCount går rakt till effekterna: analysatorns räknare (kedjan steg 8, outDrop-kopian borta).
     // KLOCKAN (kedjan steg 10N): analysatorn matar taktvägen själv sist i process(), i DMX som i lotus. Här bara utfallet till motorn (cfg.beat, cfg.beatErr).

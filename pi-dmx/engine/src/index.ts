@@ -120,7 +120,6 @@ const motor = byggMotor(input, effects, output);
 // KOPPLINGEN PER HOPP (hopp.ts, kedjan steg 1): gransdetektorn, latgransen och klockans utfall - samma fil som verktygen kor.
 const hopp = new Hopp(analyser, cfg, {
   softenRange: () => motor.dirigent.softenRange(),   // låtgränsen: dirigentens manus och palett glöms (ritningen steg 8)
-  noteTrack: (n) => { if (recorder) { const name = "ladan-" + n; recorder.noteTrack(name, "dmx"); recorder.trackChanged("dmx", name); } },
   registerKick: (s) => input.kick(s),   // kicken går via kopplingen (ritningen steg 2) in i INPUT (steg 8: rutans information), som i verktygen
 });
 if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }   // /api/health-log split (2026-11-08)
@@ -158,22 +157,6 @@ const capture = new AudioCapture({
 
 const HOP_MS = (cfg.fft.hop / cfg.audio.rate) * 1000;
 health.setAnalyserBudgetMs(HOP_MS);   // en hop far kosta hogst en hop-period
-// INSPELAREN (recorder/recorder.ts - samma fil som i lotus, bredvid analysatorn). AV i DMX; DMX_RECORDER=1 slar pa. Den far
-// samma hop som analysatorn och laser dropCount/sektion ur ramen; varje latgrans (boundaryDetector) ar en ny "lat"
-// (ladan-<n>). Fangsterna (tempo 10 s in/30 s, drop 15+15 s, max 2 per lat, ko 30) hamnar i DMX_RECORDER_DIR.
-let recorder: import("./recorder/recorder.js").Recorder | null = null;   // PC-/optimeringsmodul: laddas BARA med DMX_RECORDER=1 (realtidsprincipen)
-if (process.env.DMX_RECORDER === "1") {
-  const { Recorder } = await import("./recorder/recorder.js");
-  recorder = new Recorder({ dir: process.env.DMX_RECORDER_DIR || "/var/lib/audio-dmx-engine/snippets", sampleRate: cfg.audio.rate, enabled: true }, {
-    latestFrame: () => latestFrame,
-    beatInfo: () => cfg.beat ?? null,
-    isPlaying: () => Date.now() - lastChunkAt < 1000,
-    songKey: (artist, title) => (artist + "|" + title).toLowerCase().replace(/[^a-z0-9|]+/g, ""),
-  });
-  recorder.enablePreroll(true);
-  recorder.noteTrack("ladan-0", "dmx");
-  recorder.start();
-}
 capture.on("chunk", (samples: Float32Array) => {
   // MATNING BARA VID FELSOKNING (2026-10-04, agaren): runtimeHealth ar ren diagnostik (/api/health-log); watchdogens /health
   // bygger pa lastChunkAt och paverkas inte. PUT /api/debug/verbose {enabled:true} slar pa tidtagningen.
@@ -186,7 +169,6 @@ capture.on("chunk", (samples: Float32Array) => {
     health.noteAnalyser(anMs);   // kostnad mot hop-budgeten (avgor om DMX ocksa behover worker-delningen)
     health.noteChunk();
   }
-  recorder?.push(samples);   // inspelaren (AV utan DMX_RECORDER=1): samma hop som analysatorn
   longRec.push(samples);     // langinspelningen (knappen i /setup; en null-koll i vila, se longRecord.ts)
   inputMeter.push(samples);  // ingångsmätaren (/setup; en jämförelse i vila)
   latestFrame = frame;
