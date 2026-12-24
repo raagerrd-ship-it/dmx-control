@@ -13,7 +13,7 @@ const logs = []; const origLog = console.log; let tNow = 0; console.log = (...a)
 const buf = new Float32Array(HOP); const ms0 = 1700000000000; let last = -1; const rows = [];
 for (let off = 0; off + HOP <= n && off < SECS * SR; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-  const ms = ms0 + (off / SR) * 1000; tNow = off / SR; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - ms0;
+  const ms = ms0 + (off / SR) * 1000; tNow = off / SR; an.setVirtualClock(ms - ms0); Date.now = () => ms; performance.now = () => ms - ms0;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (fr.kick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);
   if (ms - last >= 25) { last = ms; const o = rendera(fr); let v = 0; for (let f = 0; f < 4; f++) v += Math.max(o[f * 7], o[f * 7 + 1], o[f * 7 + 2]); rows.push({ t: tNow, look: eng.activeMode || (rendera.dirigent ?? eng).smartMode, sec: fr.section, lvl: 100 * v / 4 / 255, bw: eng.beatW ?? 1, bpm: fr.bpm, lvh: fr.sectionLevelVsHighDb ?? fr.levelVsHighDb ?? 0 }); }

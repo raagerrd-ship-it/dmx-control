@@ -556,3 +556,11 @@ blocket som giltigt tills nästa skrivning. Nu lämnas ordet udda och `stateWrit
 tills den nya workern skrivit klart. Formdelen har ett seqlock för två bitar (sektionen och storbiten), så första skrivningen efter en sådan omstart
 fyller båda (`Analyser.fillForm`). Prov: `tools/refaktor/halvskriven.mjs` (blocket fylls med ett giftvärde; före 60 hopp med giftet i ramen, efter 0).
 En misslyckad läsning kan fortfarande lämna en blandad kopia i `out`, men ingen använder den utom statistiken.
+
+## Musikens tid i en klocka (2026-12-24)
+
+Klockan (`BeatFeed`), fasen (`publishPhase`), tilliten och låtgränsen läser nu hoppets väggtid (`hop.nowWall` ur `wallNow()`), samma klocka som kickens
+`kickAtMs`. Förr läste de `Date.now()`. `P_NOW` är kvar bara för eftersläpningen. Ladan har ingen ljudklocka, så där är `wallNow()` = `Date.now()` och
+ljuset är bitexakt lika. Lotus har ljudklockan på, så där försvinner leveransens jitter ur klockan. I bänken lägger analysatorn själv till 1,7e12:
+skicka tiden från start till `setVirtualClock`, aldrig epok + tid (MÄTFÄLLA 48). 40 verktyg gjorde fel och är rättade; deras gamla siffror
+jämförs inte rakt mot nya.

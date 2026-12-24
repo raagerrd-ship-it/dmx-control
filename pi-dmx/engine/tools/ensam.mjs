@@ -78,7 +78,7 @@ if (cmd === "tappa") {
   const ch = d.readUInt16LE(22), SR = d.readUInt32LE(24), n = Math.floor(len / 2 / ch), HOP = 128, EPOCH = 1700000000000, buf = new Float32Array(HOP), log = console.log; console.log = () => {};
   for (let off = 0; off + HOP <= n; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(start + (off + i) * 2 * ch) / 32768;
-    curT = off / SR; const ms = EPOCH + curT * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+    curT = off / SR; const ms = EPOCH + curT * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
     const fr = hopp.analys(buf); hopp.koppla(fr);
   }
   console.log = log;

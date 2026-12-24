@@ -28,7 +28,7 @@ if (process.argv.includes("--agc") === false) an.setGainLock(true, 1);
 const frames = []; const buf = new Float32Array(HOP); let lastT = -1;
 for (let off = 0; off + HOP <= n && off < (startS + secs) * SR; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-  const ms = EPOCH + (off / SR) * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const ms = EPOCH + (off / SR) * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = an.process(buf);
   if (off / SR >= startS && ms - lastT >= 25) { lastT = ms; frames.push({ fr: { ...fr }, ms }); }
 }

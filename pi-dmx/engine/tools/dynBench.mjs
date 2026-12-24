@@ -115,7 +115,7 @@ const endSample = Math.min(samples.length, Math.floor((startS + maxS) * SR));
 for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= endSample; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
   const tS = off / SR, ms = EPOCH + tS * 1000;
-  an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   curOff = off; const fr = hopp.analys(buf); hopp.koppla(fr);   // TAKTMATNINGEN SOM LIVE (hopp.js)
   if (fr.bpm > 0 && cfg.beat) {
     const per = 60000 / cfg.beat.bpm, idx = Math.floor((ms - cfg.beat.anchorMs) / per);

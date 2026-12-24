@@ -99,7 +99,7 @@ async function kor(DIST, MALL, NAMN, PROF, SECS, WAV) {
       Hopp: existsSync(resolve(d, 'hopp.js')) ? (await i('hopp.js')).Hopp : null,   // dmx: MOTORNS KOPPLING PER HOPP (kedjan steg 1)
       defaultConfig: existsSync(resolve(d, 'config.js')) ? (await i('config.js')).defaultConfig : null }; };
   const m = await load(DIST), mm = await load(MALL);
-  const SR = 48000, HOP = 128, EPOCH = PROF === 'dmx' ? 1.7e12 : 1795274000000, EVERY = 60 * SR / HOP, HINT = 97 * SR / HOP;
+  const SR = 48000, HOP = 128, EPOCH = PROF === 'dmx' ? 1.7e12 : 1.7e12, EVERY = 60 * SR / HOP, HINT = 97 * SR / HOP;
   const cfgs = (mod) => PROF === 'dmx'
     ? { cfg: JSON.parse(JSON.stringify(mod.defaultConfig)), acfg: mod.BeatFeed.analyserCfg(JSON.parse(JSON.stringify(mod.defaultConfig))) }
     : (() => { const c = { sampleRate: 48000, hopSize: 128, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false }; return { cfg: null, acfg: c }; })();
@@ -131,7 +131,7 @@ async function kor(DIST, MALL, NAMN, PROF, SECS, WAV) {
         if (mode === 'omstart' && hops > 0 && hops % EVERY === 0) X.a.setInlinePeer(new m.Analyser(X.acfg, { role: 'slow', split: X.buffers, resumeSeq: X.a.fastReadSeq() }));
         let fr;
         if (PROF === 'dmx') {
-          const ms = EPOCH + off / SR * 1000; Date.now = () => ms; performance.now = () => ms - EPOCH; X.a.setVirtualClock(ms);
+          const ms = EPOCH + off / SR * 1000; Date.now = () => ms; performance.now = () => ms - EPOCH; X.a.setVirtualClock(ms - 1700000000000);
           if (hops > 0 && hops % HINT === 0) X.a.hintTrackChange(5000);
           fr = X.hopp.analys(buf); X.hopp.koppla(fr);
         } else {

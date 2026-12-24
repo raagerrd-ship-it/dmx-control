@@ -31,7 +31,7 @@ const H = lamps.map(() => createHash("md5")); let lastRender = -1, frames = 0; c
 const lit = lamps.map(() => 0);
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
-  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   if (process.env.DUMP_MOMENTS) cfg.moment = MOM[Math.floor((ms - EPOCH) / 15000) % MOM.length];

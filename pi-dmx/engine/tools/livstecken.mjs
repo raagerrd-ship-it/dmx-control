@@ -20,7 +20,7 @@ for (const wav of wavs) {
   const st = new Map(); let frames = 0;
   for (let off = 0; off + HOP <= n; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(start + (off + i) * 2 * ch) / 32768;
-    const t = off / SR, ms = EPOCH + t * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+    const t = off / SR, ms = EPOCH + t * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
     tNow = t; const fr = hopp.analys(buf); hopp.koppla(fr);
     if (t < 20) continue; frames++;
     for (const [k, v] of flat(fr, "", [])) { let s = st.get(k); if (!s) st.set(k, s = { on: 0, ch: 0, min: Infinity, max: -Infinity, last: v, str: typeof v === "string" });

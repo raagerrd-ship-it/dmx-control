@@ -31,7 +31,7 @@ const buf = new Float32Array(HOP);
 const events = []; let lastSec = "", lastIdx = -1; const secLog = [];
 for (let off = 0; off + HOP <= nSamples; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-  const tS = off / SR; nowMs = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(nowMs); const ms = nowMs; Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const tS = off / SR; nowMs = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(nowMs - EPOCH); const ms = nowMs; Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (fr.section !== lastSec || fr.sectionIndex !== lastIdx) { lastSec = fr.section; lastIdx = fr.sectionIndex; secLog.push([tS, lastSec, lastIdx]); }
 }

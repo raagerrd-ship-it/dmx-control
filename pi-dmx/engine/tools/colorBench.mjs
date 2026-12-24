@@ -45,7 +45,7 @@ let lastT = -1;
 for (let off = 0; off + HOP <= n && off < (startS + secs) * SR; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
   const ms = EPOCH + (off / SR) * 1000;
-  an.setVirtualClock(ms);
+  an.setVirtualClock(ms - EPOCH);
   Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = an.process(buf);
   // MATFALLA: analysatorn returnerar SAMMA objekt varje hop (bevisat: frames[0] === sista). Att spara

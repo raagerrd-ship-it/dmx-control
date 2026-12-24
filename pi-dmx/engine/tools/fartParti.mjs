@@ -31,7 +31,7 @@ let slag = -1, t0 = 0, acc = new Float64Array(lamps.length), nR = 0, dropN = 0, 
 const lampLjus = new Float64Array(lamps.length); let rutor = 0;
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(dataOff + (off + i) * 2) / 32768;
-  const tS = off / SR, ms = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const tS = off / SR, ms = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   const u = rendera(fr); if (!u) continue;

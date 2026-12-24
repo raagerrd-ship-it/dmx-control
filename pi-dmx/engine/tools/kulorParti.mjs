@@ -32,7 +32,7 @@ let w0 = 0, sekt = new Float64Array(6), ljus = 0, nR = 0, grundN = new Float64Ar
 const lampLjus = new Float64Array(lamps.length); let rutor = 0;
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(dataOff + (off + i) * 2) / 32768;
-  const tS = off / SR, ms = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const tS = off / SR, ms = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   const u = rendera(fr); if (!u) continue;

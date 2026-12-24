@@ -26,7 +26,7 @@ const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(d
 const H = createHash("md5"); let lastRender = -1; const buf = new Float32Array(HOP), rows = [];
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
-  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   hoppKick = false; const fr = hopp.analys(buf); hopp.koppla(fr);
   const kick = !!fr.kick; if (kick && !hoppKick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);
   if (!kick && ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;

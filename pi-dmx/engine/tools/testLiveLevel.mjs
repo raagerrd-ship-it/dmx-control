@@ -15,7 +15,7 @@ const buf = new Float32Array(HOP); let ms0 = 1700000000000; let lastRender = -1;
 let fr = null;
 for (let off = 0; off + HOP <= n && off < (startS + secs) * SR; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-  const ms = ms0 + (off / SR) * 1000; an.setVirtualClock(ms);
+  const ms = ms0 + (off / SR) * 1000; an.setVirtualClock(ms - ms0);
   Date.now = () => ms; performance.now = () => ms - 1700000000000;
   fr = an.process(buf);
   if (fr.kick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);   // som index.ts:394 (matfalla 36)

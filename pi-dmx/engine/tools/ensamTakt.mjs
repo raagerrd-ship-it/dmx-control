@@ -58,7 +58,7 @@ if (cmd === "tappa") {
   const buf = new Float32Array(HOP);
   for (let off = 0; off + HOP <= n; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(start + (off + i) * 2 * ch) / 32768;
-    curT = off / SR; const ms = EPOCH + curT * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+    curT = off / SR; const ms = EPOCH + curT * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
     const fr = hopp.analys(buf);
     const r = tn * 5; T[r] = ms; T[r + 1] = fr.level; T[r + 2] = fr.bpm; T[r + 3] = fr.bpmConfidence; T[r + 4] = fr.silent ? 1 : 0; tn++;
     hopp.koppla(fr);

@@ -23,7 +23,7 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith(".wav")).sort()) {
   let lastDrop = 0, lastMini = 0, fired = [], minis = [], body = [], peak = -200;
   for (let off = 0; off + HOP <= n; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-    const t = off / SR, ms = EPOCH + t * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+    const t = off / SR, ms = EPOCH + t * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
     const lc = lines.length;
     const fr = an.process(buf);
     for (let k = lc; k < lines.length; k++) lines[k] = `${t.toFixed(2)} ${lines[k]}`;

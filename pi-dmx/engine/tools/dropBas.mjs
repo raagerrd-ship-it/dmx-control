@@ -19,7 +19,7 @@ const rendera = await (await import("./kedjanVag.mjs")).motorVag(pathToFileURL(d
 const T = [], KDB = [], BODY = []; const drops = []; let lastShow = 0, lastFd = 0, lastRender = -1; const buf = new Float32Array(HOP);
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = samples[off + i];
-  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   const sa = fr.specAbs; T.push(off / SR); KDB.push(sa ? 10 * Math.log10((sa.sub + 1e-7) * (sa.kick + 1e-7)) : -140); BODY.push(fr.bodyDb ?? -90);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;

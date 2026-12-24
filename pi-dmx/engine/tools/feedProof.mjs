@@ -63,7 +63,7 @@ for (const w of wavs) {
     for (let i = 0; i < HOP; i++) buf[i] = y[off + i];
     const ms = EPOCH + off / SR * 1000; const res = [];
     for (const S of X) {
-      S.an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+      S.an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
       const fr = S.hopp.analys(buf); S.hopp.koppla(fr);
       const b = S.cfg.beat, g = S.an.beatSrc?.beat;
       res.push({ feed: [beatCode(b), b?.anchorMs, b?.bpm, b?.confidence, S.cfg.beatErr, fr.bpmConfidence, beatCode(g), g?.anchorMs, g?.bpm], frame: flat(fr, {}) });

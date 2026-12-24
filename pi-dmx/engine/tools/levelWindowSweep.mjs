@@ -39,7 +39,7 @@ for (const win of wins) {
   const h = createHash("md5"); let lastRender = -1, frames = 0, on = 0, clip = 0, sum = 0;
   for (let off = 0; off + HOP <= n && off / SR < secs; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-    const ms = EPOCH + (off / SR) * 1000; an.setVirtualClock(ms);
+    const ms = EPOCH + (off / SR) * 1000; an.setVirtualClock(ms - EPOCH);
     Date.now = () => ms; performance.now = () => ms - EPOCH;
     const fr = an.process(buf);
     if (fr.bpm > 0) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence };

@@ -30,7 +30,7 @@ const slag = [];   // [t, index, säker takt 0/1]
 let idx0 = -1, last = false, sakerS = 0, lastS = 0, n25 = 0; const lampLjus = new Float64Array(lamps.length); let rutor = 1;
 for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(dataOff + (off + i) * 2) / 32768;
-  const tS = off / SR, ms = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const tS = off / SR, ms = EPOCH + tS * 1000; tNow = tS; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   const l = hasBeat(fr);
   if (l) { const ix = beatIndex(fr, ms); if (last && ix > idx0) slag.push([+tS.toFixed(3), ix, dir.val.takt ? 1 : 0]); idx0 = ix; lastS += HOP / SR; if (dir.val.takt) sakerS += HOP / SR; }

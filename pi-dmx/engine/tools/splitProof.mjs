@@ -67,7 +67,7 @@ function flat(o, p, out) {
 function makeCfg(rate) { const cfg = JSON.parse(JSON.stringify(defaultConfig)); cfg.audio.rate = rate; cfg.fft.hop = HOP; return cfg; }
 /** Ett hop som motorn: klockan, sedan kopplingen (hopp.js) - analys, trådjämförelsen, koppla. */
 function step(an, hopp, buf, ms) {
-  an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const f = hopp.analys(buf), w = an.inlinePeer;
   if (w) { const rec = an.fastWriteSeq() !== an.__rec; an.__rec = an.fastWriteSeq();
     for (const [n, k, j, t, perRec] of TRAD) { if (perRec && !rec) continue;

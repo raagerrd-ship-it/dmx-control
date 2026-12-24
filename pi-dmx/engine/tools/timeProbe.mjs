@@ -117,7 +117,7 @@ const hr = () => Number(process.hrtime.bigint()) / 1e6;
 for (let off = 0; off + HOP <= nSamples; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
   const tS = off / SR, ms = EPOCH + tS * 1000;
-  an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   let t0 = hr(); const fr = hopp.analys(buf); tA.push(hr() - t0);
   hopp.koppla(fr);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;

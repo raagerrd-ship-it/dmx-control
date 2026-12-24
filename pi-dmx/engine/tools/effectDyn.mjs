@@ -55,7 +55,7 @@ const CACHE = [], BPM = [];
 const end = Math.min(nSamples, Math.floor((startS + maxS) * SR));
 for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const fr = an.process(buf); feed.update(fr, acfg, an); if (fr.bpm > 0) BPM.push(fr.bpm);
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
   lastRender = ms;

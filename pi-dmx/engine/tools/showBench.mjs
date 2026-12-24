@@ -72,7 +72,7 @@ let lastDropCount = 0;
 for (let off = 0; off + HOP <= nSamples; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
   const tS = off / SR, ms = EPOCH + tS * 1000;
-  an.setVirtualClock(ms);
+  an.setVirtualClock(ms - EPOCH);
   Date.now = () => ms;
   performance.now = () => ms - EPOCH;
   const fr = an.process(buf);

@@ -16,7 +16,7 @@ const buf = new Float32Array(HOP); let lastD = 0, cpu = 0, hops = 0;
 const bpm = [], conf = [], grans = [], drops = [];
 for (let off = 0; off + HOP <= n; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(start + (off + i) * 2 * ch) / 32768;
-  const t = off / SR, ms = EPOCH + t * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+  const t = off / SR, ms = EPOCH + t * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
   const a = realNow(); tNow = t; const fr = hopp.analys(buf); hopp.koppla(fr);
   cpu += realNow() - a; hops++;
   if (fr.dropCount !== lastD) { lastD = fr.dropCount; drops.push(+t.toFixed(2)); }

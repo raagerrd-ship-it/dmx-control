@@ -6,9 +6,9 @@ const mods = { gammal: await import(pathToFileURL(A).href), ny: await import(pat
 const b = readFileSync(wav), n = (b.length - 44) >> 1, y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = b.readInt16LE(44 + i * 2) / 32768;
 const log = console.log; const HOP = 128, EPOCH = 1700000000000;
 const run = mod => { console.log = () => {};
-  const an = mod.createAnalyser({ sampleRate: 48000, hopSize: HOP, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false }, "inline"); an.setGainLock(false); an.setVirtualClock(EPOCH);
+  const an = mod.createAnalyser({ sampleRate: 48000, hopSize: HOP, autoGainTarget: 0.75, maxGain: 200, noiseFloor: 0.0015, onsetEnhancements: false }, "inline"); an.setGainLock(false); an.setVirtualClock(0);
   const buf = new Float32Array(HOP), t = []; let chk = 0;
-  for (let off = 0; off + HOP <= n; off += HOP) { buf.set(y.subarray(off, off + HOP)); const ms = EPOCH + off / 48; an.setVirtualClock(ms);
+  for (let off = 0; off + HOP <= n; off += HOP) { buf.set(y.subarray(off, off + HOP)); const ms = EPOCH + off / 48; Date.now = () => ms; an.setVirtualClock(ms - EPOCH);
     const t0 = process.hrtime.bigint(); const fr = an.process(buf); const dt = Number(process.hrtime.bigint() - t0) / 1000;
     if (off >= 480000) { t.push(dt); chk += fr.level + fr.bpm + fr.dropCount + fr.intensity; } }
   console.log = log; t.sort((p, q) => p - q); const q = p => t[Math.min(t.length - 1, Math.floor(p * t.length))];

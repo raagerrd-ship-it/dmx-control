@@ -19,7 +19,7 @@ for (const f of files) {
   const buf = new Float32Array(HOP); let last = -1; const acc = { high: [0, 0], low: [0, 0] };
   for (let off = 0; off + HOP <= n; off += HOP) {
     for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-    const t = off / SR, ms = ms0 + t * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - ms0;
+    const t = off / SR, ms = ms0 + t * 1000; an.setVirtualClock(ms - ms0); Date.now = () => ms; performance.now = () => ms - ms0;
     const fr = an.process(buf); if (fr.kick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);
     if (fr.bpm > 0) { if (!cfg.beat || Math.abs(cfg.beat.bpm / fr.bpm - 1) > 0.03) cfg.beat = { anchorMs: (fr.kickAnchorMs ?? fr.beatAnchorMs) || ms, bpm: fr.bpm, confidence: fr.bpmConfidence }; else cfg.beat.confidence = fr.bpmConfidence; }
     if (ms - last >= 25) { last = ms; const o = rendera(fr); if (t < 20) continue; const seg = der.find((s) => t >= s.start && t < s.end); if (!seg || !(seg.tier in acc)) continue;

@@ -9,7 +9,7 @@ Ett anrop per hopp, `fft.hopStep(samples)`, först i `process` (huvudtråden; wo
 1. **Fönstret** (`buffer`, 512 sampel): hoppets sampel skjuts in, löpande kvadratsumma `sumSq` (räknas om från grunden var 400:e hopp
    eller om den blivit negativ av avrundning) -> `rms`.
 2. **512-FFT:n** (Hann-fönster, `fft.js`): basbinen 0..15 ger `energy` (medelmagnitud × 0,02 × nivåns `gain`, taket 1), `flux`
-   (halvvågsflöde, normerat 0,005 eller 0,08 med `onsetEnhancements`) och `kickFlux` (bin 0). Hela spektrumet ger centroiden.
+   (halvvågsflöde, normerat 0,005) och `kickFlux` (bin 0). Hela spektrumet ger centroiden.
 3. **Snabba bandens magnitud**: bin 0..`fbMax`-1 skrivs i `fbMag`; `fbPrevMag` är förra hoppets. Spektrumets `fastBandStep` läser båda
    (band 3–7). Stenen byter plats på dem först i hoppet (förr gjorde spektrumet det sist i `fastBandStep`, samma värden).
 4. **Utjämningen**: `engSmooth` (ramens `energy`) och `centSmooth` (ramens `centroid`, workerns uppbyggnad och sektion), asymmetrisk:

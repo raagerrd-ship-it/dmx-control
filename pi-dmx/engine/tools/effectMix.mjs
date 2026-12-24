@@ -21,7 +21,7 @@ const buf = new Float32Array(HOP); let ms0 = 1700000000000; let lastRender = -1;
 const share = new Map(); const secFx = {}; const tierShare = { lugn: 0, fart: 0, full: 0 }; let switches = 0; let last = ""; let lastAt = 0; const dwells = []; const secShare = {};
 for (let off = 0; off + HOP <= n && off < (startS + secs) * SR; off += HOP) {
   for (let i = 0; i < HOP; i++) buf[i] = d.readInt16LE(44 + (off + i) * 2) / 32768;
-  const ms = ms0 + (off / SR) * 1000; an.setVirtualClock(ms);
+  const ms = ms0 + (off / SR) * 1000; an.setVirtualClock(ms - ms0);
   Date.now = () => ms; performance.now = () => ms - 1700000000000;
   const fr = hopp.analys(buf); hopp.koppla(fr);
   if (fr.kick) rendera.kick(0.4 + Math.min(1, fr.energy * 1.4) * 0.6);   // som index.ts:394 (matfalla 36)

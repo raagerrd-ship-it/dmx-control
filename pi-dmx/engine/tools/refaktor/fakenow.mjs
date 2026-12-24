@@ -3,7 +3,7 @@
 import { pathToFileURL } from 'node:url';
 const argv = process.argv.slice(2);
 const opt = (k) => argv[argv.indexOf(k) + 1];
-let ms = 0; const EPOCH = 1795274000000;
+let ms = 0; const EPOCH = 1700000000000;   // = analysatorns virtualEpoch: kick och klocka i samma tid (12-24)
 Date.now = () => EPOCH + ms;
 for (const p of [opt('--old'), opt('--new')]) {
   const m = await import(pathToFileURL(p).href);

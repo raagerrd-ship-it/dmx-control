@@ -45,7 +45,7 @@ function run(momentOf) {
   for (let off = Math.floor(startS * SR / HOP) * HOP; off + HOP <= end; off += HOP) {
     const tRel = off / SR - startS, mo = momentOf(tRel);
     for (let i = 0; i < HOP; i++) buf[i] = mo.silent ? 0 : d.readInt16LE(44 + (off + i) * 2) / 32768;
-    const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms); Date.now = () => ms; performance.now = () => ms - EPOCH;
+    const ms = EPOCH + off / SR * 1000; an.setVirtualClock(ms - EPOCH); Date.now = () => ms; performance.now = () => ms - EPOCH;
     const fr = an.process(buf); feed.update(fr, cfg, an);
     if (ms - lastRender < STEP_MS && lastRender >= 0) continue;
     lastRender = ms;

@@ -36,7 +36,7 @@ for (const w of wavs) {
     buf.set(y.subarray(off, off + HOP)); const ms = EPOCH + off / SR * 1000;
     const fr = X.map((x, k) => { side = k;
       if (hops > 0 && hops % EVERY === 0) { if (k === 1) before = { ...prev }; x.fast.setInlinePeer(new x.m.Analyser(x.acfg, { role: 'slow', split: x.buffers, resumeSeq: x.fast.fastReadSeq() })); }
-      Date.now = () => ms; performance.now = () => ms - EPOCH; x.fast.setVirtualClock(ms);
+      Date.now = () => ms; performance.now = () => ms - EPOCH; x.fast.setVirtualClock(ms - EPOCH);
       if (hops > 0 && hops % HINT === 0) x.fast.hintTrackChange(5000);
       const f = x.hopp.analys(buf); x.hopp.koppla(f);
       return flat(f); });
