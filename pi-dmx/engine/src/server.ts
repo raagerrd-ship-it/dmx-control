@@ -19,7 +19,7 @@ import { isLogOn, setLogOn } from "./quiet.js";
 const execFileP = promisify(execFile);
 import { readFileSync, writeFileSync, copyFileSync, existsSync, createReadStream } from "node:fs";
 import type { EngineConfig, FixtureConfig, Mode, FixturePreset, ChannelRole } from "./config.js";
-import { fixtureRoles } from "./config.js";
+import { fixtureRoles, PLATS_CM, STALLNING_LUCKA_CM } from "./config.js";
 import { applyIntensity } from "./moods.js";
 import { isMoment, pressMoment, cleanTheme } from "./moment.js";
 import type { FogStatus } from "./kedjan/output.js";
@@ -551,6 +551,7 @@ export async function startServer(
       // Send initial state — effekt-katalogen (en sanningskälla för UI-listorna)
       // följt av configen.
       sock.send(JSON.stringify({ type: "effects", effects: EFFECT_META }));
+      sock.send(JSON.stringify({ type: "lampmatt", platsCm: PLATS_CM, luckaCm: STALLNING_LUCKA_CM }));   // lampkartans mått: sidan ritar med motorns tal (en källa)
       sock.send(JSON.stringify({ type: "config", config: deps.cfg }));
 
       // Starta den delade fläkten vid första klienten (den stoppar sig själv
