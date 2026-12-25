@@ -370,11 +370,13 @@ export class EffectEngine {
     // MINIDROPEN TÄNDER BARA DE AKTIVA LAMPORNA TILL FULLT (ägaren i ladan 11-01: 'tänder alla aktiva lampor till fullt istället för att köra
     // de lika - känns inte naturligt när den hoppar till och sen tillbaka'): liftK ovan lyfter de tända lamporna mot fullt i sin egen kulör,
     // släckta förblir släckta och mönstret står kvar. (Förr 10-13: alla lampor kopierade den tända lampans kulör, miniColEnv.)
-    if (this.dropColEnv > 0.005) {   // full drop: dropfarg per lampa + vit karna i toppen (agaren 10-08), blandas in med dropColEnv
-      const d = hsvToRgb(familySector(this.dropSector + ctx.idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
-      for (let c = 0; c < 3; c++) rgb[c] += ((d[c] + (1 - d[c]) * vit) - rgb[c]) * k;
-    }
+    if (this.dropColEnv > 0.005) this.dropFarg(rgb, ctx.idx);
     return rgb;
+  }
+  /** FULL DROP: dropfärg per lampa och vit kärna i toppen (ägaren 10-08), blandas in med dropColEnv. Gäller alla lampor, också de som står still (scenicAnchor). */
+  private dropFarg(rgb: [number, number, number], idx: number): void {
+    const d = hsvToRgb(familySector(this.dropSector + idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
+    for (let c = 0; c < 3; c++) rgb[c] += ((d[c] + (1 - d[c]) * vit) - rgb[c]) * k;
   }
   /** RÅ DATA I EFFEKTDELEN (effects/radata.ts, ritningen steg 9): audio, basgolvet och punchen, banden, gravitationen, glittret. */
   private rd = new RaData();
@@ -633,6 +635,7 @@ export class EffectEngine {
       let rgb: [number, number, number]; let lampWantE: boolean | undefined;
       if (isAnchor) {
         rgb = this.lampColor(i, hsvToRgb(anchorHue, 1, 0.4 + 0.06 * Math.sin(t * 0.5 + i)));   // fast pelare, knappt levande andning
+        if (this.dropColEnv > 0.005) this.dropFarg(rgb, i);
       } else {
         ctx.lamp = i; const x = ctx.pos = this.lage[i]; ctx.hog = this.hog[i]; ctx.granne = this.granne[i];
         { const n = count, e = Math.min(i, n - 1 - i), side = i < n - 1 - i ? 0 : 1;   // e = avstånd till närmaste kant
