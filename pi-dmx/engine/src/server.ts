@@ -171,6 +171,7 @@ export async function startServer(
   };
 
   /** Fan out till alla anslutna klienter. Utan argument = aktuell config. */
+  let sandStund = deps.cfg.moment;   // stunden i den senast skickade configen (ramloopen)
   const broadcast = (payload?: unknown) => {
     const p: any = payload ?? { type: "config", config: deps.cfg };
     const s = JSON.stringify(p);
@@ -482,6 +483,7 @@ export async function startServer(
     // 2) Skicka varannan tick (20 Hz) — en sträng för alla klienter.
     if (++subTick < 2) return;
     subTick = 0;
+    if (deps.cfg.moment !== sandStund) { sandStund = deps.cfg.moment; broadcast(); }   // tårtan gick tillbaka av sig själv: sidans rattar följer med
     const clients = app.websocketServer.clients;
     if (clients.size === 0) {
       if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }

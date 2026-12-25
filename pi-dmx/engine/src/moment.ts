@@ -93,7 +93,7 @@ export class MomentLayer {
     let m: Moment = isMoment(cfg.moment) ? cfg.moment : "fest";
     if (m === "tartan") {
       if (this.live !== "tartan") { this.beforeTartan = this.live; this.tartanAt = nowWall; }
-      else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) { m = this.beforeTartan; cfg.moment = m; }
+      else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) m = pressMoment(cfg, this.beforeTartan);   // samma väg som knappen, så att stundens rattar följer med
     }
     this.puff = m === "forstadans" && this.live !== "forstadans";
     const fest = m === "fest" || m === "forfest" || m === "middag" || m === "karaoke";   // förfest, middag och karaoke = festens show (lagret av)
