@@ -11,7 +11,8 @@ export const urladdning: EffectDef = {
   render(c) {
     const n = Math.max(1, c.count);
     const age = c.sectionAgeMs / 1000;
-    const charge = Math.max(0, 0.9 - 0.3 * c.idx) * Math.exp(-age / (3 + 3 * c.idx));   // sista lampan börjar mörk
+    const plats = c.idx * 3 / Math.max(1, n - 1);   // trappan ritad för fyra lampor, utsträckt över raden
+    const charge = Math.max(0, 0.9 - 0.3 * plats) * Math.exp(-age / (3 + 3 * plats));   // sista lampan börjar mörk
     const bar = ((Math.floor(c.beatIdx / 4) % n) + n) % n;
     const bib = ((c.beatIdx % 4) + 4) % 4;
     const one = (bib === 0 && c.idx === bar) || (bib === 2 && c.idx === (bar + (n >> 1)) % n) ? 0.35 * Math.exp(-c.beatFrac / 0.4) : 0;
