@@ -8,7 +8,7 @@ const { defaultConfig } = await imp("config.js"), { EffectEngine } = await imp("
 const { byggMotor } = await imp("kedjan/skal.js"), { DmxOutput } = await imp("kedjan/output.js"), { pressMoment } = await imp("moment.js"), bas = await tomRam(imp, structuredClone(defaultConfig));
 const DT = 20, LAMPOR = 8, ROK = 64, PUFF = 1000, BPM = 120, MS = 60000 / BPM;
 /** KÄNT FEL som väntar på ägarens ord: skrivs ut men stoppar inte. Ta bort raden när det är rättat. */
-const KANDA = new Map(["blackout", "identifiera", "kalibrering", "stegtest", "walk-test"].map((l) => [`refräng i ${l}, sedan släpp`, "rok.ts ser inte partiet i mörkret, så refrängen räknas som ny vid släppet"]));
+const KANDA = new Map();   // provets namn -> skäl
 let roda = 0, antal = 0;
 const prov = (namn, fel) => { antal++; const k = KANDA.get(namn); if (fel && !k) roda++; if (fel) skriv(`${k ? "KÄNT" : "FEL "}  ${namn}: ${fel}${k ? " – " + k : ""}`); else if (k) skriv(`OBS   ${namn}: det kända felet syns inte längre, ta bort raden i KANDA`); };
 

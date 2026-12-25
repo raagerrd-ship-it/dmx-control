@@ -371,13 +371,14 @@ export class EffectEngine {
     }
   }
 
-  /** I MÖRKRET (blackout, testläge): grinden, energin och sektionens tak följer låten, annars tänds nivån från före släckningen. */
+  /** I MÖRKRET (blackout, testläge): grinden, energin, sektionens tak och rökens parti följer låten, annars tänds nivån från före släckningen. */
   private foljLaten(frame: Frame, v: DmxVal): void {
     this.stepTystnad(frame, this.rNowP, this.rDt);
     this.rDrive = this.silenceGate;
     this.stepEnergy(frame);
     this.takt.buildProg = frame.sectionBuildProg;
     this.stepSektionstak(frame, v, this.rNowWall, this.rDt);
+    this.rok.folj(frame.section ?? '');
   }
 
   /** RÖKENS BESLUT (rok.ts). Maskinens gränser ligger i output. Förfest och middag röker inte av sig själva. */

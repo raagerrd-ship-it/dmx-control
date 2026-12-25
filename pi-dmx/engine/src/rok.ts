@@ -37,6 +37,9 @@ export class Rok {
   nara = 0;
   private sec = '';             // senaste sektion (REFRANG = inträdet i high)
 
+  /** I MÖRKRET (blackout, testläge): partiet följs, annars räknas refrängen som ny när ljuset kommer tillbaka. */
+  folj(sec: string): void { if (sec) this.sec = sec; }
+
   /** EN RUTA. Händelserna gäller rutan de kommer i (ingen hålltid). auto = "rök på drop" (fog.onDrop). */
   step(auto: boolean, drop: boolean, mini: boolean, sec: string, knapp: boolean, effekt: boolean, stund: boolean): void {
     const refrang = sec === 'high' && this.sec !== '' && this.sec !== 'high';
