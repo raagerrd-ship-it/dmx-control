@@ -7,7 +7,7 @@
  *
  * Two threads:
  *   - main:   Unix socket receive, updates shared universe buffer.
- *   - tx:     SCHED_FIFO, 40 Hz refresh loop. Also pushed early on new frame.
+ *   - tx:     SCHED_FIFO, sends each new frame, at most 200 per second, else repeats at 125 Hz.
  *
  * Design notes:
  *   - Break generated via ioctl(TIOCSBRK) + clock_nanosleep + TIOCCBRK,
@@ -17,7 +17,7 @@
  *   - MAX485 DE/RE tied HIGH in hardware; no GPIO toggling here.
  *   - Trigger-driven: main thread signals the tx thread via a condvar
  *     when a new frame arrives, so we push it out immediately after the
- *     current frame finishes instead of waiting for the next 25 ms tick.
+ *     current frame finishes, at least 5 ms after the previous one started.
  *   - Refresh continues autonomously even if Node stops sending (DMX
  *     spec requires continuous refresh to keep fixtures responsive).
  *   - An engine that is gone (socket closed) or silent for ENGINE_SILENT_MS
@@ -57,7 +57,9 @@
 #define BREAK_US        100
 #define MAB_US          12
 #define MBB_US          50        /* mark-between-breaks (post-frame idle) */
-#define REFRESH_HZ_CAP  200       /* safe upper bound for typical fixtures */
+#define REFRESH_HZ_CAP  200       /* safe upper bound for typical fixtures: at least 5 ms from break to break */
+#define REPEAT_US       8000      /* no new frame: the last one is repeated 8 ms after its break (125 Hz) */
+#define DRAIN_POLLS     40        /* 2 ms late, then tcdrain */
 #define BYTE_US         44        /* 1 start + 8 data + 2 stop @ 250k */
 /* The engine sends at least every 20 ms, also without audio (index.ts fallback).
  * Longest measured event-loop stall on the box: 215 ms. */
@@ -129,6 +131,22 @@ static int set_rt_priority(int prio) {
     return 0;
 }
 
+/* Wait until the last stop bit has left the UART. tcdrain does the same but looks once per kernel tick (4 ms):
+ * a 3 ms frame took 8 ms (measured 2026-12-25). Sleep through the bytes, then ask the UART every 50 us. A break
+ * before the UART is empty would cut the frame, so the time alone is never trusted. */
+static void drain(int fd, const struct timespec *start, int frame_bytes) {
+    struct timespec t = *start;
+    ts_add_ns(&t, frame_bytes * BYTE_US * 1000L);
+    clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, NULL);
+    for (int i = 0; i < DRAIN_POLLS; i++) {
+        int lsr = 0;
+        if (ioctl(fd, TIOCSERGETLSR, &lsr) < 0) break;
+        if (lsr & TIOCSER_TEMT) return;
+        sleep_ns(50 * 1000L);
+    }
+    ioctl(fd, TCSBRK, 1);  /* == tcdrain(fd): UART late or not answering */
+}
+
 /* One DMX frame: break + MAB + data + drain. */
 static void send_frame(int fd, const uint8_t *frame, int frame_bytes) {
     ioctl(fd, TIOCSBRK, 0);
@@ -138,12 +156,14 @@ static void send_frame(int fd, const uint8_t *frame, int frame_bytes) {
     /* Loopa write:en — en kort/EINTR-write skulle annars skicka en trunkerad
      * DMX-ram; skriv tills alla bytes gått ut. */
     ssize_t off = 0;
+    struct timespec start;
+    clock_gettime(CLOCK_MONOTONIC, &start);
     while (off < frame_bytes) {
         ssize_t w = write(fd, frame + off, (size_t)(frame_bytes - off));
         if (w < 0) { if (errno == EINTR) continue; perror("write"); break; }
         off += w;
     }
-    ioctl(fd, TCSBRK, 1);  /* == tcdrain(fd) */
+    drain(fd, &start, frame_bytes);
 }
 
 static void *tx_thread(void *arg) {
@@ -155,9 +175,7 @@ static void *tx_thread(void *arg) {
     frame[0] = 0x00;  /* DMX null start code */
 
     const long min_period_ns = 1000000000L / REFRESH_HZ_CAP;
-
-    struct timespec next;
-    clock_gettime(CLOCK_MONOTONIC, &next);
+    struct timespec earliest, repeat;
 
     while (g_running) {
         /* Snapshot current universe + slot count via seqlock: gör om kopian om
@@ -180,25 +198,24 @@ static void *tx_thread(void *arg) {
         } while (g_running);
 
         int frame_bytes = 1 + slots;
+        clock_gettime(CLOCK_MONOTONIC, &earliest);
+        repeat = earliest;
+        ts_add_ns(&earliest, min_period_ns);
+        ts_add_ns(&repeat, REPEAT_US * 1000L);
         send_frame(fd, frame, frame_bytes);
+        sleep_ns(MBB_US * 1000L);
 
-        /* Frame period = actual wire time + MBB, but capped to REFRESH_HZ_CAP.
-         * At 24 slots: ~1.2 ms wire → capped to 5 ms (200 Hz).
-         * At 512 slots: ~22.7 ms wire → runs at ~44 Hz naturally. */
-        long wire_ns = (long)(BREAK_US + MAB_US + frame_bytes * BYTE_US + MBB_US) * 1000L;
-        long period_ns = wire_ns > min_period_ns ? wire_ns : min_period_ns;
-        ts_add_ns(&next, period_ns);
+        /* A new frame goes out at once, but never sooner than min_period_ns after the last break. A frame that came
+         * while the wire was busy waits here, and the newest one is copied above. 512 slots: ~22.7 ms, ~44 Hz. */
+        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &earliest, NULL);
 
         pthread_mutex_lock(&g_trigger_mtx);
         while (g_running && !g_trigger_pending) {
-            if (pthread_cond_timedwait(&g_trigger_cv, &g_trigger_mtx, &next)
+            if (pthread_cond_timedwait(&g_trigger_cv, &g_trigger_mtx, &repeat)
                 == ETIMEDOUT) break;
         }
         g_trigger_pending = 0;
         pthread_mutex_unlock(&g_trigger_mtx);
-
-        /* If a trigger arrived, reset the deadline so we don't burst-send */
-        clock_gettime(CLOCK_MONOTONIC, &next);
     }
 
     /* Last frames before exit: zeros, for fixtures that hold the last value. */

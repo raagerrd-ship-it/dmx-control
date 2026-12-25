@@ -84,5 +84,5 @@ static int x_close(int f){ if(f!=99999) closesocket(f); return 0; }
 #define O_NOCTTY 0
 #define O_CLOEXEC 0
 struct termios2{ int c_cflag,c_iflag,c_oflag,c_lflag,c_ispeed,c_ospeed; };
-enum{CBAUD=1,CSIZE=2,PARENB=4,CRTSCTS=8,BOTHER=16,CS8=32,CSTOPB=64,CLOCAL=128,CREAD=256,TCGETS2=0,TCSETS2=0,TIOCSBRK=0,TIOCCBRK=0,TCSBRK=0};
+enum{CBAUD=1,CSIZE=2,PARENB=4,CRTSCTS=8,BOTHER=16,CS8=32,CSTOPB=64,CLOCAL=128,CREAD=256,TCGETS2=0,TCSETS2=0,TIOCSBRK=0,TIOCCBRK=0,TCSBRK=0,TIOCSERGETLSR=0,TIOCSER_TEMT=0,TIMER_ABSTIME=1};
 #define ioctl(a,b,c) ((void)(c),0)
