@@ -11,6 +11,7 @@ const rise = makeRise(0.1);   // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de ef
 export const split: EffectDef = {
   key: "split", label: "Klyvning", tier: "full", section: ["high"], toggle: true,
   desc: "Inre lampor tung bas-matta, yttre lampor gnistrande diskant-anslag.",
+  nolla: rise.nolla,
   render(c) {
     const isOuter = c.group === 1;   // inre/yttre eller jamn/udda (c.grouping)
     if (isOuter) {

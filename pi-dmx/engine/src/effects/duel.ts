@@ -18,6 +18,7 @@ function env(i: number, now: number, x: number): number {
 export const duel: EffectDef = {
   key: "duel", label: "Duell", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"], toggle: true,
   desc: "Kick ropar i palettfargen, virveln svarar i kontrastfargen - med eko.",
+  nolla() { val.length = 0; at.length = 0; },
   render(c) {
     const d = c.drum;
     const isOuter = c.group === 1;   // inre/yttre eller jamn/udda (c.grouping)

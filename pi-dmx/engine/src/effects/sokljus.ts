@@ -8,10 +8,10 @@ const st = { at: 0, from: 0, to: 0, moveAt: 0, step: -1, sect: 4, reveal: 0, sPr
 export const sokljus: EffectDef = {
   key: "sokljus", label: "Sökljuset", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["break", "intro", "low"],
   desc: "En stråle byter lampa varje takt; på virveln blinkar hela raden kort i strålens färg.",
+  nolla() { st.reveal = 0; st.sPrev = 0; },   // turen (from, to, seed) går vidare
   render(c) {
     const n = Math.max(1, c.count);
     if (c.now !== st.at) {
-      if (c.now - st.at > 1000) { st.reveal = 0; st.sPrev = 0; }   // ny gång på scenen: förra blinken är slut
       const dt = st.at > 0 ? Math.min(0.2, Math.max(0, (c.now - st.at) / 1000)) : 0.025; st.at = c.now;
       const step = c.mclk(4, 2.5);
       if (step !== st.step) {

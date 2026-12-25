@@ -125,6 +125,13 @@ export class EffectEngine {
   private belowSince = 0;   // tystnadsgrindens klocka
   private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // kulörtoningen per lampa
   private readonly ram = new EffektRam<Mode>(undefined, 0.001);   // övertoningen mellan effekter (samma fil som lotus)
+  private readonly spelar: Mode[] = [];   // effekterna i förra rutan
+  /** EFFEKTENS MINNE rensas när den byts in, på det här enda stället (types.ts nolla). */
+  private rensaMinnet(): void {
+    const ps = this.ram.poster, sp = this.spelar;
+    for (let i = 0; i < ps.length; i++) if (!sp.includes(ps[i].effekt)) EFFECT_MAP.get(ps[i].effekt)?.nolla?.();
+    sp.length = ps.length; for (let i = 0; i < ps.length; i++) sp[i] = ps[i].effekt;
+  }
   private blackOn = new Uint8Array(64); private blackAt = new Float64Array(64);   // uttryckligt svart per lampa
 
   private inputLowSince = 0;   // tyst sedan (ms)
@@ -371,6 +378,7 @@ export class EffectEngine {
 
   /** I MÖRKRET (blackout, testläge): grinden, energin, sektionens tak och rökens parti följer låten, annars tänds nivån från före släckningen. */
   private foljLaten(frame: Frame, v: DmxVal): void {
+    this.spelar.length = 0;   // effekten börjar om efter mörkret
     this.stepTystnad(frame, this.rNowP, this.rDt);
     this.rDrive = this.silenceGate;
     this.stepEnergy(frame);
@@ -434,6 +442,7 @@ export class EffectEngine {
     // ÖVERTONINGEN mellan effekter (0 = direkt byte). Drop och minidrop slår alltid direkt.
     this.ram.steg(effMode, dtSec * 1000, this.cfg.mode === "smart" ? Math.max(0, Math.min(3000, this.cfg.lookFadeMs ?? 0)) : 0,
       dropHit || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < v.miniBangUntil || nowWall < v.dropBangUntil);
+    this.rensaMinnet();
     this.fyllKontext(frame, v, takt.showTime, count, audio, nowP);
     const ordSel = (v.lookNr * 3 + (takt.beatCounter >> 5)) & 3;
 

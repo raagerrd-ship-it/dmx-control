@@ -42,14 +42,15 @@ export const soft = (f: number, rise: number, tau: number) => { if (f < rise) { 
 
 /** MJUK UPPGÅNG FÖR RÅA ENVELOPES (11-02): onset/trumenveloper hoppar från 0 till fullt på en ruta (AV/PÅ). En smoother per effekt
  *  håller ett värde per lampa och låter det STIGA med tidskonstanten `riseS`; nedgången följer direkt (motorns uttoning tar fallet).
- *  Anropas en gång per lampa och ruta med effektens lampindex och c.now (ms). */
+ *  Anropas en gång per lampa och ruta med effektens lampindex och c.now (ms). nolla: effektens nolla (types.ts). */
 export function makeRise(riseS: number) {
   const val: number[] = [], at: number[] = [];
-  return (i: number, now: number, x: number): number => {
+  const steg = (i: number, now: number, x: number): number => {
     const prev = val[i] ?? 0, dt = Math.max(0, Math.min(0.2, (now - (at[i] ?? now)) / 1000));
     const y = x <= prev ? x : prev + (x - prev) * Math.min(1, dt / riseS);
     val[i] = y; at[i] = now; return y;
   };
+  return Object.assign(steg, { nolla: (): void => { val.length = 0; at.length = 0; } });
 }
 
 /** SLÄCKT: effekternas 0/0/0, en gång i stället för en ny array per lampa. Läses bara (motorn kopierar effektens färg). */

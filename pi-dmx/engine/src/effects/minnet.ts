@@ -10,6 +10,7 @@ const st = { at: 0, mem: new Map<number, number>(), firstIdx: -1, lastIdx: -1, l
 export const minnet: EffectDef = {
   key: "minnet", label: "Minnet", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"], toggle: true,
   desc: "Första refrängen improviserar ett mönster per slag - nästa refräng får exakt samma koreografi.",
+  nolla() { st.lastBeat = -1e9; },   // mönstren står kvar: nästa refräng ska få samma koreografi
   render(c) {
     if (c.now !== st.at) {
       st.at = c.now;

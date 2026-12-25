@@ -100,5 +100,8 @@ export interface EffectDef {
   section?: string[];   // delar av låten effekten passar i. Otaggad = alla
   drives?: ChannelRole[];   // specialenheter effekten driver. Sidan gråar ut den när ingen är kopplad
   exact?: ChannelRole[];   // roller där önskemålet är hela värdet, utan motorns golv
+  /** RENSA MINNET: motorn kör den när effekten byts in. Har effekten egna variabler utanför render ska nivåer, toningar och klockor nollas här.
+   *  Bara det som ska bli olika varje gång (turen, slumpen) eller kännas igen (Minnets mönster) får stå kvar. */
+  nolla?: () => void;
   render: (c: EffectContext) => [number, number, number];   // en lampa, 0..1. Svaret kopieras direkt: återanvänd gärna arrayen
 }

@@ -12,6 +12,7 @@ export const airglow: EffectDef = {
   key: "airglow", label: "Luft-glöd", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["intro", "break"],
   desc: "Nästan mörkt; varje cymbal/shaker/väsljud tänder en gnista i kanten.",
   flat: true,   // statiskt svep → kortare dwell
+  nolla: rise.nolla,
   render(c) {
     // 10-13 (effectDyn: spridning 0,27 - vilo-glöden 0,20 lyftes av motorns grundnivå (FX_FLOOR) till nästan fullt, så 'nästan mörkt'
     // var halvljust; råa onset-spikar (en hop lång) fladdrade): glöden 0,01-0,03, gnistorna från de mjukade enveloperna (trebleEnv/airEnv).
