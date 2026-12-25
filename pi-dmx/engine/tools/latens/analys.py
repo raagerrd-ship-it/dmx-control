@@ -6,7 +6,7 @@ try: sys.stdout.reconfigure(encoding='utf-8')
 except AttributeError: pass
 HOP, FS, BYTE_MS, HUVUD_MS = 128, 48000, 0.044, 0.112     # 8N2 vid 250 kbit/s; break 100 us + MAB 12 us (dmx-helper/main.c)
 STEG = ['Ljudkort och arecord', 'Kö i bunten', 'Analysen', 'Väntar på ljusrutan', 'Väntar på 100 Hz-taket', 'Ljuset räknas', 'Väntar i dmx-hjälparen', 'Sändningen på sladden']
-q = lambda x: [float(v) for v in (*np.percentile(x, [50, 95, 99]), np.max(x))] if len(x) else [float('nan')] * 4
+q = lambda x: [float(v) for v in (*np.percentile(x, [50, 95, 99]), np.max(x), np.min(x))] if len(x) else [float('nan')] * 5      # p50, p95, p99, max, min
 klocka = lambda ms: f'{int(ms // 60000):02d}:{ms % 60000 / 1000:05.2f}'
 
 def las_motor(p):
@@ -45,11 +45,15 @@ def fangsttid(S, B):
         x0 = hw[0]; f = np.polyfit(hw[ok] - x0, t[ok], 1); r = t - np.polyval(f, hw - x0)
         ok &= np.abs(r - np.median(r[ok])) < 4 * np.std(r[ok]) + 1e-9; f = np.polyfit(hw[ok] - x0, t[ok], 1); r = t - np.polyval(f, hw - x0)
         if grov: f[1] += np.min(r[ok])      # pekaren hoppar periodvis: den tidigaste avläsningen är den rätta
+        # Pi:ns klocka ställs av nätet medan vi mäter (sett 12-25: 20 -> 120 ppm på en gång), så linjen får följa med: medianen av resten var tredje sekund
+        fack = ((t - t[0]) // 3000).astype(int); kx, ky = zip(*[(np.median(hw[ok & (fack == k)]), np.median(r[ok & (fack == k)])) for k in np.unique(fack[ok])])
+        if grov: ky = np.zeros(len(kx))
+        r = r - np.interp(hw, kx, ky)
         i = np.searchsorted(B[:, 0], a[:, 0], 'right') - 1; inne = (i >= 0) & (i < len(B) - 1)
         if inne.sum() < 30: continue
         forsk = float(np.min(a[inne, 3] - B[i[inne], 1])); ko = (a[:, 2] - a[:, 3]) / FS * 1000
-        ut.append((t[0] - 1000, t[-1] + 1000, f, x0, forsk))
-        noter.append(dict(drift_ppm=(f[0] * FS / 1000 - 1) * 1e6, spridning_ms=float(np.percentile(np.abs(r[ok] - (np.min(r[ok]) if grov else 0)), 95)), forskjutning=forsk, grov=bool(grov), alsa_ko=q(ko), alsa_ko_min=float(np.percentile(ko, 5))))
+        ut.append((t[0] - 1000, t[-1] + 1000, f, x0, forsk, np.array(kx), np.array(ky)))
+        noter.append(dict(drift_ppm=(f[0] * FS / 1000 - 1) * 1e6, spridning_ms=float(np.percentile(np.abs(r[ok]), 95)), forskjutning=forsk, grov=bool(grov), alsa_ko=q(ko), pipe_ko=q((a[inne, 3] - B[i[inne], 1] - forsk) / FS * 1000), alsa_ko_min=float(np.percentile(ko, 5))))
     return ut, noter
 
 def rakna(mapp, kanaler=57):
@@ -62,7 +66,7 @@ def rakna(mapp, kanaler=57):
     i = np.searchsorted(B[:, 1], nr * HOP); r1 = np.searchsorted(rn, nr); skick = np.where(R[:, 5] > 0)[0]; j = np.searchsorted(rn[skick], nr)
     G, noter = fangsttid(S, B) if S else ([], [])
     c = np.full(len(nr), np.nan)
-    for t0, t1, f, x0, k in G: m = (H[:, 0] >= t0) & (H[:, 0] <= t1); c[m] = np.polyval(f, nr[m] * HOP + k - x0)
+    for t0, t1, f, x0, k, kx, ky in G: m = (H[:, 0] >= t0) & (H[:, 0] <= t1); x = nr[m] * HOP + k; c[m] = np.polyval(f, x - x0) + np.interp(x, kx, ky)
     metod = 'ljudkortets egen räknare'
     if not G:       # reserv: de tidigaste ankomsterna, raka linjen under dem (kön som alltid finns syns inte)
         metod = 'de tidigaste ankomsterna (kö som alltid finns syns INTE)'; x, y = nr * HOP, B[np.minimum(i, len(B) - 1), 0]; bl = np.arange(len(x)) // 1500; f = np.polyfit(x, y, 1)
@@ -81,6 +85,7 @@ def rakna(mapp, kanaler=57):
         n = min(len(T['brk']), len(T['tom'])); e = np.searchsorted(T['tom'], T['brk'][:-1]); g = e < len(T['tom']); upp = T['tom'][e[g]] - T['brk'][:-1][g]
         hj = dict(ram_ms=q(upp), sladd_ms=HUVUD_MS + (1 + kanaler) * BYTE_MS, ramar_per_s=float((len(T['brk']) - 1) / (T['brk'][-1] - T['brk'][0]) * 1000))
         inne = (w > T['ram'][0]) & (w < T['ram'][-1]); hj['egen_paverkan'] = [q((D[m, :6]).sum(1))[:2] for m in (inne, ~inne)]
+        per = np.diff(np.searchsorted(T['ram'], T['brk'])); hj['aldrig_ut'] = int(np.sum(np.maximum(per - 1, 0))); hj['lasta'] = len(T['ram'])
     D[:, 7] = HUVUD_MS + (1 + kanaler) * BYTE_MS
     nod = D[:, :6].sum(1); hela = nod + D[:, 6] + D[:, 7]; t0 = H[0, 0]
     sandt = np.diff(R[skick, 5]); kr = R[R[:, 2] > 0]; full = lambda m: [q(D[m, k][np.isfinite(D[m, k])]) for k in range(8)]
@@ -112,14 +117,16 @@ def rakna(mapp, kanaler=57):
     if g.any():
         for n, v, gr in (('motorn väntade på kärna (>= 3 ms per 0,1 s)', vant['motor'], 3), ('arecord väntade på kärna (>= 1 ms per 0,1 s)', vant['arecord'], 1), ('wifi (>= 50 kB per 0,1 s)', wifi, 50)):
             x = np.zeros(len(c), bool); x[g] = v[fk[g]] >= gr; U['varsta_procenten'][n] = [andel(topp, x), andel(~topp, x)]
-    U['varst'] = varst
+    fr = [k for k in range(len(vant.get('hjalpare', []))) if vant['hjalpare'][k] > 50]
+    U['hjalpare_stopp'] = [dict(tid=klocka(st[k + 1] - vant['hjalpare'][k] - t0) if st[k + 1] >= t0 else 'före mätningen', ms=float(vant['hjalpare'][k])) for k in fr]; U['sampla_minuter'] = float((st[-1] - st[0]) / 60000) if len(st) else 0
+    U['varst'] = varst; U['bunt_ms'] = q(bunt[1:])
     np.concatenate([[HOP, FS], np.floor(H[:112500, 0])]).astype('<f8').tofile(os.path.join(mapp, 'hoppklocka.f64'))      # klockjittret: samma format som jitter.py läser
     return U, D, nod, hela, kick, (H[:, 0] - t0) / 1000
 
 def text(U):
-    r = lambda v: '   '.join('    -' if x != x else f'{x:5.1f}' for x in v); L = []
+    r = lambda v: '   '.join('    -' if x != x else f'{x:5.2f}' for x in (v[4], *v[:4])); L = []
     L.append(f"{U['minuter']:.1f} min, {U['hopp']} ljudbitar, {U['kickar']} kickar, {U['kanaler']} kanaler. Fångsttiden ur {U['metod']}."); L.append('')
-    L.append('ms                            ALLA LJUDBITAR                  KICKAR'); L.append('                           p50     p95     p99   värst     p50     p95     p99   värst')
+    kol = '  min    p50     p95     p99     max'; L.append(f"{'ms':26}{'ALLA LJUDBITAR':41}KICKAR"); L.append(f"{'':25}{kol}   {kol}")
     for n, v in U['steg'].items(): L.append(f"{n:24}{r(v['alla'])}   {r(v['kick'])}")
     L.append(f"{'Till sock.write':24}{r(U['till_write']['alla'])}   {r(U['till_write']['kick'])}"); L.append(f"{'HELA VÄGEN UT':24}{r(U['hela']['alla'])}   {r(U['hela']['kick'])}"); L.append('')
     if U['hjalparen']: h = U['hjalparen']; L.append(f"Hjälparen: en ram tar {h['ram_ms'][0]:.1f} ms (p95 {h['ram_ms'][1]:.1f}, värst {h['ram_ms'][3]:.1f}), på sladden {h['sladd_ms']:.2f} ms. {h['ramar_per_s']:.0f} ramar/s.")
@@ -128,6 +135,12 @@ def text(U):
     s = U['sandning']; L.append(f"Motorn skickar {s['per_s']:.0f} ramar/s, mellanrum p50 {s['mellan_ms'][0]:.1f} ms, p95 {s['mellan_ms'][1]:.1f}, värst {s['mellan_ms'][3]:.1f}; {100 * s['andel_over_12ms']:.0f} % över 12 ms.")
     k = U['kickrutor']; L.append(f"Kickens egen ruta: {k['antal']} st, {k['direkt']} skickade direkt, {k['taket']} stoppade av 100 Hz-taket, {k['sockeln']} av full sockel. Full sockel totalt: {U['sockelko']} av {U['rutor']} rutor.")
     for f in U['fangst']: L.append(f"Ljudkortet: drift {f['drift_ppm']:+.0f} ppm (borträknad), avläsningen ±{f['spridning_ms']:.2f} ms, kö i bufferten p5 {f['alsa_ko_min']:.1f} p50 {f['alsa_ko'][0]:.1f} p95 {f['alsa_ko'][1]:.1f} värst {f['alsa_ko'][3]:.1f} ms (0-2,7 = ingen kö), förskjutning {f['forskjutning']:.0f} sampel{', grov pekare' if f['grov'] else ''}.")
+    L.append(''); L.append('KÖERNA, ms                 min    p50     p95     p99     max')
+    for f in U['fangst']: L.append(f"{'Ljudkortets buffert':24}{r(f['alsa_ko'])}   (0-2,7 = ingen kö, en period fylls)"); L.append(f"{'arecord till motorn':24}{r(f['pipe_ko'])}")
+    L.append(f"{'Ljud per leverans':24}{r(U['bunt_ms'])}   (2,67 = en bit i taget)"); L.append(f"Sockeln till hjälparen: full vid {U['sockelko']} av {U['rutor']} rutor.")
+    if U['hjalparen']: L.append(f"Hjälparen: {U['hjalparen']['aldrig_ut']} av {U['hjalparen']['lasta']} ramar byttes ut av en nyare innan de hann sändas.")
+    if U['sampla_minuter']: L.append(f"Hjälparen stod helt still {len(U['hjalpare_stopp'])} gånger på {U['sampla_minuter']:.1f} min: " + (', '.join(f"{x['tid']} ({x['ms']:.0f} ms)" for x in U['hjalpare_stopp']) or 'inga stopp'))
+    L.append('Räknat, inte mätt: sändningen på sladden. Ingår inte: kodeken (0,4 ms enligt databladet), I2S-buffertens rest, kickens igenkänning i analysatorn, lamporna.')
     if U['omstarter']: L.append(f"OBS: arecord startade om {U['omstarter']} gånger; bara den längsta biten är räknad.")
     L.append(''); L.append('Vid de värsta 1 % (jämfört med resten):')
     for n, (a, b) in U['varsta_procenten'].items(): L.append(f'  {n}: {a:.0f} % (resten {b:.0f} %)')
