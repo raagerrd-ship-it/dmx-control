@@ -371,7 +371,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     if (!beatLocked(frame)) this.taktSedan = NaN;
     else if (!(this.taktSedan === this.taktSedan) || Math.abs(frame.bpm - this.taktBpm) > TAKT_SAKER.andel * this.taktBpm) { this.taktSedan = nowWall; this.taktBpm = frame.bpm; }
     v.takt = beatLocked(frame) && nowWall - this.taktSedan >= TAKT_SAKER.ms;
-    if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) return v;   // blackout/testläge: effekten visar mörkt/testläget (som förr)
+    if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) { this.foljRaknarna(frame); return v; }   // blackout/testläge: effekten visar mörkt/testläget (som förr)
     this.beatTrust = frame.beatTrust ?? 0;
     let dropHit = this.stepDrop(frame);
     const dropActive = nowWall < this.dropBangUntil;
@@ -389,7 +389,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     if (utanDrop) { dropHit = false; this.dropBangUntil = 0; this.dropLiftUntil = 0; }
     if (utanMini) { this.miniBangUntil = 0; this.miniLiftUntil = 0; }
     const hasBeat = v.takt;
-    v.effekt = this.cfg.mode === "smart" ? this.stepDirigent(info, frame, dropHit, hasBeat) : this.cfg.mode;
+    if (this.cfg.mode === "smart") v.effekt = this.stepDirigent(info, frame, dropHit, hasBeat);
+    else { v.effekt = this.cfg.mode; this.foljSektionsraknarna(frame); }
     this.stepPalette(frame, slag);
     { const dtMs = info.dt * 1000; let cell = this.lookPlayMs.get(this.smartMode); if (!cell) this.lookPlayMs.set(this.smartMode, cell = new Float64Array(1)); cell[0] += dtMs; }   // SPELTIDEN (pickLook: minst spelad)
     // FRASRÄKNAREN (FRAS läser den nästa ruta): samma formel som effektens takträknare (EN TAKTRÄKNARE r0/a1r, effects.ts).
@@ -404,6 +405,18 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     v.lookNr = this.smartCount;
     return v;
   }
+
+  /** Blackout och testläge: det som händer i låten under tiden är förbi när ljuset kommer tillbaka (inget gammalt drop eller lyft). */
+  private foljRaknarna(frame: Frame): void {
+    this.lastDropCount = frame.dropCount; this.lastDemoted = frame.dropDemoted; this.lastSpaced = frame.dropSpaced;
+    this.lastStopCount = frame.stopCount; this.lastMiniBack = frame.dropMiniBack;
+    const sec = frame.section ?? '';
+    if (sec !== '') this.prevRawSec = sec;
+    if (sec === 'high') this.lastHighWall = this.rNowWall;
+    this.foljSektionsraknarna(frame);
+  }
+  /** Räknarna som bara läget smart läser (stepDirigent): följs även när en fast look är vald. */
+  private foljSektionsraknarna(frame: Frame): void { this.lastBuildStart = frame.dropBuildCount; this.lastMiniSeen = frame.miniDropCount; }
 
   /** Valet bland topp-kandidaterna: den som spelats minst sedan start (ALLA LOOKER b; gyllene snittets turordning borttagen 10-10). */
   private pickLook(top: { m: Mode }[]): Mode {
