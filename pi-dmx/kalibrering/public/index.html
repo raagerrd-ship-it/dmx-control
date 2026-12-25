@@ -20,6 +20,7 @@
 <body>
 <!-- HYRARENS SIDA (ägaren 12-13: "för dom skall det mer vara en enkel autouse"). Tre mätningar, sedan ställs mixerns
      nio band av sig själva. Inga tal och inga val; allt som ska ställas en gång ligger på ägarens sida /setup. -->
+<a class="till" href="./">‹ Till ljuset</a>
 <h1>Ljudet</h1>
 <div class="card">
   <h2>Ställ in ljudet efter rummet</h2>
@@ -39,6 +40,7 @@
 
 <script src="mat.js"></script>
 <script>
+document.querySelector(".till").href = "http://" + location.hostname + "/";   // boxens sida ligger på vanlig http, port 80
 const $ = (id) => document.getElementById(id), PLATSER = 3, RAKT = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 let matningar = [], installt = false, mixer = false;
 function status(t, fel) { $("status").textContent = t; $("status").className = fel ? "fel" : ""; }
@@ -63,6 +65,7 @@ async function mat() {
   try {
     if (!matningar.length) {   // en ny omgång börjar från raka band, så två omgångar läggs aldrig på varandra
       if (installt && !confirm("Mäta om? Inställningen som gäller nu tas bort.")) return;
+      visaMixer(await (await fetch("api/lage")).json());   // mixern kan ha kopplats in sedan sidan öppnades
       if (mixer) await post("api/band", { db: RAKT });
       installt = false; visa();
     }
@@ -84,6 +87,7 @@ $("rakt").onclick = async () => {
   catch (e) { status(felText(e), true); }
 };
 
+function visaMixer(l) { mixer = l.mixer; visaDiskant(l); }
 // Diskantratten: sänker 2-8 kHz ovanpå rummets inställning. Visas bara när mixern är ansluten.
 function visaDiskant(l) {
   $("diskant").hidden = !l.mixer;
@@ -94,7 +98,7 @@ $("diskant").onclick = async (e) => {
   try { visaDiskant(await post("api/diskant", { steg: Number(e.target.dataset.s) })); } catch (err) { status(felText(err), true); }
 };
 // Vid start: finns mixern, och står en inställning redan kvar från förra gången?
-fetch("api/lage").then((r) => r.json()).then((l) => { mixer = l.mixer; installt = !!l.stallt && l.stallt.some((v) => v !== 0); visaDiskant(l); visa(); }).catch(() => {});
+fetch("api/lage").then((r) => r.json()).then((l) => { visaMixer(l); installt = !!l.stallt && l.stallt.some((v) => v !== 0); visa(); }).catch(() => {});
 visa();
 </script>
 </body>

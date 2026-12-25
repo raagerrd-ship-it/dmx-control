@@ -31,6 +31,7 @@
 <body>
 <!-- ÄGARENS SIDA (ägaren 12-13: "dessa tak mm skall väl ligga under /setup där jag går in ock sätter vissa saker").
      Korten ligger i den ordning man gör det i en ny lokal: mät, rätta riggen och mixern, sätt nivå och tak, sedan kvällens hjälp. -->
+<a class="till" href="./">‹ Till boxens inställningar</a>
 <h1>Ljudet · inställning</h1>
 <div id="mixer"><i></i><span></span><a href="./">Hyrarens sida</a></div>
 
@@ -91,13 +92,14 @@
 
 <script src="mat.js"></script>
 <script>
+document.querySelector(".till").href = "http://" + location.hostname + "/setup";   // boxens sida ligger på vanlig http, port 80
 const $ = (id) => document.getElementById(id);
 const matningar = [];   // svaren från servern, ett per plats
 function status(t, fel) { $("status").textContent = t; $("status").className = fel ? "fel" : ""; }
 // Besked för allt utom mätningen: syns längst ner i fyra sekunder, var man än är på sidan.
 let beskedT;
 function besked(t, fel) { const b = $("besked"); b.textContent = t; b.className = "syns" + (fel ? " fel" : ""); clearTimeout(beskedT); beskedT = setTimeout(() => (b.className = ""), 4000); }
-const gor = async (f) => { try { await f(); } catch (e) { besked(felText(e), true); } };
+const gor = async (f) => { try { if (!L) throw new Error("Boxen har inte svarat än. Försök igen strax."); await f(); } catch (e) { besked(felText(e), true); } };
 
 async function mat() {
   $("mat").disabled = true;

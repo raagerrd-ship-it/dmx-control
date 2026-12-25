@@ -29,6 +29,10 @@ const UT_ENHET = process.argv[2];   // för prov: en annan utgång, eller sonos:
 // Finns ingen motor (prov på datorn) händer inget.
 const MOTOR = "http://127.0.0.1";
 const motor = async (vag, kropp) => (await fetch(MOTOR + vag, { signal: AbortSignal.timeout(1500), ...(kropp ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(kropp) } : {}) })).json();
+/** ÄGARENS KOD (12-25, motorns pin.ts): kakan från boxens /setup följer med hit, och motorn säger om den gäller. Den egna datorn slipper. */
+const agare = async (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
+  || await fetch(MOTOR + "/api/pin", { headers: { cookie: req.headers.cookie || "" }, redirect: "error", signal: AbortSignal.timeout(1500) }).then((r) => r.json()).then((p) => p.agare === true, () => false);
+const AGARENS = new Set(["/setup", "/api/mikar", "/api/karaoke", "/api/fest", "/api/niva", "/api/begransare", "/api/mal"]);   // resten behöver hyrarens sida
 const tystILjuset = (ms) => motor("/api/input/tyst", { ms }).catch(() => {});
 fs.writeFileSync(SVEPFIL, wav(svep()));
 fs.mkdirSync(SPAR, { recursive: true });
@@ -99,6 +103,10 @@ const stallLjudlage = async (pa) => { await stallKaraoke(minne.mikar, pa); karao
 // Ett fel här hörs i högtalarna på full effekt, därför en gräns också i servern och inte bara på sidan.
 const NIVA_START = -20, NIVA_STEG = 5;
 
+/** Råljudet är knappt 1 MB per mätning: de senaste hundra ligger kvar så att de går att räkna om. Svaren (json) sparas alla. */
+const RAA_KVAR = 100;
+const gallra = () => fs.readdirSync(SPAR).filter((f) => f.endsWith(".pcm")).sort().slice(0, -RAA_KVAR).forEach((f) => fs.unlinkSync(path.join(SPAR, f)));
+
 let spelar = false;
 function spelaSvep() {
   if (SONOS) return spelaSonos();
@@ -126,6 +134,10 @@ async function svara(req, res) {
     const url = req.url.split("?")[0];
     // "/" är hyrarens enkla sida, "/setup" ägarens (ägaren 12-13: tak, mål och rattar hör hemma under /setup).
     const SIDOR = { "/": ["index.html", "text/html"], "/index.html": ["index.html", "text/html"], "/setup": ["setup.html", "text/html"], "/mat.js": ["mat.js", "text/javascript"], "/stil.css": ["stil.css", "text/css"] };
+    if (AGARENS.has(url) && !(await agare(req))) {
+      if (req.method !== "GET") return json(res, 401, { ok: false, fel: "Ägarens kod krävs. Öppna boxens sida /setup först." });
+      res.writeHead(302, { location: "http://" + (req.headers.host || "").replace(/:\d+$/, "") + "/setup", "cache-control": "no-store" }); return res.end();   // koden skrivs på boxens sida
+    }
     if (req.method === "GET" && SIDOR[url]) {
       res.writeHead(200, { "content-type": SIDOR[url][1] + "; charset=utf-8", "cache-control": "no-store" });
       return res.end(fs.readFileSync(path.join(HAR, "public", SIDOR[url][0])));
@@ -141,7 +153,7 @@ async function svara(req, res) {
       return json(res, 200, { ok: true, sek: svepSek() });
     }
     if (req.method === "POST" && url === "/api/matning") {   // rå 16-bitars mono, takten i x-rate
-      const b = await kropp(req, 4 << 20), rate = Number(req.headers["x-rate"]);
+      const b = await kropp(req, 2 << 20), rate = Number(req.headers["x-rate"]);
       if (!(rate >= 8000 && rate <= 96000)) return json(res, 400, { ok: false, fel: "x-rate saknas" });
       const y = new Float64Array(b.length >> 1);
       for (let i = 0; i < y.length; i++) y[i] = b.readInt16LE(i * 2) / 32768;
@@ -150,6 +162,7 @@ async function svara(req, res) {
       let telefon = null; try { telefon = JSON.parse(decodeURIComponent(req.headers["x-telefon"] || "null")); } catch {}
       fs.writeFileSync(path.join(SPAR, namn + ".pcm"), b);   // rå inspelning sparas, så att mätningen går att räkna om
       fs.writeFileSync(path.join(SPAR, namn + ".json"), JSON.stringify({ rate, telefon, ...svar }, null, 1));
+      gallra();
       return json(res, 200, { namn, ...svar });
     }
     if (req.method === "GET" && url === "/api/lage") return json(res, 200, await lage());
@@ -219,6 +232,7 @@ if (fs.existsSync(cert) && fs.existsSync(key)) {
   });
   net.createServer((s) => {
     s.on("error", () => {});
-    s.once("data", (b) => { s.pause(); s.unshift(b); (b[0] === 22 ? saker : vidare).emit("connection", s); process.nextTick(() => s.resume()); });
+    s.setTimeout(10000, () => s.destroy());   // en uppkoppling som aldrig säger något
+    s.once("data", (b) => { s.setTimeout(0); s.pause(); s.unshift(b); (b[0] === 22 ? saker : vidare).emit("connection", s); process.nextTick(() => s.resume()); });
   }).listen(8443, () => console.log("telefonen: https://<adress>:8443"));
 } else console.log("cert.pem och key.pem saknas - ingen https, telefonen kan inte mäta");

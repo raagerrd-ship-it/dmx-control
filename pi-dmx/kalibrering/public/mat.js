@@ -24,11 +24,15 @@ async function matEnGang(status) {
     const s = stream.getAudioTracks()[0].getSettings();
     ctx = new AudioContext({ sampleRate: 48000 });
     const kod = "class R extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('r',R)";
-    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([kod], { type: "application/javascript" })));
+    const modul = URL.createObjectURL(new Blob([kod], { type: "application/javascript" }));
+    try { await ctx.audioWorklet.addModule(modul); } finally { URL.revokeObjectURL(modul); }
     const kalla = ctx.createMediaStreamSource(stream), tar = new AudioWorkletNode(ctx, "r"), tyst = ctx.createGain(), bitar = [];
     tar.port.onmessage = (e) => bitar.push(e.data);
     tyst.gain.value = 0; kalla.connect(tar); tar.connect(tyst); tyst.connect(ctx.destination);   // måste nå utgången för att grafen ska gå
+    // iPhone kan låta ljudet stå still efter frågan om mikrofonen: väck det, och spela ingen ton om telefonen ändå inte spelar in.
+    if (ctx.state !== "running") await Promise.race([ctx.resume(), vanta(1500)]);
     await vanta(400);
+    if (!bitar.length) throw new Error("Telefonen började inte spela in.");
     status("En ton spelas. Stå still …"); matare(true);
     const sv = await (await fetch("api/svep", { method: "POST" })).json();
     if (!sv.ok) throw new Error(sv.fel);
