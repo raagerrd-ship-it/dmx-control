@@ -623,6 +623,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         if ((frame.profile.bassline ?? 0) >= EKO_BASS && this.smartMode !== 'eko' && lastLookBeforeSwitch !== 'eko' && !BUILD_LOOKS.includes(this.smartMode)
             && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high' && !md) this.smartMode = 'eko';
         if (secKey) this.manus.set(secKey, this.smartMode);   // LÅTMANUS: sektionstypens look resten av laten
+        if (secKey === this.carryKey) this.carryKey = '';   // nya låten har valt sin egen look (dropen mitt i refrängen): den burna är ersatt, inget att släppa
         if (secKey) { const h = this.manusHist.get(secKey) ?? []; if (!h.includes(this.smartMode)) h.push(this.smartMode); this.manusHist.set(secKey, h); }
         }
         this.buildLookAt = BUILD_LOOKS.includes(this.smartMode) ? nowWall : 0;   // BUILD SOM HÅLLER: när build-looken började
