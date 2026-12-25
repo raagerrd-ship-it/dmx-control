@@ -621,7 +621,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // EKO FÖRST VID TYDLIG BASGÅNG (ägaren i ladan 10-11: basslaget som glider genom lamporna som en våg -> 'ja' till förstaval):
         // bassline >= 0,6 (där eko själv följer basnoterna) -> eko, utom i build, efter drop, eller om eko just gick.
         if ((frame.profile.bassline ?? 0) >= EKO_BASS && this.smartMode !== 'eko' && lastLookBeforeSwitch !== 'eko' && !BUILD_LOOKS.includes(this.smartMode)
-            && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high' && !md) this.smartMode = 'eko';
+            && this.switchWhy !== 'drop' && this.cfg.rotation?.eko !== false && frame.section !== 'high' && secKey !== 'high' && !md && !calm && req('eko')) { this.smartMode = 'eko'; console.log('[dirigent] tydlig basgang: "eko" i stallet'); }
         if (secKey) this.manus.set(secKey, this.smartMode);   // LÅTMANUS: sektionstypens look resten av laten
         if (secKey === this.carryKey) this.carryKey = '';   // nya låten har valt sin egen look (dropen mitt i refrängen): den burna är ersatt, inget att släppa
         if (secKey) { const h = this.manusHist.get(secKey) ?? []; if (!h.includes(this.smartMode)) h.push(this.smartMode); this.manusHist.set(secKey, h); }
