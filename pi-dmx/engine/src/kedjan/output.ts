@@ -101,12 +101,12 @@ export function keepLit(fx: FixtureConfig | undefined, rgb: [number, number, num
   if (m < mL) { const g = mL / Math.max(1e-9, m); rgb[0] *= g; rgb[1] *= g; rgb[2] *= g; }
 }
 /** Kulörtoningen: skriv glidkulören o i rgb med SAMMA LJUS på lampan som rgb (kanalsumman efter lampans kurva). false = går inte
- *  (någon kanal skulle gå över rgb:s starkaste, eller o är svart) - rgb orörd, motorn byter skarpt. */
+ *  (o skulle behöva höjas: den ger mindre ljus än rgb, eller är svart) - rgb orörd, motorn byter skarpt. o skalas alltså bara ner. */
 export function sameLight(fx: FixtureConfig | undefined, rgb: [number, number, number], o: [number, number, number]): boolean {
-  const r = rgb[0], g = rgb[1], b = rgb[2], v = r > g ? (r > b ? r : b) : (g > b ? g : b);
+  const r = rgb[0], g = rgb[1], b = rgb[2];
   const G = lampGamma(fx), so = o[0] ** G + o[1] ** G + o[2] ** G;
   const k = so > 0 ? ((r ** G + g ** G + b ** G) / so) ** (1 / G) : 0;
-  if (k * v > v * 1.0001 || k <= 0) return false;
+  if (k > 1.0001 || k <= 0) return false;
   rgb[0] = o[0] * k; rgb[1] = o[1] * k; rgb[2] = o[2] * k;
   return true;
 }
