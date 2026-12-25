@@ -253,7 +253,7 @@ choosing colours or timing in the output, it belongs in an effect.
 | Question | File |
 |---|---|
 | What exactly does the analyser tell? | `src/analyser.ts` (`interface Frame`) and `docs/analysator/` |
-| How does the conductor choose? | `src/kedjan/dmxDirigent.ts` |
+| How does the conductor choose? | `src/kedjan/dmxDirigent.ts` (when to switch), `dmxLookVal.ts` (which look), `dmxDropRegi.ts` (drops) |
 | How is the energy laid on? | `src/kedjan/heartbeat.ts` |
 | The rules for each block | [`ARCHITECTURE.md`](../ARCHITECTURE.md) |
 | Run a recording through the chain | `tools/dmxDump.mjs`, `tools/konsertReplay.mjs` |

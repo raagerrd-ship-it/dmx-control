@@ -253,7 +253,7 @@ färg eller timing i output hör det hemma i en effekt.
 | Fråga | Fil |
 |---|---|
 | Vad exakt berättar analysatorn? | `src/analyser.ts` (`interface Frame`) och `docs/analysator/` |
-| Hur väljer dirigenten? | `src/kedjan/dmxDirigent.ts` |
+| Hur väljer dirigenten? | `src/kedjan/dmxDirigent.ts` (när den byter), `dmxLookVal.ts` (vilken look), `dmxDropRegi.ts` (dropen) |
 | Hur läggs energin på? | `src/kedjan/heartbeat.ts` |
 | Reglerna för varje block | [`ARKITEKTUR.md`](../ARKITEKTUR.md) |
 | Kör en inspelning genom kedjan | `tools/dmxDump.mjs`, `tools/konsertReplay.mjs` |
