@@ -32,6 +32,7 @@ import type { DmxLjus } from "../effects.js";
 import type { DmxInfo } from "./input.js";
 import type { HeartbeatBlock } from "./motor.js";
 import type { DmxVal } from "./skal.js";
+import { Uttoning } from "./uttoning.js";   // håll och fall (delad med lotus)
 import { keepLit, lampLevel, lampFadeK, sameLight, FADE_MIN_S, MIN_ON_MS, CH_MIN_ON_MS } from "./output.js";
 
 /** BASEN SPRIDS (BASGANG, flyttad ur effects.ts): lamporna som inte är basnotens ledare faller tillbaka mellan basslagen. */
@@ -42,14 +43,14 @@ const tal = (v: unknown, d: number, lo: number, hi: number): number => (typeof v
 export class DmxHeartbeat implements HeartbeatBlock<DmxInfo, DmxVal, DmxLjus> {
   /** Fallets tidskonstant denna tick (s, i lampans ljus): cfg.fadeMinS, aldrig under FADE_MIN_S. */
   fallS = FADE_MIN_S;
-  private lvl = new Float32Array(64); private peakAt = new Float64Array(64); private chOnAt = new Float64Array(192); private ratio = new Float32Array(192);   // ljusstyrka + senaste kulör
+  private readonly ut = new Uttoning(new Float32Array(64)); private chOnAt = new Float64Array(192); private ratio = new Float32Array(192);   // ljusstyrka + senaste kulör
   private prev = new Float32Array(192); private fo: [number, number, number] = [0, 0, 0]; private fn: [number, number, number] = [0, 0, 0];   // förra rutans färg per lampa
   private minOn = MIN_ON_MS; private chMinOn = CH_MIN_ON_MS; private now = 0.5; private dt = 0.5;   // rutans klocka (ms) och längd (s): 0,5 = flyttal från start
   constructor(private readonly cfg: EngineConfig) {}
 
   steg(ljus: DmxLjus, pa: number, info: DmxInfo, _val: DmxVal): DmxLjus {
     // Blackout/testläge: inga lampor. Släck är släck: uttoningen börjar om från noll, så inget gammalt ljus kommer tillbaka när läget släpps.
-    if (ljus.lage !== 0) { for (let i = 0; i < this.lvl.length; i++) this.cut(i); return ljus; }
+    if (ljus.lage !== 0) { for (let i = 0; i < this.ut.niva.length; i++) this.cut(i); return ljus; }
     const cfg = this.cfg, fxs = info.lampor, rgb = ljus.rgb, svart = ljus.svart, fast = ljus.snabb, e = ljus.e, sprid = ljus.sprid, m0s = ljus.m0, st = ljus.stund;
     const own = ljus.own, md = ljus.md, bp = ljus.bp, grind = ljus.grind, drive = ljus.drive, mw = ljus.mw;
     this.tune(cfg, ljus.nu, ljus.dt);
@@ -77,15 +78,15 @@ export class DmxHeartbeat implements HeartbeatBlock<DmxInfo, DmxVal, DmxLjus> {
     this.fallS = tal(cfg.fadeMinS, FADE_MIN_S, FADE_MIN_S, 2); this.minOn = tal(cfg.minOnMs, MIN_ON_MS, 0, 500); this.chMinOn = tal(cfg.chMinOnMs, CH_MIN_ON_MS, 0, 500);
   }
   /** UTTRYCKLIGT SVART (effects.ts, ägaren 11-13 'svart är avstängd'): lampan släcks nu - ingen uttoning, inga hålltider kvar. */
-  private cut(i: number): void { const o = i * 3; this.lvl[i] = 0; this.peakAt[i] = 0; for (let c = 0; c < 3; c++) { this.chOnAt[o + c] = 0; this.ratio[o + c] = 0; this.prev[o + c] = 0; } }
+  private cut(i: number): void { const o = i * 3; this.ut.nolla(i); for (let c = 0; c < 3; c++) { this.chOnAt[o + c] = 0; this.ratio[o + c] = 0; this.prev[o + c] = 0; } }
   /** En lampa, en ruta: rgb (effektens färg x energin, 0..1) skrivs om på plats. Rutans klocka och längd kommer från tune. */
   private step(i: number, fx: FixtureConfig | undefined, rgb: [number, number, number], fast: boolean): void {
     const now = this.now, dtSec = this.dt;
     const mT = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]);
     // MINSTA PA-TID (output.ts MIN_ON_MS, agaren i ladan 10-10: "kan man ge effekterna en minsta tankt 'pa' tid? nu blev det lite
     // flimrande igen"): en nivå lampan nått hålls minst MIN_ON_MS innan uttoningen börjar - korta blixtar blir en puls. Upp direkt.
-    const holding = !fast && now - this.peakAt[i] < this.minOn;
-    const fall = holding ? this.lvl[i] : this.lvl[i] * lampFadeK(fx, dtSec, this.fallS), o = i * 3;   // tidskonstanten i lampans ljus (output.ts översätter)
+    const ut = this.ut, prevL = ut.niva[i], o = i * 3;
+    const fall = ut.fall(i, now, fast ? 0 : this.minOn, lampFadeK(fx, dtSec, this.fallS));   // tidskonstanten i lampans ljus (output.ts översätter)
     if (mT > 0) {
       // MINSTA PA-TID PER FARGKANAL (agaren 10-10: "lyser R sa far inte B bara komma igang under 100 ms"): en kanal som tands
       // halls tand minst CH_MIN_ON_MS (output.ts) med sin senaste andel av lampans ljus, aven om effekten slacker den direkt.
@@ -96,15 +97,15 @@ export class DmxHeartbeat implements HeartbeatBlock<DmxInfo, DmxVal, DmxLjus> {
         else { this.chOnAt[q] = 0; this.ratio[q] = 0; }
       }
     }
-    if (mT >= fall) { if (mT > this.lvl[i] + 0.005 || !holding) this.peakAt[i] = now; this.lvl[i] = mT; }
+    if (mT >= fall) ut.upp(i, now, mT);
     else {
       // UTTONINGEN STIGER ALDRIG I LJUS (ägaren i ladan 11-07: 'när en effekt fadar en färg så kan den hacka i slutet av fade, snabbt
       // öka ljusstyrka'; spårat 11-08: byter effekten kulör på en lampa som tonar ut fick den NYA kulören den hållna nivån per kanal -
       // röd 40 -> magenta 40+40 = dubbla ljuset). Den nya kulören får högst den gamla kulörens ljus på den här nivån (output.ts sameLight).
-      const prevL = this.lvl[i], fo = this.fo, fn = this.fn, sc = prevL > 0 ? fall / prevL : 0;
+      const fo = this.fo, fn = this.fn, sc = prevL > 0 ? fall / prevL : 0;
       fn[0] = this.ratio[o] * fall; fn[1] = this.ratio[o + 1] * fall; fn[2] = this.ratio[o + 2] * fall;
       fo[0] = this.prev[o] * sc; fo[1] = this.prev[o + 1] * sc; fo[2] = this.prev[o + 2] * sc;
-      this.lvl[i] = fall;
+      ut.niva[i] = fall;
       if (sc > 0 && sameLight(fx, fo, fn)) {   // fo = den nya kulören med den gamla kulörens ljus
         // Snabbt upp: ber effekten om mer ljus än så får den det direkt (rgb orörd). Nivån och hålltiden går som förut.
         if (!(mT > fo[0] && mT > fo[1] && mT > fo[2])) { rgb[0] = fo[0]; rgb[1] = fo[1]; rgb[2] = fo[2]; }
