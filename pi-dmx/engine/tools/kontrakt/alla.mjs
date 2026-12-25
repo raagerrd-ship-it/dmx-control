@@ -1,6 +1,6 @@
 // KONTRAKTSTESTERNA före en utläggning: effekterna, rök och blackout, och dmx-helper. Slutkod 0 = grönt.
 //   node tools/kontrakt/alla.mjs            bygger src till .arena/kontrakt/nu och provar den
-//   node tools/kontrakt/alla.mjs <dist>     provar ett färdigt bygge, till exempel .arena/ladan32/dist
+//   node tools/kontrakt/alla.mjs <dist>     provar ett färdigt bygge, till exempel .arena/ladan32
 import { spawn, spawnSync } from "node:child_process"; import { rmSync } from "node:fs"; import { fileURLToPath } from "node:url"; import { dirname, join, resolve } from "node:path"; import { availableParallelism } from "node:os";
 const HAR = dirname(fileURLToPath(import.meta.url)), ENGINE = join(HAR, "../.."), t0 = performance.now(); let dist = process.argv[2] && resolve(process.argv[2]);
 if (!dist) {

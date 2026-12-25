@@ -6,6 +6,9 @@ alla dist-filer som skiljer sig (md5-diff, node --check, backup, sudo cp), skriv
   python tools\\ladan.py --dry          visar vad som skulle hanta, ror ingenting
   python tools\\ladan.py --bara-deploy  deployar filer men ror inte env:en
   python tools\\ladan.py --env DMX_X=1  lagger till/andrar en rad i show-env:en
+  python tools\\ladan.py --fran <mapp> --backa   gar tillbaka till ett aldre bygge UTAN kontraktstesterna
+
+KONTRAKTSTESTERNA (12-25, tools/kontrakt/, cirka 45 s) kors alltid innan nagot kopieras eller laggs ut. Rott = inget laggs ut.
 
 Pi:n nas antingen via sitt eget AP (anslut till WiFi 'pi-dmx' -> 192.168.4.1) eller pa hemnatet/hotspot. Skriptet provar
 adresserna i ordning och anvander den som svarar. Losenordet las ur PI_PASS eller %USERPROFILE%\\.lotus-secrets\\pi-dmx.pass
@@ -26,6 +29,7 @@ def _mdns():
 HOSTS = ([os.environ['PI_HOST']] if os.environ.get('PI_HOST') else []) + _mdns() + ['192.168.4.1', '172.29.167.218', '192.168.1.176']
 ARGS = sys.argv[1:]
 DRY = '--dry' in ARGS
+BACKA = '--backa' in ARGS   # tillbaka till ett aldre bygge: testerna hoppas over, for det kan ha fel som testerna larmar for
 ONLY_DEPLOY = '--bara-deploy' in ARGS
 FROZEN = ARGS[ARGS.index('--fran') + 1] if '--fran' in ARGS else None   # deploya en fryst kopia i stallet for dist/
 EXTRA = [ARGS[i + 1] for i, a in enumerate(ARGS) if a == '--env']
@@ -150,6 +154,15 @@ def newest(path, exts):
 AFFINITY = ARGS[ARGS.index('--karnor') + 1] if '--karnor' in ARGS else '1 2'   # 12-02: standard 1 2 (ägaren: "ändra till 1 2"; var 0 1 2 sedan 11-08). Skrivs alltid, annars tappar en full körning kärnorna med ladan.conf
 
 
+def kontrakt(mapp):
+    # rott = stopp har, innan nagot kopieras till dist/ eller skickas till Pi:n
+    if DRY or BACKA:
+        print('kontraktstesterna hoppas over (' + ('--dry' if DRY else '--backa') + ')'); return
+    print(f'kontraktstesterna pa {mapp}, cirka 45 s', flush=True)
+    if subprocess.run(['node', os.path.join(HERE, 'kontrakt', 'alla.mjs'), os.path.abspath(mapp)], cwd=ENGINE).returncode:
+        sys.exit('RODA KONTRAKTSTESTER - inget ar utlagt. Tillbaka till ett aldre bygge: --fran <mapp> --backa')
+
+
 def main():
     p = None if KEY else pw()
     if KEY: print(f'nyckellage: {KEY}')
@@ -164,6 +177,7 @@ def main():
 
     if FROZEN:
         import shutil
+        kontrakt(FROZEN)
         print(f'deployar FRYST kopia: {FROZEN}')
         if not DRY:
             for root, _d, fs in os.walk(FROZEN):
@@ -180,6 +194,7 @@ def main():
             if r.returncode: sys.exit('bygget misslyckades - deployar inget')
     else:
         print('bygget ar aktuellt')
+    if not FROZEN: kontrakt(os.path.join(ENGINE, 'dist'))
 
     env_pairs = [f'{k}={v}' for k, v, _why in (SHOW_ENV + (PORTAR_EJ_LIVE if PORTAR else []))] + EXTRA
     cmd = [sys.executable, os.path.join(HERE, 'deploy-dist.py')]

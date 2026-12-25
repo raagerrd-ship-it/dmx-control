@@ -1,9 +1,9 @@
 # Kontraktstesterna
 
-Körs på datorn före en utläggning, från `pi-dmx/engine`:
+`tools/ladan.py` kör dem själv före varje utläggning och stannar om något är rött, innan något kopieras. `--dry` och `--backa` (tillbaka till ett äldre bygge) hoppar över dem. För hand, från `pi-dmx/engine`:
 
     node tools/kontrakt/alla.mjs            # bygger src och provar den, cirka 45 s
-    node tools/kontrakt/alla.mjs <dist>     # provar ett färdigt bygge
+    node tools/kontrakt/alla.mjs <mapp>     # provar ett färdigt bygge, till exempel .arena/ladan32
 
 Sista raden är `ALLT GRÖNT` (slutkod 0) eller `RÖTT: lägg inte ut` (slutkod 1). Testerna når aldrig boxen och ändrar inget i ljuset.
 
