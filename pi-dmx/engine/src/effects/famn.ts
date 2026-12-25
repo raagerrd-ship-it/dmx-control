@@ -5,6 +5,7 @@ import { hsv } from "./color.js";
 // Mittlamporna håller en varm, stilla glöd; ytterlamporna blommar ut på taktens etta och klingar av över hela takten - riggen
 // omfamnar mitten. Svall andas fram och tillbaka på två slag; famn slår en gång per takt.
 // OMTAGGNING 2026-11-05 (dagkörning 2, dynamik.md): fart-tier men refrängen med full tier har bara full-poolen -> tier full (natt --snabb: kvällen unika 69->70, resten lika).
+const env = (tb: number, s: number) => { let a = tb - s; if (a < 0) a += 4; return Math.min(1, a / 0.08) * Math.exp(-a / 1.4); };   // vågen s slag in i takten
 export const famn: EffectDef = {
   key: "famn", label: "Famn", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"],
   desc: "Lugn refräng: famnen sluter sig från kanterna på ettan och öppnar sig från mitten på trean - lika starkt - över en stilla glöd.",
@@ -16,8 +17,7 @@ export const famn: EffectDef = {
     const n = Math.max(1, c.count), R = Math.ceil(n / 2), e = Math.min(c.pos, n - 1 - c.pos);   // e = 0 på kanten .. R-1 i mitten
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const tb = (((c.beatIdx % 4) + 4) % 4) + c.beatFrac;               // slag in i takten, 0..4
-    const env = (s: number) => { let a = tb - s; if (a < 0) a += 4; return Math.min(1, a / 0.08) * Math.exp(-a / 1.4); };
-    const wave = c.hasBeat ? Math.max(env(e * 0.5), env(2 + (R - 1 - e) * 0.5)) : 0;   // 1an-3an-stilen (11-19): trean lika stark som ettan (var 0,55)
+    const wave = c.hasBeat ? Math.max(env(tb, e * 0.5), env(tb, 2 + (R - 1 - e) * 0.5)) : 0;   // 1an-3an-stilen (11-19): trean lika stark som ettan (var 0,55)
     // 10-13 (effectDyn): motorns grundnivå (FX_FLOOR 0,6) lyfter allt över ~0,1 till minst 64 % - "låg glöd" måste ligga på ~0,01-0,03.
     if (wave < 0.04) return hsv(base / 6, 0.9, 0.03 * c.heart(0.15));  // glöden; kulörbytet till vågens kulör sker härnere, på mörk lampa
     return hsv(((base + 1) % 6) / 6, 1, Math.min(1, 0.01 + 0.9 * wave));

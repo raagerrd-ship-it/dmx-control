@@ -194,6 +194,7 @@ export class MomentLayer {
         let k = this.lone + (this.loneHop++ % 2 ? 1 : 2); if (n > 1) { k = ((k % n) + n) % n; if (k === this.lone) k = (k + 1) % n; } else k = 0;
         this.lone = k; this.singerSect = [5, 0, 3, 1, 4][this.loneHop % 5];
       }
+      if (this.lone >= n) this.lone %= n;   // färre lampor mitt i en fras: rösten flyttar till en som finns
       this.put(this.lone, this.singerSect, fr.voice, 1);
       return;
     }

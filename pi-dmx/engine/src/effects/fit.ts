@@ -63,7 +63,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   vagbrytare:{ punch: 0.50, bass: 0.50, bright: 0.50, beat: 0.90 },   // en vag per TAKT
   fyrverkeri:{ punch: 0.75, bass: 0.60, bright: 0.55, beat: 0.60 },
   andrum:    { punch: 0.15, bass: 0.50, bright: 0.25, beat: 0.30 },
-  konfetti:  { punch: 0.65, bass: 0.45, bright: 0.60, beat: 0.75 },
   sopa:      { punch: 0.35, bass: 0.45, bright: 0.45, beat: 0.25 },
   varannan:  { punch: 0.60, bass: 0.55, bright: 0.40, beat: 0.90 },
   //    (ladans profil, tools/effectMix: punch 0,7-0,9, bass 0,15-0,4, bright 0,35-0,55, beat 0,85-0,95 - raderna ligger dar)
@@ -133,7 +132,7 @@ const NEUTRAL: Fit = { punch: 0.5, bass: 0.5, bright: 0.5, beat: 0.5 };
 const SPATIAL: Partial<Record<Mode, number>> = {
   chase: 1.0, tick: 1.0, stege: 1.0, sopa: 1.0, gallop: 1.0, bounce: 1.0,
   ripple: 0.9, eko: 0.9, drumkit: 0.9, eq: 0.9, wave: 0.8, split: 0.8, drops: 0.8,
-  duel: 0.7, konfetti: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, tide: 0.6, drift: 0.6, aurora: 0.5,
+  duel: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, tide: 0.6, drift: 0.6, aurora: 0.5,
   basgang: 1.0, forvarning: 0.8, frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, tyngdlyft: 0.4, vidga: 0.9,
   // situationsrutnatet 10-12 (utan post fick de neutral passform och ingen rumsbonus -> valdes nastan aldrig)
   svall: 0.7, famn: 0.6, gryning: 0.6, flod: 0.8, ankomst: 1.0, spaning: 0.8, kickregn: 1.0, startskott: 0.8, rulle: 1.0, siren: 0.7,
