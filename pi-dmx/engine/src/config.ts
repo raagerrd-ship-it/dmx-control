@@ -177,12 +177,10 @@ export interface EngineConfig {
   /** Transient PLL-fasfel (-0.25..0.25 av en takt), utjämnat — för UI:ts beat-synk-
    *  indikator (ser hur mycket fasen justeras). Ej persisterad. */
   beatErr?: number;
-  /** Upper DMX refresh cap (Hz). Actual rate = min(dmxMaxHz, wire-limit). */
   /** HELA SHOWENS FÖRSPRÅNG mot musiken (ms) — en ratt för all fördröjning i kedjan:
    *  DMX-överföring, lampornas svarstid, ljudkortets buffert. Analysatorns eget ankare
    *  rörs aldrig; det är sanningen om var slaget ligger i ljudet. Se effects.ts. */
   showLeadMs?: number;
-  dmxMaxHz: number;
   /** Rökmaskin (1 DMX-kanal). Blast på drop, med duty-cycle-skydd. */
   fog?: {
     enabled: boolean;      // maskinen inkopplad/aktiv
@@ -253,7 +251,6 @@ export const defaultConfig: EngineConfig = {
   modeButton: { chip: "gpiochip0", line: 27 },   // GPIO27 = Codec Zero onboard button (SW1)
   intensityRing: null,   // avstängd tillsvidare 2026-10-18 (förr { bus: 0, device: 0, maxBright: 0.40, pulseBoost: 0.18, blackoutFadeMs: 400 })  // WS2812 12-LED på SPI0 MOSI (GPIO10, pin 19)
   showLeadMs: 50,
-  dmxMaxHz: 100, // 100 Hz för tightare bas/drop-synk; helper cappar till wire-limit
   // Rok-defaults satta for Ibiza LSM1500PRO + Cameo XTRA HEAVY: maskinen ger
   // 250 m3/min och vatskan ar den tataste sorten (extremt lang svavtid, gjord
   // for UTOMHUS). I ett slutet rum fyller en 2.5s-puff for mycket och den langa

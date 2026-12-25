@@ -4,8 +4,9 @@
  *   [2 bytes LE: slot count N]  [N bytes: DMX slots 1..N]
  * 24 <= N <= 512. Fewer slots → shorter wire time → higher achievable refresh.
  *
- * Auto-reconnects if the sidecar restarts. Rate-limited by dmxMaxHz;
- * the sidecar caps its own refresh at 200 Hz regardless.
+ * Auto-reconnects if the sidecar restarts. Every rendered frame is sent (200 Hz raster + the kick's own frame): the sidecar
+ * always puts the newest one on the wire. INGET TAK HÄR (12-25): 100 Hz-taket från 07-16, då rastret var 100 Hz, stoppade 3 av 4
+ * kickrutor och kostade en kick 10 ms (mätt i ladan).
  */
 
 import { Socket } from "node:net";
@@ -17,8 +18,6 @@ export class DmxSender {
   private connected = false;
   private closed = false;             // close() begärd → sluta återansluta
   private reconnectScheduled = false; // undvik dubbla reconnect-timers
-  private lastSent = 0;
-  private minIntervalMs = 5;   // 200 Hz default; overridden by setMaxHz()
   // Pre-allokerad wire-buffert (max: 512 kanaler + 2 bytes header). Återanvänds
   // per frame → ingen Buffer-wrapper-alloc/frame. SÄKER ENBART pga drop-guarden i
   // send(): `writableLength > 0 → return` garanterar att en pågående write() har
@@ -32,11 +31,6 @@ export class DmxSender {
 
   constructor(private sockPath = "/run/dmx.sock") {
     this.connect();
-  }
-
-  setMaxHz(hz: number) {
-    const clamped = Math.max(30, Math.min(500, hz | 0));
-    this.minIntervalMs = 1000 / clamped;
   }
 
   /** True när sockeln mot dmx-helper är öppen. UI:t visar en varningsbanner
@@ -64,7 +58,7 @@ export class DmxSender {
 
   /**
    * Send the first `slots` bytes of `universe` (typically the top-most
-   * used channel). Rate-limited to dmxMaxHz.
+   * used channel).
    */
   send(universe: Uint8Array, slots: number) {
     if (!this.connected || !this.sock) return;
@@ -73,8 +67,6 @@ export class DmxSender {
     // growing backlog (which read as accumulating light latency).
     if (this.sock.writableLength > 0) return;
     const now = performance.now();
-    if (now - this.lastSent < this.minIntervalMs) return;
-    this.lastSent = now;
 
     let n = Math.max(24, Math.min(512, slots | 0));
     // KORTARE RAM (röken avstängd, en lampa borttagen): sänd den gamla längden KORTAS_MS till, så kanalerna som försvinner hinner få
@@ -92,7 +84,7 @@ export class DmxSender {
     this.sock.write(this.outView);   // samma vy over outBuf, ingen kopia — säker pga guarden ovan
   }
 
-  /** Motorn stoppas: allt släcks (nollor på 512 kanaler, förbi rate-limiten och i egen buffert), sedan stängs sockeln. */
+  /** Motorn stoppas: allt släcks (nollor på 512 kanaler, i egen buffert), sedan stängs sockeln. */
   close() {
     this.closed = true;
     const s = this.sock; this.sock = null;

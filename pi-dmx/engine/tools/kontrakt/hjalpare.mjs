@@ -8,7 +8,7 @@ import { pathToFileURL, fileURLToPath } from "node:url"; import { dirname, join,
 const S = (ms) => new Promise((r) => setTimeout(r, ms)), HAR = dirname(fileURLToPath(import.meta.url));
 
 if (process.env.MOTOR_PORT) {   // MOTORN: lampan 200 och röken 255, hundra gånger i sekunden, tills den dödas, hänger sig eller får veta något annat
-  const { DmxSender } = await import(pathToFileURL(resolve(process.argv[2], "dmx.js")).href), d = new DmxSender(+process.env.MOTOR_PORT), u = new Uint8Array(512); d.setMaxHz(100);
+  const { DmxSender } = await import(pathToFileURL(resolve(process.argv[2], "dmx.js")).href), d = new DmxSender(+process.env.MOTOR_PORT), u = new Uint8Array(512);
   let slots = 64; u[0] = 200; u[63] = 255; const tick = setInterval(() => d.send(u, slots), 10);
   process.on("message", (m) => {
     if (m === "häng") Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);   // hela processen står still med sockeln öppen, som vid SIGSTOP

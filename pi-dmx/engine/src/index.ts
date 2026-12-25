@@ -62,8 +62,7 @@ if (cfg.moment && cfg.moment !== "fest") { pressMoment(cfg, "fest"); scheduleSav
 const LEGACY_MODES: Record<string, Mode> = { auto: "wave", comet: "wave", spectrum: "eq", vu: "gravity" };
 if (LEGACY_MODES[cfg.mode as string]) cfg.mode = LEGACY_MODES[cfg.mode as string];
 if (cfg.mode !== "smart" && cfg.mode !== "blackout" && !EFFECT_MAP.has(cfg.mode)) cfg.mode = "smart";
-cfg.fft.hop = 128;   // analys 375 Hz (beprövad tuning); render/DMX separat 100 Hz
-if (!cfg.dmxMaxHz || cfg.dmxMaxHz <= 50) cfg.dmxMaxHz = 100;   // migrera gamla 50-taket → tightare synk
+cfg.fft.hop = 128;   // analys 375 Hz (beprövad tuning); render och DMX separat 200 Hz
 // Migrera äldre intensityRing utan de nya fälten (maxBright/pulseBoost/blackoutFadeMs).
 if (cfg.intensityRing) {
   const r = cfg.intensityRing as Partial<NonNullable<typeof cfg.intensityRing>>;
@@ -103,7 +102,6 @@ analyser.resetGain(cfg.audioInput === "mic" ? 20 : 1);
 analyser.setGainLock(cfg.audioInput !== "mic", 1);  // aux: fixed 1x
 const effects = new EffectEngine(cfg);
 const dmx = new DmxSender();
-dmx.setMaxHz(cfg.dmxMaxHz);
 // MOTORN (ritningen steg 5, kedjan/motor.ts = lotus fil): INPUT (analysatorns senaste frame) → DIRIGENT → EFFEKT → HEARTBEAT → OUTPUT.
 // Blocken byggs i kedjan/skal.ts: INPUT (frame, rutans klocka, kicken), DIRIGENT (steg 8, kedjan/dirigent.ts), EFFEKT (effects.render),
 // HEARTBEAT (steg 7) och OUTPUT (steg 6, kedjan/output.ts: gör universumet och skickar det, dmx.send); efterSandning() nedan är ramens
@@ -395,7 +393,6 @@ const serverDeps = {
   onConfigChanged: () => {
     scheduleSave(cfg);
     curSlots = slotsFor();
-    dmx.setMaxHz(cfg.dmxMaxHz);
   },
 };
 const s80 = await startServer(serverDeps, Number(process.env.PORT ?? 80));
