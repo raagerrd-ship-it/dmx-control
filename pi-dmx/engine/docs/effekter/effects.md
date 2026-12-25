@@ -6,6 +6,19 @@ Borttaget som ändå beskrivs nedan: lyft + språng = drop, konsertläget, DROP_
 
 Motsades av koden och är rättat där: pulsen kräver låst takt (inte bara bpm > 40), tillitsgolvet finns inte, effektens nivå normerar, ger grundnivå och dropfärg (trots "TRE STEG FÖR LJUSET"), och uppbyggnaden läser bara `frame.sectionBuildProg`.
 
+## Namnen före 12-25
+
+`effects/takt.ts` (EffektTakt) bröts ut ur effects.ts 12-25. Anteckningarna nedan har de gamla namnen.
+
+| förr i effects.ts | nu i takt.ts |
+|---|---|
+| stepShowtid | showtid |
+| stepBeatClock | klocka |
+| stepPuls | puls |
+| stepChase | chase |
+| stepDropsEffekt | drops |
+| rBeatEnv, rBeatMs | beatEnv, beatMs |
+
 ## Filhuvudet
 
 ```text

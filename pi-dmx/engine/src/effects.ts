@@ -8,23 +8,25 @@ import type { ChannelRole, EngineConfig, Mode } from "./config.js";
 import { antalLampor } from "./config.js";
 import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // frågor om lampans ljus, och testlägena
 import { Rok } from "./rok.js";   // rökbeslutet
-import { beatPhase, beatMs as beatPeriod, beatIndex, hasBeat as beatLocked, GRID_EARLY_MS } from "./beatClock.js";
-import { Slagstart } from "./kedjan/slagstart.js";   // när pulsens slag startar
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
 import { Energi, B_SPAN_DB } from "./kedjan/energi.js";
 import { EFFECT_MAP, modulateOf } from "./effects/registry.js";
 import { setPalette, currentPalette, mixedSector, familySector } from "./effects/palette.js";
 import type { DmxInfo } from "./kedjan/input.js";   // rutans information
 import type { DmxVal } from "./kedjan/dmxDirigent.js";   // dirigentens val
+import { EffektRam } from "./kedjan/effektram.js";   // övertoningen mellan effekter
+import { EffektTakt } from "./effects/takt.js";   // allt som stegar på slaget eller kicken
+import { RaData } from "./effects/radata.js";   // rå data till effekterna
+import { hsvToRgb, hsv as hsvFx } from "./effects/color.js";
+import { slotSize } from "./effects/rig.js";
+import { MomentLayer } from "./moment.js";
+import type { EffectContext, EffectDef } from "./effects/types.js";
+
 const MINI_LIFT_FALL_MS = 1500;   // energin glider tillbaka efter en minidrop (lyftets längd är dirigentens)
 const DROP_LIFT_FALL_MS = 3000;   // och efter en drop
 /** SEKTIONENS TAK på den ljusaste lampan: vers, intro och break 0,65, uppbyggnaden stiger till 0,85, refräng och drop fullt (ägaren 10-12:
  *  "i refräng vill man ha takten så den känns så mycket som möjligt"). */
 const SEC_CEIL = 0.65, SEC_CEIL_BUILD = 0.85;
-import { hsvToRgb, hsv as hsvFx } from "./effects/color.js";
-import { slotSize } from "./effects/rig.js";
-import { MomentLayer } from "./moment.js";
-import { RaData } from "./effects/radata.js";   // rå data i effektdelen
 const ZERO3: [number, number, number] = [0, 0, 0];   // ingen effekt: svart (kopieras, ändras aldrig)
 /** TALFÄLTEN SOM DECIMALTAL FRÅN START: ett fält som startar som heltal och senare får ett decimaltal byter objektets form, och då kastar
  *  V8 all optimerad kod som läser det. Varje tal skrivs en gång som decimaltal; värdet är orört. */
@@ -32,9 +34,6 @@ export function doubleFields(o: object): void {
   const r = o as Record<string, unknown>;
   for (const k of Object.keys(r)) { const v = r[k]; if (typeof v === 'number') { r[k] = 0.5; r[k] = v; } }
 }
-import type { EffectDef } from "./effects/types.js";
-import { EffektRam } from "./kedjan/effektram.js";   // ÖVERGÅNGEN MELLAN EFFEKTER
-import type { EffectContext } from "./effects/types.js";
 
 /** LJUSET SOM EFFEKTEN LÄMNAR: motorn för det till heartbeat och output. Samma objekt varje ruta, inget skräp. */
 export class DmxLjus {
@@ -57,22 +56,10 @@ export class DmxLjus {
 
 const INPUT_OFF_MS = 2000;   // tyst så länge = ingången är av. Kortare: ett break i låten
 
-// PULSENS FORM i andelar av slaget, så att den känns lika i alla tempon: kort attack, utklingning, vila, och en liten dipp före nästa slag.
-const BEAT_ATTACK_FRAC = 0.12;
-const BEAT_ATTACK_MIN_MS = 30;
-const BEAT_ATTACK_MAX_MS = 70;
-const BEAT_DECAY_FRAC = 0.32;
-const BEAT_PREDIP_FRAC = 0.12;   // dippen: slaget får något att sticka upp ur
-const BEAT_PREDIP_MIN_MS = 25;
-const BEAT_PREDIP_MAX_MS = 60;
-const BEAT_PREDIP_DEPTH = 0.35;
-const BEAT_DOWNBEAT_ACCENT = 0.25;   // ettan och trean så mycket starkare
 const EFFECT_HEART = 1.4;   // djupet i effekternas egen puls, c.heart (ägaren i ladan 10-06: "mycket battre knyck")
 const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);   // looks med egen rumslig figur: basen sprids inte (heartbeat SPREAD_D)
 const MINI_DROP_ENV = 0.9;   // minidropen lyfter de tända lamporna så långt mot fullt
-export const SHOW_LEAD_DEFAULT = 50;   // showens försprång mot slaget i ljudet (ms). Dirigenten läser takten med samma. Höjs aldrig för att dölja latens
 const HUE_GLIDE_MS = 400;   // en tänd lampa glider till sin nya kulör (ägaren i ladan 10-14: "känns mer polerat nu")
-const PULSE_IDX_INIT = -2e9;   // pulsklockan har inte startat
 const LEVEL_RAMP = 2, LEVEL_RAMP_FALL_S = 2;   // fullt ljus vid 2 x släckgränsen, nivån sjunker på 2 s
 const E_NORM_S = 2;   // effektens topp följs så här länge och blir 100 %
 const E_NORM_MAX = 6;   // men lyfts högst så många gånger
@@ -85,34 +72,12 @@ const exactHas = (effect: { exact?: readonly ChannelRole[] } | undefined, r: Cha
 
 export class EffectEngine {
   readonly ljus = new DmxLjus();
-  /** Showens försprång i ms, läst varje ruta så att ratten biter direkt. Rutnätet ligger redan GRID_EARLY_MS före. */
-  private get showLead(): number { return (this.cfg.showLeadMs ?? SHOW_LEAD_DEFAULT) - GRID_EARLY_MS; }
+  private readonly takt: EffektTakt;
   private beatTrust = 0;   // analysatorns tillit till takten (bara loggen)
   private lage: DmxInfo["lage"] = new Float64Array(0); private hog = this.lage; private granne = this.lage;   // placeringen i rummet
   private lampor: DmxInfo["lampor"] = [];   // rutans lampor i riggens ordning
   private onskat: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   private specBuf: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
-  private lastKickSeen = 0;   // kickräknaren: en räknare i stället för en flagga, så att ingen kick missas mellan rutorna
-  private showTime = 0;   // mönstrens klocka (s): fortare under uppbyggnad och vid kick
-  private lastKickBoost = 0;   // senaste kicken (ms)
-  private showVel = 0;   // kickarnas knuff på show-tiden
-  private chasePos = 0;   // chase: lampan som är tänd
-  private chaseDir = 1;
-  private lastChaseAdvance = 0;
-  private lastBeatIdx = -1;   // senaste hela slaget
-  private beatCounter = 0; private gridCounting = false; private gridK = 0;   // taktens räknare: rutnätets index, backar aldrig
-  private lastPulseIdx = PULSE_IDX_INIT;   // pulsens slag: följer med bakåt utan en ny puls
-  private readonly slag = new Slagstart();   // slaget börjar på klockan med takt, på kicken utan
-  private pulseFloorMs = 0;
-
-  private dropPos = 0;   // drops: tändtid och kulör per lampa
-  private dropSector = 0;
-  private dropCount = 0;
-  private lastDropAdvance = 0;
-  private dropFired: number[] = [];
-  private dropHue: number[] = [];
-  private wavePhase = 0;   // vågens fas, integrerad så att farten kan ändras utan hopp
-  private stegIdx = 0; private stegK = 0; private stegHalv = false;   // stegräknaren effekterna ser: halv fart i vers och intro
   private lampRgb: [number, number, number][] = Array.from({ length: 64 }, () => [0.5, 0.5, 0.5] as [number, number, number]);   // en egen färgarray per lampa: effektens svar kopieras hit och ändras bara här
   private lampColor(i: number, src: [number, number, number]): [number, number, number] {
     const o = this.lampRgb[i]; o[0] = src[0]; o[1] = src[1]; o[2] = src[2]; return o;
@@ -147,13 +112,13 @@ export class EffectEngine {
   }
   /** FULL DROP: dropfärg per lampa och vit kärna i toppen (ägaren 10-08). Gäller alla lampor, också mittlamporna som står still. */
   private dropFarg(rgb: [number, number, number], idx: number): void {
-    const d = hsvToRgb(familySector(this.dropSector + idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
+    const d = hsvToRgb(familySector(this.takt.dropSector + idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
     for (let c = 0; c < 3; c++) rgb[c] += ((d[c] + (1 - d[c]) * vit) - rgb[c]) * k;
   }
   private rd = new RaData();   // rå data till effekterna
   private rok = new Rok();   // rökbeslutets nyckelknippor
-  private tickNow = false; private rNowP = 0; private rNowWall = 0; private rDt = 0; private rDtT = 0; private rBeatMs = 0; private rBeatEnv = 0; private rMd = 0; private rT = 0; private rAnchorHue = 0; private rDrive = 0; private rInputGate = 0;   // rutans tal: fält i stället för argument, ett decimaltal som argument blir skräp på heapen
-  private secCeil = 1; private rampLvl = 0; private levelRamp = 1; buildProg = 0;   // sektionens tak, rampen vid släckgränsen, uppbyggnadens förlopp
+  private rNowP = 0; private rNowWall = 0; private rDt = 0; private rMd = 0; private rT = 0; private rAnchorHue = 0; private rDrive = 0; private rInputGate = 0;   // rutans tal: fält i stället för argument, ett decimaltal som argument blir skräp på heapen
+  private secCeil = 1; private rampLvl = 0; private levelRamp = 1;   // sektionens tak, rampen vid släckgränsen
   private miniColEnv = 0;   // minidropen (0..1): kulörbyten slår direkt
   private dropEnv = 0;   // drop och minidrop (0..1): ljusstyrkan
   private dropColEnv = 0;   // bara full drop: dropfärgen och det vita
@@ -180,7 +145,7 @@ export class EffectEngine {
     sectionBars: 0, bassline: 0, bassNoteIdx: 0, bassNoteAge: 9,
     beatIdx: 0, hueIdx: 0, beatFrac: 0, beatPulse: 0, beatHit: false, hasBeat: false,
     wavePhase: 0, buildUp: 0, phaseSpread: 0, punchFloor: 0, chasePos: 0,
-    dropFired: this.dropFired, dropHue: this.dropHue, now: 0,
+    dropFired: [], dropHue: [], now: 0,
     mixedSector,
     group: 0, grouping: 'varannan',
     heartPulse: 0,
@@ -200,41 +165,7 @@ export class EffectEngine {
 
   private v!: DmxVal;   // dirigentens val för rutan, satt först i render
 
-  constructor(readonly cfg: EngineConfig) { doubleFields(this); doubleFields(this.ctx); doubleFields(this.onskat); this.ljus.rgb = this.lampRgb; this.ljus.specialty = this.specBuf; doubleFields(this.ljus); }
-
-  /** TAKTKLOCKAN: slaget gick fram (tickNow) och pulsens form (rBeatEnv). Går bara framåt: klockan rättas hela tiden åt båda håll. */
-  private stepBeatClock(beat: Frame): void {
-    const beatMs = this.rBeatMs, nowWall = this.rNowWall;
-    let beatEnv = 0, beatTick = false;
-    if (beatLocked(beat)) {
-      const now2 = nowWall;
-      const beatIdx = beatIndex(beat, now2 + this.showLead);
-      const pulseMs = beatMs;
-      const atk = Math.max(BEAT_ATTACK_MIN_MS, Math.min(BEAT_ATTACK_MAX_MS, pulseMs * BEAT_ATTACK_FRAC));
-      const pulseIdx = beatIndex(beat, now2 + atk + this.showLead);
-      if (this.lastPulseIdx === PULSE_IDX_INIT) this.lastPulseIdx = pulseIdx;
-      if (pulseIdx > this.lastPulseIdx) {
-        this.lastPulseIdx = pulseIdx;
-        this.pulseFloorMs = 0;
-      } else if (pulseIdx < this.lastPulseIdx) {
-        this.lastPulseIdx = pulseIdx;
-      }
-      let tSince = beatPhase(beat, now2, atk + this.showLead) * beatMs;
-      if (tSince < this.pulseFloorMs) tSince = this.pulseFloorMs; else this.pulseFloorMs = tSince;
-      const dec = pulseMs * BEAT_DECAY_FRAC;
-      beatEnv = tSince < atk ? tSince / atk : Math.exp(-(tSince - atk) / dec);
-      const dipMs = Math.max(BEAT_PREDIP_MIN_MS, Math.min(BEAT_PREDIP_MAX_MS, pulseMs * BEAT_PREDIP_FRAC));
-      const dipStart = pulseMs - dipMs;
-      if (tSince > dipStart) {
-        const w = (tSince - dipStart) / dipMs;
-        beatEnv -= BEAT_PREDIP_DEPTH * w * w;
-      }
-      if (beatIdx > this.lastBeatIdx) { this.lastBeatIdx = beatIdx; beatTick = true; }
-      else if (beatIdx < this.lastBeatIdx) this.lastBeatIdx = beatIdx;
-      if (beatIdx % 2 === 0) beatEnv *= 1 + BEAT_DOWNBEAT_ACCENT;
-    }
-    this.tickNow = beatTick; this.rBeatEnv = beatEnv;
-  }
+  constructor(readonly cfg: EngineConfig) { this.takt = new EffektTakt(cfg); doubleFields(this); doubleFields(this.ctx); doubleFields(this.onskat); this.ljus.rgb = this.lampRgb; this.ljus.specialty = this.specBuf; doubleFields(this.ljus); }
 
   /** ENERGIN: hur mycket av lampans ljus låten släpper fram, ur basen. Räknas före effekterna, som läser basens kropp; läggs på i heartbeat. */
   private stepEnergy(frame: Frame): void {
@@ -344,14 +275,6 @@ export class EffectEngine {
     return wantFogFx;
   }
 
-  /** SHOW-TIDEN: mönstrens klocka i låtens tempo. En kick knuffar den framåt och friktionen bromsar. */
-  private stepShowtid(info: DmxInfo, frame: Frame, kickHit: boolean, nowP: number, _dtT: number): void {
-    const friction = Math.exp(-_dtT / 0.16);
-    this.showVel = Math.min(5, this.showVel * friction + info.kickPuff * 2.0);
-    this.showTime += _dtT * (beatLocked(frame) ? frame.bpm / 120 : 1) * (1 + this.buildProg * 1.5 + this.showVel);
-    if (kickHit) this.lastKickBoost = nowP;
-  }
-
   /** DROPENS OCH MINIDROPENS LYFT: upp på 30 ms, kvar så länge dirigentens fönster är öppet, ner på en sekund. */
   private stepDropEnv(v: DmxVal, nowWall: number, dtNow: number): void {
     const dropActive = nowWall < v.dropBangUntil;
@@ -363,27 +286,11 @@ export class EffectEngine {
     { const mT = nowWall < v.miniBangUntil ? 1 : 0, mR = mT > this.miniColEnv ? dtNow / 0.03 : dtNow / 0.6; this.miniColEnv += Math.max(-mR, Math.min(mR, mT - this.miniColEnv)); }
   }
 
-  /** CHASE: ett steg per slag, utan takt ett per kick, och ett efter 1,2 s om inget händer. */
-  private stepChase(count: number, now: number, beatOk: boolean, beatTick: boolean, kickHit: boolean): void {
-    const autoAdvanceMs = 1200;
-    const advance = beatOk ? beatTick : kickHit;
-    if (count > 0 && (advance || now - this.lastChaseAdvance > autoAdvanceMs)) {
-      this.lastChaseAdvance = now;
-      if (this.cfg.chaseStyle === "pingpong" && count > 1) {
-        this.chasePos += this.chaseDir;
-        if (this.chasePos >= count - 1) { this.chasePos = count - 1; this.chaseDir = -1; }
-        else if (this.chasePos <= 0)    { this.chasePos = 0;         this.chaseDir =  1; }
-      } else {
-        this.chasePos = (this.chasePos + 1) % Math.max(1, count);
-      }
-    }
-  }
-
   /** TYSTNADEN: ingången av, rampen vid släckgränsen och grinden. Tyst eller inte avgör analysatorn (frame.silent). */
-  private stepTystnad(frame: Frame, now: number, nowP: number, dtSec: number): void {
+  private stepTystnad(frame: Frame, nowP: number, dtSec: number): void {
     if (!frame.silent) this.inputLowSince = 0;
-    else if (!this.inputLowSince) this.inputLowSince = now;
-    this.inputOff = !!this.inputLowSince && now - this.inputLowSince > INPUT_OFF_MS;
+    else if (!this.inputLowSince) this.inputLowSince = nowP;
+    this.inputOff = !!this.inputLowSince && nowP - this.inputLowSince > INPUT_OFF_MS;
 
     const silenceLevel = this.cfg.silenceLevel ?? SILENCE_LEVEL;
     { const lv = frame.levelVU; this.rampLvl = lv > this.rampLvl ? lv : this.rampLvl + (lv - this.rampLvl) * Math.min(1, dtSec / LEVEL_RAMP_FALL_S);
@@ -396,74 +303,28 @@ export class EffectEngine {
     }
   }
 
-  /** DROPS: en ny lampa i en ny färg per slag, aldrig samma två gånger i rad. */
-  private stepDropsEffekt(effMode: Mode, count: number, now: number, beatOk: boolean, beatTick: boolean, kickHit: boolean): void {
-    const dropAdvance = beatOk ? beatTick : kickHit;
-    if (effMode === "drops" && count > 0 && dropAdvance && now - this.lastDropAdvance > 140) {
-      this.lastDropAdvance = now;
-      this.dropCount++;
-      this.dropPos = Math.floor(((this.dropCount * 0.61803398875) % 1) * count);
-      this.dropSector = familySector(this.dropCount);
-      this.dropFired[this.dropPos] = now;
-      this.dropHue[this.dropPos] = this.dropSector / 6;
-    }
-  }
-
-  /** PULSEN OCH STEGRÄKNAREN till effekterna. Svarar med taktens räknare. */
-  private stepPuls(frame: Frame, v: DmxVal, nowWall: number, beatMs: number, hasBeat: boolean, kickHit: boolean): number {
-    const beatFrac = beatPhase(frame, nowWall, this.showLead);
-    let beatFracFx = beatFrac;
-    if (hasBeat) {   // räknaren tar igen hela takter framåt när låset kommer tillbaka, så att ettan ligger kvar
-      const want = this.lastBeatIdx;
-      if (!this.gridCounting) this.gridK = this.beatCounter === 0 ? 0 : 4 * Math.ceil((this.beatCounter - want) / 4);
-      if (!this.gridCounting || want + this.gridK > this.beatCounter) this.beatCounter = want + this.gridK;
-      this.gridCounting = true;
-    } else this.gridCounting = false;
-    const beatIdx = this.beatCounter;
-    const halv = v.fart < 1, steg = halv ? beatIdx >> 1 : beatIdx;
-    if (halv !== this.stegHalv) { this.stegHalv = halv; this.stegK = 4 * Math.ceil((this.stegIdx - steg) / 4); }
-    this.stegIdx = steg + this.stegK;
-    // Pulsens fas: rutnätets med takt, kickens utan. Bytet glider över fem slag.
-    const klocka = hasBeat && beatLocked(frame);
-    const slagT = this.slag.steg(nowWall, klocka, klocka ? frame.beatPhaseMs - this.showLead : 0, beatMs, kickHit, frame.silent);
-    const pf = klocka && this.slag.framme ? beatFracFx : slagT === slagT ? Math.max(0, Math.min(1, (nowWall - slagT) / beatMs)) : 1;
-    const _bf = 1 - pf;
-    const beatPulse = _bf * _bf;
-    let heartPulse: number;
-    {
-      const f = pf;
-      const lub = Math.exp(-f / 0.10), dub = f > 0.22 ? Math.exp(-(f - 0.22) / 0.09) * 0.55 : 0;
-      heartPulse = Math.max(lub, dub) * ((beatIdx & 1) === 0 ? 1 : 0.85);
-    }
-    const tempoDeep = Math.max(0, Math.min(1, (beatMs - 340) / 260));
-    const punchFloor = 0.5 - tempoDeep * 0.42;
-    const ctx = this.ctx;
-    ctx.beatFrac = klocka ? beatFracFx : pf; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse; ctx.punchFloor = punchFloor;
-    return beatIdx;
-  }
-
   /** EFFEKTKONTEXTEN: allt en effekt får läsa, en gång per ruta. */
-  private fyllKontext(frame: Frame, v: DmxVal, t: number, count: number, audio: number, kickEnv: number, hasBeat: boolean, beatHit: boolean, beatIdx: number, now: number, nowP: number): void {
-    const rd = this.rd;
+  private fyllKontext(frame: Frame, v: DmxVal, t: number, count: number, audio: number, nowP: number): void {
+    const rd = this.rd, takt = this.takt;
     const ctx = this.ctx;
     ctx.cfg = this.cfg; ctx.frame = frame; ctx.t = t; ctx.count = count;
     ctx.section = frame.section || 'intro'; ctx.sectionAgeMs = frame.sectionAgeMs || 0; ctx.sectionIndex = frame.sectionIndex || 0;
     ctx.sectionEntry = Math.max(0, 1 - (frame.sectionAgeMs || 1e9) / 400); ctx.sectionTier = frame.sectionTier ?? 1; ctx.expectHighInMs = frame.expectHighInMs ?? -1; ctx.levelVsHighDb = frame.sectionLevelVsHighDb ?? 0; ctx.repeatSim = frame.repeatSim || 0;
-    ctx.audio = audio; ctx.kickEnv = kickEnv; ctx.punch = rd.punch;
+    ctx.audio = audio; ctx.kickEnv = takt.kickEnv; ctx.punch = rd.punch;
     ctx.bassBody = this.eBass;
     ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
     ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
     ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
-    ctx.beatIdx = this.stegIdx;
-    ctx.grouping = (((v.lookNr + (beatIdx >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
-    ctx.beatHit = beatHit; ctx.hasBeat = hasBeat;
-    this.buildProg = frame.sectionBuildProg;
-    ctx.wavePhase = this.wavePhase; ctx.buildUp = this.buildProg;
+    ctx.beatIdx = takt.stegIdx;
+    ctx.grouping = (((v.lookNr + (takt.beatCounter >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
+    ctx.beatHit = takt.tickNow; ctx.hasBeat = v.takt;
+    takt.buildProg = frame.sectionBuildProg;
+    ctx.wavePhase = takt.wavePhase; ctx.buildUp = takt.buildProg;
     ctx.phaseSpread = 1 + ctx.buildUp * 2.5;
-    ctx.chasePos = this.chasePos; ctx.dropFired = this.dropFired;
-    ctx.dropHue = this.dropHue; ctx.now = nowP;
+    ctx.chasePos = takt.chasePos; ctx.dropFired = takt.dropFired;
+    ctx.dropHue = takt.dropHue; ctx.now = nowP;
     ctx.sectionBars = frame.sectionBars ?? 0; ctx.bassline = frame.profile?.bassline ?? 0;
-    ctx.bassNoteIdx = frame.bassNoteIdx; ctx.bassNoteAge = Math.min(9, (now - frame.bassNoteAtMs) / 1000);
+    ctx.bassNoteIdx = frame.bassNoteIdx; ctx.bassNoteAge = Math.min(9, (nowP - frame.bassNoteAtMs) / 1000);
     ctx.want.strobe = undefined; ctx.want.blinder = undefined;
     ctx.want.uv = undefined; ctx.want.laser = undefined; ctx.want.fog = undefined;
     ctx.want.hazer = undefined; ctx.want.co2 = undefined;
@@ -500,7 +361,7 @@ export class EffectEngine {
     {
       const sec = frame.section ?? '';
       const vc = Math.max(0.3, Math.min(1, this.cfg.verseCeil ?? SEC_CEIL)), bc = Math.max(vc, SEC_CEIL_BUILD);
-      let tgt = sec === 'high' || sec === '' ? 1 : sec === 'build' ? vc + (bc - vc) * this.buildProg : vc;
+      let tgt = sec === 'high' || sec === '' ? 1 : sec === 'build' ? vc + (bc - vc) * this.takt.buildProg : vc;
       if (nowWall < v.dropBangUntil) { tgt = 1; this.secCeil = 1; }
       else if (this.dropColEnv > 0.005 || nowWall < v.dropLiftUntil + DROP_LIFT_FALL_MS) tgt = 1;
       else if (nowWall < v.miniBangUntil) { tgt = 1; this.secCeil = 1; }
@@ -527,22 +388,9 @@ export class EffectEngine {
   render(info: DmxInfo, v: DmxVal): DmxLjus {
     this.lampor = info.lampor; this.lage = info.lage; this.hog = info.hog; this.granne = info.granne; this.ctx.grannar = info.grannar;
     const frame = info.frame!; this.v = v;
-    const kickHit = info.kicks !== this.lastKickSeen;
-    this.lastKickSeen = info.kicks;
-    const nowP = info.nu, nowWall = info.vagg;
-    const dtSec = info.dt;
-    const _dtT = info.dtT;
-    this.rNowP = nowP; this.rNowWall = nowWall; this.rDt = dtSec; this.rDtT = _dtT;
-    this.stepShowtid(info, frame, kickHit, nowP, _dtT);
-    const t = this.showTime;
-
-    const beatMs = beatPeriod(frame);
-    const hasBeat = this.v.takt;
-    this.rBeatMs = beatMs; this.stepBeatClock(frame); const beatEnv = this.rBeatEnv, beatTick = this.tickNow;
-    const kickEnv = Math.max(
-      Math.max(0, 1 - (nowP - this.lastKickBoost) / 250),
-      beatEnv * 0.8,
-    );
+    const takt = this.takt, nowP = info.nu, nowWall = info.vagg, dtSec = info.dt;
+    this.rNowP = nowP; this.rNowWall = nowWall; this.rDt = dtSec;
+    takt.rakna(info, frame, v);
 
     const lj = this.ljus;
     this.stepDropEnv(v, nowWall, dtSec);   // före blackout: annars står en gammal drop kvar och blixtrar när läget släpps
@@ -551,28 +399,22 @@ export class EffectEngine {
     if (testlage(this.cfg) !== 0) { lj.lage = 2; return lj; }
     lj.lage = 0;
     this.beatTrust = frame.beatTrust ?? 0;
-    const beatOk = hasBeat;
     const dropHit = v.drop;
 
     const count = antalLampor(this.cfg.fixtures);
-
-    const now = nowP;
-    this.stepChase(count, now, beatOk, beatTick, kickHit);
 
     const effMode: Mode = v.effekt;
     this.activeMode = effMode;
 
     setPalette(v.palett, v.kulor);
 
-    this.stepTystnad(frame, now, nowP, dtSec);
+    this.stepTystnad(frame, nowP, dtSec);
     const drive = this.silenceGate;   // efter grindens steg: rutan får sitt eget värde
     const rd = this.rd;
-    rd.kickAt = this.lastKickBoost; rd.kickEnv = kickEnv; rd.beatOk = beatOk;
+    rd.kickAt = takt.lastKickBoost; rd.kickEnv = takt.kickEnv; rd.beatOk = v.takt;
     rd.steg(info, this.cfg);
     const audio = rd.audio;
-    if (effMode === "wave") this.wavePhase += dtSec * (1.6 + audio * 4);
-
-    this.stepDropsEffekt(effMode, count, now, beatOk, beatTick, kickHit);
+    takt.monster(info, frame, v, count, audio, this.ctx);
 
     this.rDrive = drive; this.stepEnergy(frame); const md = this.rMd;
     // MITTLAMPORNA STÅR STILL (ratt i /setup, av som standard): fasta i palettens djupaste ton medan kanterna rör sig.
@@ -580,14 +422,12 @@ export class EffectEngine {
     const anchorPal = currentPalette();
     const anchorHue = (anchorPal[anchorPal.length - 1] ?? 0) / 6;
 
-    const beatIdx = this.stepPuls(frame, v, nowWall, beatMs, hasBeat, kickHit);
-    const beatHit = beatTick;
     const effect = EFFECT_MAP.get(effMode);
     // ÖVERTONINGEN mellan effekter (0 = direkt byte). Drop och minidrop slår alltid direkt.
     this.ram.steg(effMode, dtSec * 1000, this.cfg.mode === "smart" ? Math.max(0, Math.min(3000, this.cfg.lookFadeMs ?? 0)) : 0,
       dropHit || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < v.miniBangUntil || nowWall < v.dropBangUntil);
-    this.fyllKontext(frame, v, t, count, audio, kickEnv, hasBeat, beatHit, beatIdx, now, nowP);
-    const ordSel = (v.lookNr * 3 + (beatIdx >> 5)) & 3;
+    this.fyllKontext(frame, v, takt.showTime, count, audio, nowP);
+    const ordSel = (v.lookNr * 3 + (takt.beatCounter >> 5)) & 3;
 
     const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, info.lampor, this.ctx) ? this.moment.w : 0; this.rMw = mw;
     const inputGate = this.inputOff ? 0 : 1;
@@ -595,9 +435,9 @@ export class EffectEngine {
     const fxToggle = !!effect?.toggle;
     const fastLight = !!effect?.fastLight;
     const modE = modulateOf(effMode).energy;
-    this.rT = t; this.rAnchorHue = anchorHue; this.rInputGate = inputGate;
+    this.rT = takt.showTime; this.rAnchorHue = anchorHue; this.rInputGate = inputGate;
     const wantFogFx = this.renderLamps(effect, count, ordSel, useAnchor, fxToggle, fastLight, modE);
-    this.stepSpecial(effect, audio, kickEnv, md);   // efter lamporna: önskemålen finns först nu
+    this.stepSpecial(effect, audio, takt.kickEnv, md);   // efter lamporna: önskemålen finns först nu
     // Ingen strobe, blinder eller hazer i en stund.
     if (mw > 0) { const specialty = this.specBuf; specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
 
@@ -605,7 +445,7 @@ export class EffectEngine {
     this.loggaLagniva(frame, nowWall, drive, md, effMode);
 
     this.stepSektionstak(frame, v, nowWall, dtSec);
-    lj.n = count; lj.snabb = fastLight; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = _dtT;
+    lj.n = count; lj.snabb = fastLight; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = info.dtT;
     lj.drop = this.dropColEnv * (1 - mw);
     { const tak = this.secCeil + (1 - this.secCeil) * mw, ramp = this.levelRamp + (1 - this.levelRamp) * mw;
       if (tak < 1 || ramp < 1) this.ljusform(info, count, tak, ramp, lj.drop); }

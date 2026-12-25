@@ -36,14 +36,14 @@ for (let off = 0; off + HOP <= Math.min(n, maxS * SR); off += HOP) {
   if (ms - lastRender < STEP_MS && lastRender >= 0) continue; lastRender = ms;
   const u = rendera(fr); if (!u) continue;
   const dv = dir.val;
-  if (eng.beatCounter !== slag) {
+  if ((eng.takt ?? eng).beatCounter !== slag) {
     if (nR > 0 && sist && sist.takt) rows.push([+t0.toFixed(2), sist.parti, sist.look, [...acc].map((x) => +(x / nR).toFixed(4)), dropN > 0 ? 1 : 0, sist.steg]);
-    slag = eng.beatCounter; t0 = tS; acc.fill(0); nR = 0; dropN = 0;
+    slag = (eng.takt ?? eng).beatCounter; t0 = tS; acc.fill(0); nR = 0; dropN = 0;
   }
   const idrop = ms < dv.dropBangUntil + 1000 || ms < dv.miniBangUntil + 400;
   lamps.forEach((L, i) => { const k = L.dim >= 0 ? u[L.dim] / 255 : 1, v = Math.max(u[L.r], u[L.g], u[L.b]) * k / 255; acc[i] += v; lampLjus[i] += v; });
   rutor++; nR++; if (idrop) dropN++;
-  sist = { parti: dir.visitKey || "", look: dir.smartMode, takt: !!dv.takt, steg: eng.stegIdx ?? eng.beatCounter };
+  sist = { parti: dir.visitKey || "", look: dir.smartMode, takt: !!dv.takt, steg: (eng.takt ?? eng).stegIdx ?? (eng.takt ?? eng).beatCounter };
 }
 writeFileSync(ut, JSON.stringify({ dist, wav, sek: +tNow.toFixed(1), granser, lampLjus: [...lampLjus].map((x) => +(x / rutor).toFixed(5)), rows }));
 process.stdout.write(`${ut}: ${rows.length} slag, ${granser.length} låtgränser, ljus per lampa ${[...lampLjus].map((x) => (x / rutor).toFixed(4)).join(" ")}\n`);

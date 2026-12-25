@@ -8,9 +8,10 @@
 import type { EngineConfig, Mode } from "../config.js";
 import type { Frame } from "../analyser.js";
 import { beatIndex, GRID_EARLY_MS, hasBeat as beatLocked } from "../beatClock.js";
-import { doubleFields, SHOW_LEAD_DEFAULT } from "../effects.js";
+import { doubleFields } from "../effects.js";
 import { ALL_SECTORS, PALETTES } from "../effects/palette.js";
 import { EFFECT_MAP, TIER } from "../effects/registry.js";
+import { SHOW_LEAD_DEFAULT } from "../effects/takt.js";
 import { Dirigent, type DirigentVal, type EffektVal } from "./dirigent.js";
 import { DropRegi } from "./dmxDropRegi.js";
 import { isBuildLook, isDropLook, LookFraga, LookVal } from "./dmxLookVal.js";
