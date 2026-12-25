@@ -77,7 +77,7 @@ export class EffektTakt {
   /** Effekternas mönster för rutan. Efter setPalette: drops väljer kulör ur paletten. */
   monster(info: DmxInfo, frame: Frame, v: DmxVal, count: number, audio: number, ctx: EffectContext): void {
     this.chase(count);
-    if (v.effekt === "wave") this.wavePhase += info.dt * (1.6 + audio * 4);
+    if (v.effekt === "wave" || v.effekt === "sopa") this.wavePhase += info.dt * (1.6 + audio * 4);
     this.drops(v.effekt, count);
     this.puls(frame, v, ctx);
   }

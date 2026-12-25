@@ -8,7 +8,6 @@ const DELAR = Math.max(1, Math.min(4, availableParallelism() - 1)), DT = 25, SEK
 
 /** KÄNDA FEL som väntar på ägarens ord: skrivs ut varje gång men stoppar inte. Ta bort raden när felet är rättat. */
 const KANDA = {
-  sopa: ["NÅR INTE", "strålen står still (c.wavePhase räknas bara när Våg spelar, effects/takt.ts)"],
   fyr: ["UTANFÖR 0..1", "negativ slagräknare: resten av divisionen blir negativ"],
   morkerslag: ["NaN", "negativ slagräknare: platsen i LVL blir negativ"],
 };
