@@ -1,7 +1,7 @@
 """Körs på boxen som root bredvid motorn (kärna 0, låg prioritet) medan mätbygget mäter. Bara läsning.
   python3 sampla.py <sekunder> <ut.jsonl> <spår.txt>
 Tio gånger i sekunden: ljudkortets läge (/proc/asound), väntan på kärna (schedstat), kärnornas last och wifi.
-Ett 90 s fönster med dmx-hjälparens systemanrop (ftrace, egen instans) visar när ramen går ut på UART:en. Hjälparen ändras inte."""
+Under hela tiden: dmx-hjälparens systemanrop (ftrace, egen instans) visar när ramen går ut på UART:en. Hjälparen ändras inte."""
 import glob, json, os, random, subprocess, sys, time
 SEK, UT, SPAR = float(sys.argv[1]), sys.argv[2], sys.argv[3]
 os.nice(10)
@@ -24,15 +24,16 @@ def spar_pa():
     try:
         os.mkdir(I); skriv('trace_clock', 'mono'); skriv('per_cpu/cpu3/buffer_size_kb', 8192)
         tr = [int(t) for t in os.listdir(f'/proc/{hj}/task')]
-        for e, trad in (('sys_enter_ioctl', None), ('sys_exit_ioctl', None), ('sys_exit_read', hj)):
-            skriv(f'events/syscalls/{e}/filter', ' || '.join(f'common_pid == {t}' for t in ([trad] if trad else tr))); skriv(f'events/syscalls/{e}/enable', 1)
+        sand = next(t for t in tr if t != hj)       # bara ramens break (0x5427) och hela lästa ramar: ryms i minnet för hela mätningen
+        for e, vad in (('sys_enter_ioctl', f'common_pid == {sand} && cmd == 0x5427'), ('sys_exit_read', f'common_pid == {hj} && ret >= 24')):
+            skriv(f'events/syscalls/{e}/filter', vad); skriv(f'events/syscalls/{e}/enable', 1)
         return True
     except OSError as x: print('ftrace gick inte:', x); return False
 def spar_av(spara):
     if not os.path.isdir(I): return
     try:
         skriv('tracing_on', 0)
-        for e in ('sys_enter_ioctl', 'sys_exit_ioctl', 'sys_exit_read'): skriv(f'events/syscalls/{e}/enable', 0)
+        for e in ('sys_enter_ioctl', 'sys_exit_read'): skriv(f'events/syscalls/{e}/enable', 0)
         if spara:
             with open(I + '/trace') as f, open(SPAR, 'w') as g:
                 for rad in f:
@@ -58,8 +59,8 @@ try:
         cpu = [[int(x) for x in r.split()[1:8]] for r in las('/proc/stat').splitlines()[1:5]]
         wifi = [int(r.split()[1]) + int(r.split()[9]) for r in las('/proc/net/dev').splitlines() if 'wlan' in r]
         ut.write(json.dumps({'t': ms(), 'ljud': a, 'vantat': v, 'cpu': cpu, 'wifi': wifi}) + '\n')
-        if not spar and nu > SEK * 0.4: spar = True; spar_klar = not spar_pa(); t_spar = nu
-        if spar and not spar_klar and nu > t_spar + 90: spar_klar = True; skriv('tracing_on', 0)
+        if not spar and nu > 5: spar = True; spar_klar = not spar_pa(); t_spar = nu
+        if spar and not spar_klar and nu > SEK - 5: spar_klar = True; skriv('tracing_on', 0)
         time.sleep(0.08 + random.random() * 0.04)      # slumpad takt: ljudperioden får inte synka med mätningen
 finally: ut.close(); spar_av(True)
 print('sampla klar')

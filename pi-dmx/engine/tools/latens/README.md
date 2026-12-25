@@ -17,7 +17,7 @@ Hur lång tid tar ljudet från line in tills DMX går ut, vilken del tar tiden, 
 | Väntar på ljusrutan | klar | första rutan börjar räknas |
 | Väntar på 100 Hz-taket | första rutan | den ruta som får skickas (`dmxMaxHz`) |
 | Ljuset räknas | rutan börjar | `sock.write()` |
-| Väntar i dmx-hjälparen | `sock.write()` | ramens break på UART:en (ftrace, 90 s) |
+| Väntar i dmx-hjälparen | `sock.write()` | ramens break på UART:en (ftrace) |
 | Sändningen på sladden | break | sista byten, räknad: 0,112 ms + 44 µs per byte |
 
 Ingår inte: kodekens fördröjning (18 sampel, 0,4 ms enligt databladet), I2S-kretsens lilla buffert, och tiden analysatorn behöver för att känna igen en kick.

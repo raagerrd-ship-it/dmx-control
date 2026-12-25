@@ -82,7 +82,7 @@ def rakna(mapp, kanaler=57):
         kanaler = T['n']; w = R[s, 5]; a = np.searchsorted(T['ram'], w); fin = (w > T['ram'][0] + 5) & (a < len(T['ram']))
         las = np.where(fin, T['ram'][np.minimum(a, len(T['ram']) - 1)], np.nan); fin &= las - w < 50      # läst av hjälparen
         b = np.searchsorted(T['brk'], las); fin &= b < len(T['brk']); D[fin, 6] = T['brk'][np.minimum(b, len(T['brk']) - 1)][fin] - w[fin]
-        n = min(len(T['brk']), len(T['tom'])); e = np.searchsorted(T['tom'], T['brk'][:-1]); g = e < len(T['tom']); upp = T['tom'][e[g]] - T['brk'][:-1][g]
+        e = np.searchsorted(T['tom'], T['brk'][:-1]); g = e < len(T['tom']); upp = T['tom'][e[g]] - T['brk'][:-1][g] if g.any() else np.diff(T['brk'])      # utan slutstämpel: ram till ram, hjälparen sänder utan uppehåll
         hj = dict(ram_ms=q(upp), sladd_ms=HUVUD_MS + (1 + kanaler) * BYTE_MS, ramar_per_s=float((len(T['brk']) - 1) / (T['brk'][-1] - T['brk'][0]) * 1000))
         inne = (w > T['ram'][0]) & (w < T['ram'][-1]); hj['egen_paverkan'] = [q((D[m, :6]).sum(1))[:2] for m in (inne, ~inne)]
         per = np.diff(np.searchsorted(T['ram'], T['brk'])); hj['aldrig_ut'] = int(np.sum(np.maximum(per - 1, 0))); hj['lasta'] = len(T['ram'])
@@ -130,8 +130,8 @@ def text(U):
     for n, v in U['steg'].items(): L.append(f"{n:24}{r(v['alla'])}   {r(v['kick'])}")
     L.append(f"{'Till sock.write':24}{r(U['till_write']['alla'])}   {r(U['till_write']['kick'])}"); L.append(f"{'HELA VÄGEN UT':24}{r(U['hela']['alla'])}   {r(U['hela']['kick'])}"); L.append('')
     if U['hjalparen']: h = U['hjalparen']; L.append(f"Hjälparen: en ram tar {h['ram_ms'][0]:.1f} ms (p95 {h['ram_ms'][1]:.1f}, värst {h['ram_ms'][3]:.1f}), på sladden {h['sladd_ms']:.2f} ms. {h['ramar_per_s']:.0f} ramar/s.")
-    if U['hjalparen']: a, b = h['egen_paverkan']; L.append(f"Mätningens egen påverkan, till sock.write p50/p95: {a[0]:.1f}/{a[1]:.1f} ms medan hjälparen spårades, {b[0]:.1f}/{b[1]:.1f} annars.")
-    else: L.append('Hjälparens väntan är INTE mätt (inget spår); hela vägen ut saknas därför.')
+    if not U['hjalparen']: L.append('Hjälparens väntan är INTE mätt (inget spår); hela vägen ut saknas därför.')
+    elif h['egen_paverkan'][1][0] == h['egen_paverkan'][1][0]: a, b = h['egen_paverkan']; L.append(f"Mätningens egen påverkan, till sock.write p50/p95: {a[0]:.1f}/{a[1]:.1f} ms medan hjälparen spårades, {b[0]:.1f}/{b[1]:.1f} annars.")
     s = U['sandning']; L.append(f"Motorn skickar {s['per_s']:.0f} ramar/s, mellanrum p50 {s['mellan_ms'][0]:.1f} ms, p95 {s['mellan_ms'][1]:.1f}, värst {s['mellan_ms'][3]:.1f}; {100 * s['andel_over_12ms']:.0f} % över 12 ms.")
     k = U['kickrutor']; L.append(f"Kickens egen ruta: {k['antal']} st, {k['direkt']} skickade direkt, {k['taket']} stoppade av 100 Hz-taket, {k['sockeln']} av full sockel. Full sockel totalt: {U['sockelko']} av {U['rutor']} rutor.")
     for f in U['fangst']: L.append(f"Ljudkortet: drift {f['drift_ppm']:+.0f} ppm (borträknad), avläsningen ±{f['spridning_ms']:.2f} ms, kö i bufferten p5 {f['alsa_ko_min']:.1f} p50 {f['alsa_ko'][0]:.1f} p95 {f['alsa_ko'][1]:.1f} värst {f['alsa_ko'][3]:.1f} ms (0-2,7 = ingen kö), förskjutning {f['forskjutning']:.0f} sampel{', grov pekare' if f['grov'] else ''}.")
