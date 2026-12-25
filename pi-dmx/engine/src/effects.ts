@@ -604,8 +604,8 @@ export class EffectEngine {
       const T0 = Math.round(lampTakDmx(fx, master, drop, 1)), TC = Math.round(lampTakDmx(fx, master, drop, tak));
       const mxOn = lampOnDmx(fx, k);
       if (mxOn < 0) {   // okalibrerad lampa: förr min(rå x ramp, TC), output ger nu min(rå, T0)
-        const f = ramp < 1 ? ramp : 1, cap = TC / 255;
-        for (let j = 0; j < 3; j++) if (c[j] > 0) { const sh = lampShare(fx, c[j]) * f; c[j] = lampLevel(fx, sh < cap ? sh : cap); }
+        const top = lampShare(fx, c[k]), f = Math.min(ramp < 1 ? ramp : 1, TC / 255 / top);   // en faktor för hela lampan: kulören bevaras
+        for (let j = 0; j < 3; j++) if (c[j] > 0) c[j] = lampLevel(fx, lampShare(fx, c[j]) * f);
         continue;
       }
       const lampTop = ramp >= 1 || TC <= mxOn + 1 ? TC : mxOn + 1 + Math.round((TC - mxOn - 1) * ramp);
