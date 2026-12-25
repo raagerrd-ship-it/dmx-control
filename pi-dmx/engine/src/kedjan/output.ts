@@ -137,6 +137,8 @@ export class LampGuard {
   private lvl = new Float32Array(64); private light = new Float32Array(64); private prev = new Float32Array(192); private dt = 0.5;   // rutans längd (s): 0,5 = flyttal från start
   /** Rutans längd, en gång per ruta (inte per lampa i step: ett flyttal som argument blir en låda på heapen). */
   tune(dtSec: number): void { this.dt = dtSec; }
+  /** BLACKOUT/TESTLÄGE: alla lampor börjar om från noll, annars tänds nivån från före blackouten när den släpps. */
+  nollstall(): void { this.lvl.fill(0); this.light.fill(0); this.prev.fill(0); }
   /** UTTRYCKLIGT SVART (effects.ts, ägaren 11-13 'svart är avstängd'): lampan släcks nu, golvet börjar om från noll. */
   cut(i: number): void { const o = i * 3; this.lvl[i] = 0; this.light[i] = 0; this.prev[o] = 0; this.prev[o + 1] = 0; this.prev[o + 2] = 0; }
   step(i: number, fx: FixtureConfig | undefined, rgb: [number, number, number]): void {
@@ -353,6 +355,9 @@ export class RokMaskin {
     return now < this.until;
   }
 
+  /** BLACKOUT/TESTLÄGE: pågående puff avbryts (den återupptas inte), värmekontot vilar. */
+  avbryt(dtMs: number): void { this.until = 0; this.heat = Math.max(0, this.heat - dtMs * VARME_ATER); }
+
   /** För UI:t: sprutar maskinen nu, och värmekontot 0..1. */
   state(nowMs: number): { spraying: boolean; heat: number } {
     return { spraying: nowMs < this.until, heat: Math.min(1, this.heat / VARME_MAX) };
@@ -416,6 +421,10 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   steg(ljus: DmxLjus, info: DmxInfo): void {
     const u = this.universe, cfg = this.cfg, fix = this.fix;
     u.fill(0);
+    if (ljus.lage !== 0) {   // blackout/testläge: inget från före får komma tillbaka när läget släpps
+      this.guard.nollstall(); this.rok.avbryt(info.dt * 1000);
+      if (cfg.fogTrigger) cfg.fogTrigger = false;   // "Rök nu" gäller nu, inte när läget släpps
+    }
     if (ljus.lage === 2) this.testa(u);           // testläge: rå DMX förbi showen
     else if (ljus.lage === 0) {                   // lamporna (lage 1 = blackout: mörkt)
       const guard = this.guard, rgb = ljus.rgb, svart = ljus.svart, specialty = ljus.specialty;
