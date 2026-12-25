@@ -160,7 +160,7 @@ export class FixtureOutput {
   /** 1 = effekten BEGÄR färgkanalen den här rutan (före kalibreringen) - mätvärde för tools/dynBench (ofrivillig blink). */
   intent = new Uint8Array(512);
   private holdVal = new Float32Array(512);
-  private holdUntil = new Float32Array(512);
+  private holdUntil = new Float64Array(512);   // Float64: performance.now() förlorar sina ms i Float32 efter några timmar
   private builtFor: unknown = null;
   private lamps: Lamp[] = [];
   private byBase = new Map<number, Lamp>();
