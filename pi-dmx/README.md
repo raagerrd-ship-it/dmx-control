@@ -257,7 +257,9 @@ light lands on the beat.
 
 The rig isn't fixed to four PARs. Add, remove, and re-address lamps live from
 the **owner setup page** — open the UI with `/setup` in the URL
-(`http://192.168.4.1/setup`) and use the **Fixtures** card:
+(`http://192.168.4.1/setup`) and use the **Fixtures** card. The page asks for the owner's PIN, which is chosen the
+first time it is opened and lasts 12 hours per phone. Forgotten it? Delete
+`/var/lib/audio-dmx-engine/pin.json` on the Pi and open `/setup` again:
 
 | Control | What it does |
 |---|---|

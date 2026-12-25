@@ -426,7 +426,7 @@ if (existsSync(TLS_KEY) && existsSync(TLS_CERT)) {
 }
 server = {
   app: s80.app,
-  broadcastConfig: () => { s80.broadcastConfig(); s443?.broadcastConfig(); },
+  broadcastConfig: () => s80.broadcastConfig(),   // når telefonerna på båda portarna (server.ts servrar)
 };
 console.log(`audio-dmx-engine listening on ${server.app.server.address()}`);
 

@@ -242,6 +242,7 @@
       <div data-p="box" data-f="System">
         <div class="rad"><span>Lamporna</span><em id="boxDmx"></em></div>
         <div class="rad"><span>Version</span><em id="engVer">–</em></div>
+        <div class="rad"><span>Ägarens kod<small>Gäller i 12 timmar per telefon</small></span></div><div class="kn"><button id="btnPin">Byt kod</button></div>
         <div class="kn"><button id="btnCfgExport">Exportera</button><button id="btnCfgImport">Importera</button><input type="file" id="cfgImportFile" accept="application/json,.json" hidden></div>
         <details><summary>Systemlogg</summary><div class="kn"><button id="btnHealthRefresh">Uppdatera</button><button id="btnHealthDownload">Ladda ner</button></div><div id="healthLogList">Laddar</div></details>
         <div class="kn"><button id="btnFactory" class="fara">Fabriksåterställning</button></div>
@@ -287,8 +288,9 @@
   </section>
 </main>
 <script>
-// ÄGARLÄGET: lampor, show, WiFi och system nås bara på /setup (eller #setup). Gästerna öppnar "/" och kan inte råka ändra DMX-adresserna.
-const OWNER_MODE = /setup/i.test(location.pathname) || /setup/i.test(location.hash);
+// ÄGARLÄGET: lampor, show, WiFi och system nås bara på /setup, och servern kräver ägarens kod för dem (pin.ts).
+if (/setup/i.test(location.hash) && location.pathname === "/") location.replace("/setup");   // gammal genväg
+const OWNER_MODE = /setup/i.test(location.pathname);
 let rigg = null;   // 3D-bilden och panelerna (andra skriptet): { config, ram, sag, omplats, panelen }
 
 const levelBar = document.getElementById("levelBar");
@@ -321,14 +323,23 @@ function updateMoodUi(v01, off) {
   moodSlider.value = String(v); moodCard.style.setProperty("--s", ljusStopp); ritaLinje(moodCard, 11, v);
   moodSlider.setAttribute("aria-valuetext", v === 0 ? "Släckt" : v === ljusStopp ? "Max" : v + " av " + ljusStopp);
 }
+/** Ljuset enligt boxen (vredet eller en annan telefon kan ha ändrat det). Medan någon drar, och strax efter, står knoppen kvar:
+ *  svaren på de första stegen är då redan gamla. Sedan gäller boxens senaste. */
+let moodDras = 0, ljusCfg = null;
+function ljusFranCfg() {
+  if (moodDras || !ljusCfg) return;
+  curMode = ljusCfg.mode || "smart"; ljusStopp = Math.max(3, Math.min(10, Math.round(10 * Math.sqrt(ljusCfg.utTak ?? 1))));
+  updateMoodUi(typeof ljusCfg.activeIntensity === "number" ? ljusCfg.activeIntensity : 0.5, ljusCfg.mode === "blackout");
+}
 moodSlider.addEventListener("input", () => {
+  clearTimeout(moodDras); moodDras = setTimeout(() => { moodDras = 0; ljusFranCfg(); }, 600);
   const v = Math.min(ljusStopp, Number(moodSlider.value)), x = Math.max(0, v - 1) / (ljusStopp - 1);
   if (moodSlider.value > ljusStopp) rigg.sag(`${stundNamn.find((s) => s.dataset.m === curMoment)?.textContent ?? "Stunden"} går inte ljusare`);
   curMode = v === 0 ? "blackout" : "smart"; updateMoodUi(x, v === 0);
   send(v === 0 ? { type: "setMode", mode: "blackout" } : { type: "setIntensity", value: x });
 });
 
-fetch("/api/version").then(r => r.json()).then(v => { document.getElementById("sfVer").textContent = v.version || "–"; }).catch(() => {});
+fetch("/api/version").then((r) => r.json()).then((v) => { if (v.version) { document.getElementById("sfVer").textContent = v.version; document.getElementById("engVer").textContent = "v" + v.version; } }).catch(() => {});
 
 let ws;
 function connect() {
@@ -342,6 +353,7 @@ function connect() {
     else if (m.type === "config") applyConfig(m.config);
     else if (m.type === "frame") applyFrame(m);
     else if (m.type === "effects") applyEffects(m.effects);
+    else if (m.type === "pin" && OWNER_MODE) location.reload();   // koden har gått ut: servern visar sidan som frågar efter den
   };
 }
 /** Skicka till motorn. Falskt (och ett besked) om boxen inte är ansluten: då ändrades inget. */
@@ -352,7 +364,8 @@ const momentCard = document.getElementById("momentCard"), stund = document.getEl
 let stundDras = false, stundVald = 0;   // knoppen hålls just nu; när den senaste stunden valdes här
 const stunder = () => stundNamn.filter((s) => !s.hidden || s.dataset.m === curMoment);
 function ritaStund(m) {
-  const l = stunder(), v = l.findIndex((s) => s.dataset.m === m); momentCard.style.setProperty("--n", l.length); stund.max = l.length - 1; stund.value = v;
+  const l = stunder(); let v = l.findIndex((s) => s.dataset.m === m); if (v < 0) v = l.findIndex((s) => s.dataset.m === "fest");   // en stund utan knapp här ("show", vald på annat håll): knoppen står på Fest, inget namn är tänt
+  momentCard.style.setProperty("--n", l.length); stund.max = l.length - 1; stund.value = v;
   stundNamn.forEach((s) => s.classList.toggle("on", s.dataset.m === m)); stund.setAttribute("aria-valuetext", l[v].textContent); ritaLinje(momentCard, l.length, v);
 }
 /** Stunden enligt motorn. Medan någon drar, och strax efter ett val (ramar på väg har den gamla stunden), står knoppen kvar. */
@@ -448,16 +461,17 @@ const markPost = (kind, btn) => {
   }).catch(() => { const el = document.getElementById("markState"); if (el) el.textContent = "Markeringen gick inte fram - försök igen."; });
 };
 /* FYRA KNAPPAR, FYRA TANGENTER (ägaren 11-14: "förenkla knappar ... markera även vilken tangent"): D drop, M minidrop, I inte drop, L låtbyte.
-   Uppbyggnad är borta som knapp (låg prio); äldre markeringar av den sorten visas fortfarande i listan. Tangenterna gäller inte i ett textfält. */
+   Uppbyggnad är borta som knapp (låg prio); äldre markeringar av den sorten visas fortfarande i listan. Tangenterna gäller hos ägaren medan
+   en inspelning går eller fliken Inspelning är öppen, och inte i ett textfält. */
 const MARK_KNAPP = [["markDrop", "drop", "d"], ["markMini", "mini", "m"], ["markNot", "intedrop", "i"], ["markSong", "latbyte", "l"]];
 MARK_KNAPP.forEach(([id, kind]) => { const b = document.getElementById(id); if (b) b.onclick = () => markPost(kind, b); });
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!OWNER_MODE || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !(recPoll || document.getElementById("markState").offsetParent)) return;
   const t = e.target, tag = t && t.tagName; if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
   const k = MARK_KNAPP.find((x) => x[2] === e.key.toLowerCase()); if (!k) return;
   e.preventDefault(); markPost(k[1], document.getElementById(k[0]));
 });
-if (recStart) { recStart.onclick = () => recPost({ seconds: 3600 }); recStop.onclick = () => recPost({ stop: true }); recFetch(); }
+if (recStart) { recStart.onclick = () => recPost({ seconds: 3600 }); recStop.onclick = () => recPost({ stop: true }); if (OWNER_MODE) recFetch(); }
 { const rt = document.getElementById("recTest"), rp = document.getElementById("recPlay"), ra = document.getElementById("recAudio");
   if (rt) rt.onclick = () => recPost({ seconds: 60 });
   if (rp) rp.onclick = () => { ra.hidden = false; ra.src = "/api/longrec/senaste.wav?t=" + Date.now(); ra.play().catch(() => {}); }; }
@@ -491,7 +505,7 @@ if (recStart) { recStart.onclick = () => recPost({ seconds: 3600 }); recStop.onc
   $("inLock").onclick = () => fetch("/api/input/las", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mixer: $("inMixer").value }) })
     .then((r) => r.json()).then((x) => { $("inCal").textContent = x.ok ? calText(x.cal) : "Kunde inte låsa: " + x.error; if (x.ok) setTopCal(x.cal); }).catch(() => { $("inCal").textContent = "Kunde inte låsa, ingen kontakt med motorn."; });
   $("inClear").onclick = () => fetch("/api/input/las", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: true }) }).then(() => { $("inCal").textContent = calText(null); $("inRef").hidden = true; setTopCal(null); }).catch(() => {});
-  fetch("/api/input/level").then((r) => r.json()).then((st) => { $("inCal").textContent = calText(st.cal); setTopCal(st.cal); if (st.cal && st.cal.mixer) $("inMixer").value = st.cal.mixer; }).catch(() => {});
+  if (OWNER_MODE) fetch("/api/input/level").then((r) => r.json()).then((st) => { $("inCal").textContent = calText(st.cal); setTopCal(st.cal); if (st.cal && st.cal.mixer) $("inMixer").value = st.cal.mixer; }).catch(() => {});
 })();
 
 // Effekt-listorna kommer från servern (type:"effects", grupperade på tier): en enda sanningskälla.
@@ -502,9 +516,15 @@ function applyEffects(list) {
   CALM_MODES = byTier("lugn");
   FAST_MODES = byTier("fart");
   FULL_MODES = byTier("full");
+  if (!OWNER_MODE) return;   // gästen har ingen effektlista
+  renderRotList("calmList", CALM_MODES);
+  renderRotList("fastList", FAST_MODES);
+  renderRotList("fullList", FULL_MODES);
+  rotRader = [...document.querySelectorAll(".rotrow")];
+  curPlaying = "";   // tvinga om-markering av körande rad efter ombygge
   renderCategories();
 }
-let curRotation = {};
+let curRotation = {}, rotRader = [];   // rotRader = effektlistans rader, byggda en gång när listan kommer
 let curPlaying = "";
 let curMode = "smart";   // cfg.mode: "smart" (dirigenten väljer), "blackout" eller en vald effekt
 const allaEffekter = () => [].concat(CALM_MODES, FAST_MODES, FULL_MODES);
@@ -516,8 +536,8 @@ function renderRotList(elId, list) {
   el.innerHTML = "";
   for (const [m, label, desc] of list) {
     const row = document.createElement("div");
-    row.className = "rad rotrow" + (curMode === m ? " selected" : ""); row.dataset.mode = m;
-    row.innerHTML = `<button type="button"><b>${label}</b><small>${desc || ""}</small></button><input type="checkbox" aria-label="${label} i showen" ${curRotation[m] !== false ? "checked" : ""}>`;
+    row.className = "rad rotrow"; row.dataset.mode = m;
+    row.innerHTML = `<button type="button"><b>${label}</b><small>${desc || ""}</small></button><input type="checkbox" aria-label="${label} i showen">`;
     row.querySelector("button").onclick = () => { curMode = curMode === m ? "smart" : m; send({ type: "setMode", mode: curMode }); renderCategories(); };
     row.querySelector("input").onchange = (e) => { curRotation[m] = e.target.checked; send({ type: "setRotation", mode: m, value: e.target.checked }); fxAntal(); };
     el.appendChild(row);
@@ -526,24 +546,20 @@ function renderRotList(elId, list) {
 const fxAuto = document.getElementById("fxAuto");
 fxAuto.onclick = () => { curMode = "smart"; send({ type: "setMode", mode: "smart" }); renderCategories(); };
 for (const [id, pa] of [["fxAlla", true], ["fxInga", false]]) document.getElementById(id).onclick = () => { if (!send({ type: "setRotationAll", value: pa })) return; for (const [k] of allaEffekter()) curRotation[k] = pa; renderCategories(); };
+/** Vilken effekt som är vald och vilka som är på. Raderna står kvar: det här körs vid varje config. */
 function renderCategories() {
-  renderRotList("calmList", CALM_MODES);
-  renderRotList("fastList", FAST_MODES);
-  renderRotList("fullList", FULL_MODES);
+  if (!OWNER_MODE) return;
+  for (const row of rotRader) { const m = row.dataset.mode; row.classList.toggle("selected", curMode === m); row.lastElementChild.checked = curRotation[m] !== false; }
   fxAntal(); fxAuto.className = curMode === "smart" ? "primary" : "";
-  curPlaying = "";   // tvinga om-markering av körande rad efter ombygge
 }
 
 let rum = {}, vanster = "A", vinkel = {};   // sakernas platser (config.ts rum), ställningen till vänster och lampornas vinkel per ställning
 function applyConfig(cfg) {
   curFixtures = Array.isArray(cfg.fixtures) ? cfg.fixtures : [];
   curRotation = cfg.rotation || {};
-  curMode = cfg.mode || "smart"; rum = cfg.rum || {}; vinkel = cfg.vinkel || {}; vanster = cfg.stallningVanster === "B" ? "B" : "A";
+  ljusCfg = cfg; ljusFranCfg(); rum = cfg.rum || {}; vinkel = cfg.vinkel || {}; vanster = cfg.stallningVanster === "B" ? "B" : "A";
   renderCategories();
-  // Reglaget speglar motorns activeIntensity (vredet eller en annan telefon kan ha ändrat den).
-  ljusStopp = Math.max(3, Math.min(10, Math.round(10 * Math.sqrt(cfg.utTak ?? 1))));
-  updateMoodUi(typeof cfg.activeIntensity === "number" ? cfg.activeIntensity : 0.5, cfg.mode === "blackout");
-  setMomentUi(cfg.moment); setThemeUi(cfg.themeColors);
+  setMomentUi(cfg.moment); setThemeUi(cfg.themeColors); setTopCal(cfg.inputCal);
   const fog = cfg.fog || {};
   fogEnabled.checked = !!fog.enabled; fogOnDrop.checked = fog.onDrop !== false; if (document.activeElement !== fogAddr) fogAddr.value = fog.address ?? 128;
   document.getElementById("fogSettings").hidden = !fog.enabled;
@@ -552,7 +568,7 @@ function applyConfig(cfg) {
   identifyingIndex = cfg.identify?.index ?? -1;
   if (!fxDirty) fxDraft = deepClone(curFixtures);
   // Rita inte om lampans fält medan en tändpunkt ställs (nollar reglaget) eller någon skriver i dem (tappar markören).
-  if (!calTestActive && !(fxEl.contains(document.activeElement) && document.activeElement.matches("input"))) renderFixtures();
+  if (OWNER_MODE && !calTestActive && !(fxEl.contains(document.activeElement) && document.activeElement.matches("input"))) renderFixtures();
   syncRingUi(cfg.intensityRing);
   document.getElementById("sfFx").textContent = String(curFixtures.filter(arLampa).length);
   rigg?.config();
@@ -915,6 +931,7 @@ function escapeHtml(s) {
 
 /** NY ENHET: en lampa ställs på nästa plats i ställningen med minst lampor, en specialenhet (roll) placeras i bilden. */
 function nyEnhet(roll) {
+  if (fxDraft.length >= 64) return rigg.sag("Högst 64 enheter");
   const addr = nextFreeAddress(roll ? 1 : 7, [...fxDraft, ...(fogEnabled.checked ? [{ address: Number(fogAddr.value), preset: "dimmer" }] : [])]);
   if (!addr) return rigg.sag("Alla 512 kanaler är upptagna");
   const namn = (n) => { for (let k = 1; ; k++) { const s = roll ? n + (k > 1 ? " " + k : "") : n + " " + k; if (!fxDraft.some((fx) => fx.name === s)) return s; } };
@@ -982,7 +999,7 @@ async function refreshWifi() {
     wifiForgetBtn.disabled = !r.hotspotSsid;
   } catch {}
 }
-refreshWifi();
+if (OWNER_MODE) refreshWifi();
 
 wifiSaveBtn.onclick = async () => {
   const ssid = wifiSsidEl.value.trim();
@@ -1024,9 +1041,14 @@ wifiForgetBtn.onclick = async () => {
   await refreshWifi();
 };
 
-// ---- Motor-version + fabriks-reset ----------------------------------------
-const engVer = document.getElementById("engVer");
-fetch("/api/version").then(r => r.json()).then(v => { if (engVer) engVer.textContent = v.version ? `v${v.version}` : "–"; }).catch(() => {});
+// ---- Ägarens kod + fabriks-reset ------------------------------------------
+document.getElementById("btnPin").onclick = async () => {
+  const kod = prompt("Ny kod, 4 till 8 siffror. Alla andra telefoner måste sedan skriva den nya."); if (kod === null) return;
+  const r = await fetch("/api/pin/ny", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kod }) }).then((r) => r.json()).catch(() => ({ error: "Ingen kontakt med boxen" }));
+  rigg.sag(r.ok ? "Koden är bytt" : r.error);
+};
+// Koden kan ha gått ut medan telefonen låg i fickan: fråga när sidan tas fram igen.
+if (OWNER_MODE) document.addEventListener("visibilitychange", () => { if (!document.hidden) fetch("/api/pin").then((r) => r.json()).then((p) => { if (!p.agare && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.reload(); }).catch(() => {}); });
 
 // Fabriks-reset: nolla config (fixtures FÖRSVINNER). Konfigen sparas som
 // .factory-<ts>-backup så ägaren kan återställa manuellt om det var fel knapp.
@@ -1232,7 +1254,7 @@ const uppifran = () => cam.p > 1.2;
 const lutning = (o) => o.v ?? Math.atan2(140, o.h - LAMP_UNDER) * 180 / Math.PI;
 /** Punkten k cm bort längs strålen från P. */
 const langs = (o, P, k, v = lutning(o)) => { const w = v * Math.PI / 180, u = k * Math.sin(w); return [P[0] + u * Math.sin(o.rot), P[1] - k * Math.cos(w), P[2] - u * Math.cos(o.rot)]; };
-const vinkelGrepp = (o, v) => pr(langs(o, [o.x, o.h - LAMP_UNDER, o.z], 110, v));
+const vinkelGrepp = (o) => pr(langs(o, [o.x, o.h - LAMP_UNDER, o.z], Math.min(110, .6 * (o.h - LAMP_UNDER))));   // på en låg ställning kortare, annars hamnar det på vridknappen
 
 // ---------- SAKERNA: ur lamplistan (plats, lage) och rummet (rum) ----------
 /** Ställningens läge ur lampornas: första och sista lampan ger vridningen, medel ger mitten. Utan lägen: bredvid varandra. */
@@ -1260,11 +1282,12 @@ function skrivLage() {
   const a = obj("HV"), b = obj("HH"), mx = Math.round((a.x + b.x) / 2), mz = Math.round((a.z + b.z) / 2);
   for (const o of objs) { o.x -= mx; o.z -= mz; } cam.t[0] -= mx; cam.t[2] -= mz; if (malCam) { malCam.t[0] -= mx; malCam.t[2] -= mz; }
   skrivLampor();
-  rum = { ...rum, ...Object.fromEntries(objs.filter((o) => RUM[o.id]).map((o) => [o.id, { x: o.x, z: -o.z }])) }; send({ type: "setRum", rum });
-  const st = objs.filter((o) => o.typ === "st"), v = st.length === 2 && st[1].x !== st[0].x ? (st[1].x < st[0].x ? "B" : "A") : vanster;
-  if (v !== vanster) { vanster = v; send({ type: "setStallningVanster", value: v }); }   // ljusets ordning följer var ställningarna står
-  if (st.some((o) => o.v !== vinkel[o.id])) { vinkel = Object.fromEntries(st.map((o) => [o.id, o.v])); send({ type: "setVinkel", vinkel }); }
-  if (OWNER_MODE) markDirty(); else { send({ type: "setLage", lage: fxDraft.map((fx) => fx.lage ?? null) }); rigg.config(); }
+  rum = { ...rum, ...Object.fromEntries(objs.filter((o) => RUM[o.id]).map((o) => [o.id, { x: o.x, z: -o.z }])) };
+  const st = objs.filter((o) => o.typ === "st"); if (st.length === 2 && st[1].x !== st[0].x) vanster = st[1].x < st[0].x ? "B" : "A";   // ljusets ordning följer var ställningarna står
+  if (st.some((o) => o.v !== vinkel[o.id])) vinkel = Object.fromEntries(st.map((o) => [o.id, o.v]));
+  // Ett meddelande för hela flytten. Har ägaren en osparad ändring i lamplistan går lägena med den i stället (samma väg som den sparas).
+  send({ type: "setLage", rum, vinkel, vanster, ...(fxDirty ? {} : { lage: fxDraft.map((fx) => fx.lage ?? null) }) });
+  if (fxDirty) markDirty(); else rigg.config();
 }
 function skrivLampor() { for (const o of objs) o.f?.forEach((f, i) => { const P = o.typ === "st" ? lampPos(o, i) : [o.x, o.h, o.z]; fxDraft[f].lage = { x: Math.round(P[0]), y: Math.round(P[1]), z: Math.round(-P[2]) }; }); }
 
@@ -1486,10 +1509,10 @@ function rita(nu) {
     } else if (o.typ === "box") {
       lada(sak, o.x, 0, o.z, 26, 9, 18, svart, kant);
       sak.push({ z: djup([[o.x, 5, o.z - 9.2]]) - 1, rita: () => { const p = pr([o.x + 8, 5, o.z - 9.2]); if (p) { ctx.fillStyle = wsOk && dmxOk ? OK : "#ffb020"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.2, 0, 7); ctx.fill(); } } });
-      if (placerar) namn.push([o.namn, pr([o.x, 0, o.z])]);
+      if (placerar && OWNER_MODE) namn.push([o.namn, pr([o.x, 0, o.z])]);
     } else if (o.typ === "rok") {
       lada(sak, o.x, 0, o.z, 34, 18, 24, gra, kant);
-      if (placerar) namn.push([o.namn, pr([o.x, 0, o.z])]);
+      if (placerar && OWNER_MODE) namn.push([o.namn, pr([o.x, 0, o.z])]);
     } else if (o.typ === "spec") {
       if (o.h > 0) sak.push({ z: djup([[o.x, o.h / 2, o.z]]), rita: () => linje([o.x, 0, o.z], [o.x, o.h, o.z], "#4a4a60", 2.5) });
       lada(sak, o.x, o.h, o.z, 28, 18, 22, gra, kant);
@@ -1568,7 +1591,7 @@ cv.addEventListener("pointerdown", (e) => {
   const h = handtag(), nara = (q) => q ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 99, dh = nara(h.hojd), dv = nara(h.vrid), dl = nara(h.vinkel);
   if (Math.min(dh, dv, dl) < 26) {
     const o = obj(sel);
-    if (dl < Math.min(dh, dv)) { drag = { vinkel: o, dx: h.vinkel[0] - p[0], dy: h.vinkel[1] - p[1] }; return; }
+    if (dl < Math.min(dh, dv)) { drag = { vinkel: o, y: p[1], v: lutning(o) }; return; }
     if (dh < dv) { const a = pr([o.x, o.h, o.z]), b = pr([o.x, o.h - 10, o.z]); drag = { hojd: o, y: p[1], h: o.h, px: Math.max(0.3, (b[1] - a[1]) / 10) }; }
     else drag = { vrid: o, dx: h.vrid[0] - p[0], dy: h.vrid[1] - p[1] };
     return;
@@ -1582,10 +1605,8 @@ cv.addEventListener("pointermove", (e) => {
   if (pek.size === 2) { const [a, b] = [...pek.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); hel = null; if (nyp) cam.d = Math.min(1400, Math.max(300, cam.d * nyp / n)); nyp = n; om(); return; }
   if (!drag) return;
   if (drag.hojd) { drag.andrad = true; drag.hojd.h = Math.min(spann(drag.hojd)[1], Math.max(spann(drag.hojd)[0], Math.round(drag.h + (drag.y - p[1]) / drag.px))); om(); return; }
-  if (drag.vinkel) {   // vinkeln vars grepp ligger närmast fingret, i steg om 5 grader
-    const o = drag.vinkel, x = p[0] + drag.dx, y = p[1] + drag.dy; let bd = Infinity; drag.andrad = true;
-    for (let v = 0; v <= 90; v += 5) { const q = vinkelGrepp(o, v), d = q ? Math.hypot(q[0] - x, q[1] - y) : Infinity; if (d < bd) { bd = d; o.v = v; } }
-    om(); return;
+  if (drag.vinkel) {   // uppåt vinklar upp, 2 punkter per grad, i steg om 5. Greppets egen plats duger inte: snett uppifrån vänder den vid 20 grader, så 0 och 40 ligger på samma höjd i bilden
+    drag.andrad = true; drag.vinkel.v = Math.max(0, Math.min(90, Math.round((drag.v + (drag.y - p[1]) / 2) / 5) * 5)); om(); return;
   }
   if (drag.vrid) {   // högst ett kvarts varv: vänds stativet bak och fram byter lamporna ordning, och det görs med Vänd ordningen
     const g = tillGolv(p[0] + drag.dx, p[1] + drag.dy), o = drag.vrid; if (!g) return; drag.andrad = true;
@@ -1749,7 +1770,7 @@ $("traffar").onclick = (e) => { const b = e.target.closest("button"); if (!b) re
 
 /** GUIDEN för gästen: visas en gång per telefon, sedan i menyn längst upp. */
 function visaGuide() {
-  $("guideTxt").textContent = ["Dra reglaget så blir ljuset starkare eller svagare. Längst ner är det släckt.", "Lamporna följer musiken av sig själva, och utan musik är det mörkt. Välj en stund så ändras stämningen.", "Högtalarna i bilden visar hur starkt ljudet är. Tryck på dem om något låter fel."][guideN];
+  $("guideTxt").textContent = ["Dra reglaget så blir ljuset starkare eller svagare. Längst till vänster är det släckt.", "Lamporna följer musiken av sig själva, och utan musik är det mörkt. Välj en stund så ändras stämningen.", "Högtalarna i bilden visar hur starkt ljudet är. Tryck på dem om något låter fel."][guideN];
   [...$("guideNr").children].forEach((p, i) => { p.className = i < guideN ? "gjord" : i === guideN ? "nu" : ""; }); $("guideNasta").textContent = guideN < 2 ? "Nästa" : "Klart";
 }
 const guidad = () => { try { localStorage.setItem("pi-dmx-welcome-seen-v1", String(Date.now())); } catch {} };

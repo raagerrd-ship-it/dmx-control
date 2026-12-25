@@ -250,7 +250,9 @@ på slaget.
 
 Riggen är inte låst till fyra PAR-kannor. Lägg till, ta bort och omadressera
 lampor live från **ägar-setupsidan** — öppna gränssnittet med `/setup` i URL:en
-(`http://192.168.4.1/setup`) och använd **Fixtures**-kortet:
+(`http://192.168.4.1/setup`) och använd **Fixtures**-kortet. Sidan frågar efter ägarens kod. Den väljs första
+gången sidan öppnas och gäller i 12 timmar per telefon. Glömd kod: radera
+`/var/lib/audio-dmx-engine/pin.json` på Pi:n och öppna `/setup` igen:
 
 | Kontroll | Vad den gör |
 |---|---|

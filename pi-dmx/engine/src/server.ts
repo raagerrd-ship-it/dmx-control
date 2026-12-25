@@ -19,7 +19,7 @@ import { isLogOn, setLogOn } from "./quiet.js";
 const execFileP = promisify(execFile);
 import { readFileSync, writeFileSync, copyFileSync, existsSync, createReadStream } from "node:fs";
 import type { EngineConfig, FixtureConfig, Mode, FixturePreset, ChannelRole } from "./config.js";
-import { fixtureRoles, lamporForst, PLATS_CM, RUM_SAKER, STALLNING_LUCKA_CM } from "./config.js";
+import { defaultConfig, fixtureRoles, lamporForst, PLATS_CM, RUM_SAKER, STALLNING_LUCKA_CM } from "./config.js";
 import { applyIntensity } from "./moods.js";
 import { isMoment, pressMoment, cleanTheme } from "./moment.js";
 import type { FogStatus } from "./kedjan/output.js";
@@ -29,6 +29,7 @@ import { logHealth, getHealthLog } from "./healthLog.js";
 import { getRuntimeHealth, getAnalyserCost, getSplitStats } from "./runtimeHealth.js";
 import { getPerf } from "./perfStats.js";
 import { ljudprogram } from "./ljudprogram.js";
+import { pin, pinSida } from "./pin.js";
 
 
 // Version hämtas från package.json vid startup — ingen build-tid-magi, bara en
@@ -101,6 +102,15 @@ export interface Server {
   broadcastConfig: () => void;
 }
 
+// PORT 80 OCH 443 ÄR EN BOX: båda servrarnas telefoner får samma config, och blinkningen är en och samma (12-25).
+const servrar = new Set<FastifyInstance>();
+let identifyTimer: NodeJS.Timeout | null = null;
+/** Configen som telefonerna får den: utan gamla nycklar som kan ligga kvar i en äldre config.json. */
+const configMsg = (cfg: EngineConfig): string => {
+  const { replicateToken: _1, acrKey: _2, acrSecret: _3, ...config } = cfg as any;
+  return JSON.stringify({ type: "config", config });
+};
+
 export async function startServer(
   deps: ServerDeps,
   port = 80,
@@ -111,7 +121,6 @@ export async function startServer(
   // Identify runner: blinks fixtures in order (or one specific fixture) so the
   // user can visually locate them. All state lives on cfg.identify so the
   // effect engine picks it up on the next frame.
-  let identifyTimer: NodeJS.Timeout | null = null;
   const stopIdentify = () => {
     if (identifyTimer) { clearInterval(identifyTimer); identifyTimer = null; }
     deps.cfg.identify = null;
@@ -170,24 +179,34 @@ export async function startServer(
     p.clear();
   };
 
-  /** Fan out till alla anslutna klienter. Utan argument = aktuell config. */
+  /** Aktuell config till alla anslutna telefoner, på båda portarna. */
   let sandStund = deps.cfg.moment;   // stunden i den senast skickade configen (ramloopen)
-  const broadcast = (payload?: unknown) => {
-    const p: any = payload ?? { type: "config", config: deps.cfg };
-    const s = JSON.stringify(p);
-    for (const c of app.websocketServer.clients) sendState(c, p.type ?? "config", s);
+  const broadcast = () => {
+    const s = configMsg(deps.cfg);
+    for (const a of servrar) for (const c of a.websocketServer.clients) sendState(c, "config", s);
   };
 
 
 
   await app.register(fastifyWebsocket);
+  servrar.add(app);
+  // ÄGARENS KOD (pin.ts): allt under /api, /wifi och /factory-reset som inte är gästens nekas utan koden.
+  app.addHook("onRequest", async (req, reply) => {
+    if (!pin.rutt(req.method, req.routeOptions?.url, req.headers.cookie, req.socket.remoteAddress))
+      return reply.code(401).send({ ok: false, error: "Ägarens kod krävs, ladda om sidan" });
+  });
+  app.get("/api/pin", async (req) => pin.status(req.headers.cookie));
+  const pinSvar = (reply: any, r: { kaka: string } | { fel: string }) => "fel" in r ? reply.code(400).send({ ok: false, error: r.fel }) : reply.header("set-cookie", r.kaka).send({ ok: true });
+  app.post("/api/pin", async (req, reply) => pinSvar(reply, pin.oppna((req.body as Record<string, unknown> | null)?.kod, req.socket.remoteAddress ?? "")));
+  app.post("/api/pin/ny", async (req, reply) => pinSvar(reply, pin.satt((req.body as Record<string, unknown> | null)?.kod)));   // byt kod, bara ägaren
   await app.register(fastifyStatic, {
     root: join(__dirname, "..", "public"),
     prefix: "/",
   });
   // Ägar-/setup-sida: samma app, men fixture-/system-/wifi-sektionerna avslöjas
-  // bara här (klienten kollar /setup i URL:en). Hyresgäster använder "/".
-  app.get("/setup", (_req, reply) => reply.sendFile("index.html"));
+  // bara här (klienten kollar /setup i URL:en). Hyresgäster använder "/". Utan ägarens kod visas sidan som frågar efter den.
+  app.get("/setup", (req, reply) => pin.agare(req.headers.cookie, req.socket.remoteAddress) ? reply.header("cache-control", "no-store").sendFile("index.html")
+    : reply.header("cache-control", "no-store").type("text/html; charset=utf-8").send(pinSida(pin.status(undefined).satt)));
 
   // CAPTIVE PORTAL: när en telefon/laptop ansluter till Pi-AP:n gör OS:et en
   // "internet-koll" mot en känd URL. DNS på AP:n (dnsmasq-shared.d) pekar ALLA
@@ -335,6 +354,13 @@ export async function startServer(
     if (!Array.isArray(incoming.fixtures)) {
       return reply.code(400).send({ error: "config saknar fixtures[]" });
     }
+    // Samma kontroll som när lamporna sparas från sidan, och varje känt fält ska ha rätt sort: motorn startar om på filen.
+    const lampor = sanitizeFixtures(incoming.fixtures);
+    if (!lampor) return reply.code(400).send({ error: `en enhet i filen är trasig, eller så är de fler än ${MAX_ENHETER}` });
+    const sort = (v: unknown) => Array.isArray(v) ? "lista" : v === null ? "null" : typeof v;
+    const trasigt = Object.entries(defaultConfig).find(([k, v]) => v !== null && k in incoming && !(k === "modeButton" && incoming[k] === null) && sort(incoming[k]) !== sort(v));
+    if (trasigt) return reply.code(400).send({ error: `fältet ${trasigt[0]} i filen är trasigt` });
+    incoming.fixtures = lampor;
     try {
       // Behåll nuvarande som .import-<ts>-backup ifall användaren ångrar sig.
       try {
@@ -550,7 +576,7 @@ export async function startServer(
 
 
   app.register(async (f) => {
-    f.get("/ws", { websocket: true }, (conn) => {
+    f.get("/ws", { websocket: true }, (conn, req) => {
       // @fastify/websocket v10+ passes the raw WebSocket; older versions pass
       // a SocketStream with `.socket`. Support both.
       const sock: any = (conn as any).socket ?? conn;
@@ -558,7 +584,7 @@ export async function startServer(
       // följt av configen.
       sock.send(JSON.stringify({ type: "effects", effects: EFFECT_META }));
       sock.send(JSON.stringify({ type: "lampmatt", platsCm: PLATS_CM, luckaCm: STALLNING_LUCKA_CM }));   // lampkartans mått: sidan ritar med motorns tal (en källa)
-      sock.send(JSON.stringify({ type: "config", config: deps.cfg }));
+      sock.send(configMsg(deps.cfg));
 
       // Starta den delade fläkten vid första klienten (den stoppar sig själv
       // när sista klienten försvinner).
@@ -568,6 +594,7 @@ export async function startServer(
       sock.on("message", (raw: Buffer) => {
         try {
           const msg = JSON.parse(raw.toString());
+          if (!pin.msg(msg, req.headers.cookie, req.socket.remoteAddress)) { sock.send('{"type":"pin"}'); return; }   // ägarens kod saknas eller har gått ut
           if (msg.type === "setIntensity" && typeof msg.value === "number") {
             // Vred/slider 0..1 = ljustaket (stämningarna borttagna 10-11) - samma kontrakt för KY-040 och UI.
             applyIntensity(deps.cfg, msg.value);
@@ -606,8 +633,6 @@ export async function startServer(
           } else if (msg.type === "setUtTak" && Number.isFinite(msg.value)) {
             // "Tak": högsta ljus, andel av lampans kalibrerade område. Golvet följer med ner.
             deps.cfg.utTak = Math.max(0, Math.min(1, Number(msg.value))); if ((deps.cfg.utGolv ?? 0) > deps.cfg.utTak) deps.cfg.utGolv = deps.cfg.utTak;
-          } else if (msg.type === "setStallningVanster" && (msg.value === "A" || msg.value === "B")) {
-            deps.cfg.stallningVanster = msg.value;   // LAMPKARTAN: ställningen som står till vänster (kedjan/output.ts)
           } else if (msg.type === "setDrop") {
             deps.cfg.drop = !!msg.value;       // "Drop": dirigenten tänder dropen (kedjan/dmxDirigent.ts)
           } else if (msg.type === "setMiniDrop") {
@@ -621,18 +646,25 @@ export async function startServer(
           } else if (msg.type === "setFixtures" && Array.isArray(msg.fixtures)) {
             const cleaned = sanitizeFixtures(msg.fixtures);
             if (cleaned) { deps.cfg.fixtures = lamporForst(cleaned); stopIdentify(); }
-          } else if (msg.type === "setLage" && Array.isArray(msg.lage) && msg.lage.length === deps.cfg.fixtures.length) {
-            // Gästens flytt i 3D-bilden (ägaren 12-25): bara lägena. ID, namn, typ och kalibrering tas ur boxens egen lista.
-            const cleaned = sanitizeFixtures(deps.cfg.fixtures.map((fx, i) => ({ ...fx, lage: msg.lage[i] ?? fx.lage })));
-            if (cleaned) deps.cfg.fixtures = cleaned;
-          } else if (msg.type === "setRum" && msg.rum && typeof msg.rum === "object") {
-            const rum: NonNullable<EngineConfig["rum"]> = {};   // 3D-bildens saker på golvet (config.ts rum), hela cm inom 50 m
-            for (const k of RUM_SAKER) { const p = msg.rum[k]; if (p && [p.x, p.z].every((v) => typeof v === "number" && Math.abs(v) <= 5000)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) }; }
-            deps.cfg.rum = rum;
-          } else if (msg.type === "setVinkel" && msg.vinkel && typeof msg.vinkel === "object") {
-            const vinkel: NonNullable<EngineConfig["vinkel"]> = {};   // lampornas vinkel i 3D-bilden (config.ts vinkel)
-            for (const k of ["A", "B"] as const) { const v = msg.vinkel[k]; if (typeof v === "number" && v >= 0 && v <= 90) vinkel[k] = Math.round(v); }
-            deps.cfg.vinkel = vinkel;
+          } else if (msg.type === "setLage") {
+            // FLYTTEN I 3D-BILDEN (ägaren 12-25, även gästens) kommer som ETT meddelande: lampornas lägen, sakerna på golvet, lampornas
+            // vinkel och ställningen till vänster. Kom de ett och ett ritade svaret på det första upp de gamla platserna en ruta.
+            // Av lamporna tas bara lägena; ID, namn, typ och kalibrering står kvar ur boxens egen lista.
+            if (Array.isArray(msg.lage) && msg.lage.length === deps.cfg.fixtures.length) {
+              const cleaned = sanitizeFixtures(deps.cfg.fixtures.map((fx, i) => ({ ...fx, lage: msg.lage[i] ?? fx.lage })));
+              if (cleaned) deps.cfg.fixtures = cleaned;
+            }
+            if (msg.rum && typeof msg.rum === "object") {
+              const rum: NonNullable<EngineConfig["rum"]> = {};   // config.ts rum, hela cm inom 50 m
+              for (const k of RUM_SAKER) { const p = msg.rum[k]; if (p && [p.x, p.z].every((v) => typeof v === "number" && Math.abs(v) <= 5000)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) }; }
+              deps.cfg.rum = rum;
+            }
+            if (msg.vinkel && typeof msg.vinkel === "object") {
+              const vinkel: NonNullable<EngineConfig["vinkel"]> = {};   // config.ts vinkel
+              for (const k of ["A", "B"] as const) { const v = msg.vinkel[k]; if (typeof v === "number" && v >= 0 && v <= 90) vinkel[k] = Math.round(v); }
+              deps.cfg.vinkel = vinkel;
+            }
+            if (msg.vanster === "A" || msg.vanster === "B") deps.cfg.stallningVanster = msg.vanster;   // LAMPKARTAN: ställningen som står till vänster (kedjan/output.ts)
           } else if (msg.type === "identifyAll") {
             startIdentifyAll(typeof msg.stepMs === "number" ? msg.stepMs : 700);
             return; // broadcast already handled
@@ -670,7 +702,7 @@ export async function startServer(
             } else {
               deps.cfg.walkTest = null;
             }
-          } else if (msg.type === "setRotation" && typeof msg.mode === "string") {
+          } else if (msg.type === "setRotation" && EFFECT_MAP.has(msg.mode)) {
             deps.cfg.rotation = { ...deps.cfg.rotation, [msg.mode]: !!msg.value };
           } else if (msg.type === "setRotationAll") {
             deps.cfg.rotation = Object.fromEntries([...EFFECT_MAP.keys()].map((k) => [k, !!msg.value]));   // Alla / Inga i effektlistan
@@ -707,8 +739,7 @@ export async function startServer(
           }
           deps.onConfigChanged?.();
           // Echo back — koalescerat: en långsam klient får bara den senaste configen.
-          const cfgMsg = JSON.stringify({ type: "config", config: deps.cfg });
-          for (const c of app.websocketServer.clients) sendState(c, "config", cfgMsg);
+          broadcast();
         } catch { /* ignore malformed */ }
       });
 
@@ -733,8 +764,10 @@ const clamp01 = (x: number) => typeof x === "number" && x >= 0 && x <= 1 ? x : 0
 const VALID_PRESETS: FixturePreset[] = ["rgb", "rgb7", "rgbw", "dimmer", "custom"];
 const VALID_ROLES: ChannelRole[] = ["r", "g", "b", "w", "dim", "strobe", "hazer", "uv", "blinder", "laser", "co2", "unused"];
 
-/** Validate + normalize a fixtures[] patch. Returns null if any entry is bogus. */
+const MAX_ENHETER = 64;   // effektmotorns, heartbeats och outputs fasta arrayer har 64 platser
+/** Validate + normalize a fixtures[] patch. Returns null if any entry is bogus or there are too many. */
 function sanitizeFixtures(input: unknown[]): FixtureConfig[] | null {
+  if (input.length > MAX_ENHETER) return null;
   const out: FixtureConfig[] = [];
   for (const raw of input) {
     if (!raw || typeof raw !== "object") return null;
