@@ -1201,7 +1201,7 @@ rigg = (() => {
 const $ = (id) => document.getElementById(id);
 const LAMP_UNDER = 14;                    // lampans mitt under stången, antaget
 const HOJD = [120, 259];                  // TIGER LIS7-BK enligt säljaren
-const BAS = [72, 55, 85], TOPP = [56, 115, 42];   // högtalarens bas (Achat 118 A, B x H x D enligt säljaren) och toppen ovanpå (2 x 15 tum och horn, ägarens mått), fronterna i linje
+const BAS = [55, 86, 72], TOPP = [56, 115, 42];   // högtalarens bas (Achat 118 A, B x H x D, bredd och höjd från ägaren, djupet antaget) och toppen ovanpå (2 x 15 tum och horn, ägarens mått), fronterna i linje
 const RING = 75, OK = "#40e0a0", STILLA = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HEM = { a: -0.24, p: 0.3 }, VYPLAC = { a: -0.24, p: 0.34 }, VYUPP = { a: 0, p: 1.555 };   // vinklarna när hela anläggningen visas, resten räknas ur var sakerna står (helVy)
 const RUM = { HV: [-200, 0], HH: [200, 0], R: [0, 110], BOX: [0, -40] };   // tills ägaren har placerat dem
@@ -1212,7 +1212,7 @@ let plats = null, skrivet = "", fore = 0;   // plats = enheten vars ID ställs {
 let W = 0, H = 0, F = 0, C, R, U, Fw, guider = [], skyltar = [], rorSig = false, malCam = null, forraT = 0;
 let ljus = new Uint8Array(0), visad = [], niva = -40, zon = [-14, -3], puffT = [], sokt = "", guideN = 0;
 const obj = (id) => objs.find((o) => o.id === id);
-const planH = (o) => o.typ === "st" ? o.h : o.typ === "ht" ? 112 : o.typ === "spec" ? o.h + 9 : o.typ === "box" ? 6 : 10;
+const planH = (o) => o.typ === "st" ? o.h : o.typ === "ht" ? 143 : o.typ === "spec" ? o.h + 9 : o.typ === "box" ? 6 : 10;
 const spann = (o) => o.typ === "st" ? HOJD : [0, 300];   // höjden som går att ställa
 /** Platsens läge i cm från ställningens mitt (motorns mått, config.ts PLATS_CM). */
 const off = (p) => { const m = lampMatt?.platsCm ?? [0, 30, 80, 110]; return (m[p - 1] ?? m[3] + 30 * (p - 4)) - m[3] / 2; };
@@ -1273,7 +1273,7 @@ const mitten = () => ["x", "z"].map((k) => { const v = objs.map((o) => o[k]); re
 /** Kameran i vinkeln v, riktad mot mitten av alla saker och så nära att alla får plats under knapparna. */
 function helVy(v) {
   const spara = cam, [mx, mz] = mitten(), m = cam = { a: v.a, p: v.p, d: 600, t: [mx, 110, mz] }, kant = 26, topp = 100, botten = 34;
-  const pts = objs.flatMap((o) => o.typ === "st" ? [[-60, o.h], [60, o.h], [-60, 0], [60, 0]].map(([d, y]) => [o.x + d * Math.cos(o.rot), y, o.z + d * Math.sin(o.rot)]) : [-1, 1].flatMap((s) => [0, o.typ === "ht" ? BAS[1] + TOPP[1] : planH(o) + 33].map((y) => [o.x + s * (o.typ === "ht" ? 36 : 22), y, o.z])));
+  const pts = objs.flatMap((o) => o.typ === "st" ? [[-60, o.h], [60, o.h], [-60, 0], [60, 0]].map(([d, y]) => [o.x + d * Math.cos(o.rot), y, o.z + d * Math.sin(o.rot)]) : [-1, 1].flatMap((s) => [0, o.typ === "ht" ? BAS[1] + TOPP[1] : planH(o) + 33].map((y) => [o.x + s * (o.typ === "ht" ? 28 : 22), y, o.z])));
   for (let n = 0; n < 12; n++) {   // skjut bilden till mitten och ändra avståndet tills de yttersta punkterna precis får plats
     stallKamera(); const q = pts.map(kam), x = q.map((c) => c[0] / c[2]), y = q.map((c) => c[1] / c[2]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y);
     const sx = (x0 + x1) / 2 * m.d, sy = ((y0 + y1) / 2 - (botten - topp) / 2 / F) * m.d; for (const i of [0, 1, 2]) m.t[i] += R[i] * sx + U[i] * sy;
@@ -1293,7 +1293,7 @@ function kameraFor() {
   const o = malObj(); if (placerar) return VYPLAC; if (!panel || panel.typ === "guide") return HEM;
   if (panel.typ === "lampa" && o?.typ === "st") { const P = lampPos(o, o.f.indexOf(valdLampa)); return { a: HEM.a, p: .2, d: 330, t: [P[0], P[1] - 40, P[2]] }; }
   if (o?.typ === "st") return { a: HEM.a, p: .26, d: 520, t: [o.x, 115, o.z] };
-  if (o?.typ === "ht") return { a: o.x < 0 ? .3 : -.3, p: .2, d: 400, t: [o.x, 80, o.z] };
+  if (o?.typ === "ht") return { a: o.x < 0 ? .3 : -.3, p: .2, d: 440, t: [o.x, 100, o.z] };
   if (o) return { a: -.2, p: .42, d: 300, t: [o.x, planH(o) + 20, o.z - 20] };
   return { a: 0, p: .36 };
 }
@@ -1449,8 +1449,8 @@ function rita(nu) {
   }
   if (placerar) { const [gx, gz] = mitten(), dg = pr([gx, 0, gz - 270]); if (dg) { ctx.fillStyle = "rgba(144,144,168,.75)"; ctx.font = "500 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText("Dansgolv", dg[0], dg[1]); } }
   const mal = placerar ? null : malObj(), vald = valdSyns() ? obj(sel) : undefined, sak = [], stralar = [], nummer = [], namn = [];
-  if (mal && panel.typ !== "lampa") yta(ring(mal.x, 0, mal.z, mal.typ === "st" ? RING : mal.typ === "ht" ? 66 : 34), "rgba(64,224,160,.07)", "rgba(64,224,160,.55)", 1.5);
-  if (vald) yta(ring(vald.x, 0, vald.z, vald.typ === "st" ? RING : vald.typ === "ht" ? 66 : 32), "rgba(64,224,160,.07)", "rgba(64,224,160,.55)", 1.5);
+  if (mal && panel.typ !== "lampa") yta(ring(mal.x, 0, mal.z, mal.typ === "st" ? RING : mal.typ === "ht" ? 56 : 34), "rgba(64,224,160,.07)", "rgba(64,224,160,.55)", 1.5);
+  if (vald) yta(ring(vald.x, 0, vald.z, vald.typ === "st" ? RING : vald.typ === "ht" ? 56 : 32), "rgba(64,224,160,.07)", "rgba(64,224,160,.55)", 1.5);
   const linjer = vald ? mattLinjer(vald) : [];
   for (const l of linjer) linje(l.P, l.Q, l.farg, 1.5, [4, 4]);
   for (const o of objs) {
@@ -1458,7 +1458,7 @@ function rita(nu) {
     if (o.typ === "ht") {
       const fram = o.z - BAS[2] / 2, kon = (y, r) => yta(ring(0, 0, 0, r, 24).map((p) => [o.x + p[0], y + p[2], fram - .1]), "#121218", "#4a4a60");
       lada(sak, o.x, 0, o.z, ...BAS, svart, kant); lada(sak, o.x, BAS[1], fram + TOPP[2] / 2, ...TOPP, svart, kant);
-      if (C[2] < fram) sak.push({ z: djup([[o.x, planH(o), fram]]) - 3, rita: () => { kon(27, 22); kon(77, 19); kon(118, 19); yta([[-18, 143], [18, 143], [18, 163], [-18, 163]].map(([x, y]) => [o.x + x, y, fram - .1]), "#121218", "#4a4a60"); if (!placerar) nivaPaHt(o); } });
+      if (C[2] < fram) sak.push({ z: djup([[o.x, planH(o), fram]]) - 3, rita: () => { kon(43, 22); kon(108, 19); kon(149, 19); yta([[-18, 174], [18, 174], [18, 194], [-18, 194]].map(([x, y]) => [o.x + x, y, fram - .1]), "#121218", "#4a4a60"); if (!placerar) nivaPaHt(o); } });
     } else if (o.typ === "box") {
       lada(sak, o.x, 0, o.z, 26, 9, 18, svart, kant);
       sak.push({ z: djup([[o.x, 5, o.z - 9.2]]) - 1, rita: () => { const p = pr([o.x + 8, 5, o.z - 9.2]); if (p) { ctx.fillStyle = wsOk && dmxOk ? OK : "#ffb020"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.2, 0, 7); ctx.fill(); } } });
@@ -1520,7 +1520,7 @@ function traff(sx, sy) {
   let bast = null, bd = 40;
   for (const o of objs) {
     if (placerar && !flyttbar(o)) continue;
-    const pts = o.typ === "st" ? [[o.x, o.h, o.z], [o.x, o.h / 2, o.z], [o.x, 0, o.z], ...o.f.map((_, i) => lampPos(o, i))] : o.typ === "ht" ? [[o.x, planH(o), o.z], [o.x, 27, o.z]] : [[o.x, planH(o), o.z]];
+    const pts = o.typ === "st" ? [[o.x, o.h, o.z], [o.x, o.h / 2, o.z], [o.x, 0, o.z], ...o.f.map((_, i) => lampPos(o, i))] : o.typ === "ht" ? [[o.x, planH(o), o.z], [o.x, 43, o.z]] : [[o.x, planH(o), o.z]];
     for (const P of pts) { const p = pr(P); if (!p) continue; const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; bast = o; } }
   }
   return bast;
