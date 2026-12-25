@@ -171,6 +171,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     this.stegTakt(frame, now);
     if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) {   // mörkt eller testljus: följ bara med i låten
       this.regi.folj(frame, now);
+      this.fonster(v);
       this.foljRaknare(frame);
       return v;
     }
@@ -186,13 +187,17 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     this.stegFras();
     v.drop = drop;
     v.mini = this.regi.mini(now);
+    this.fonster(v);
+    v.lookNr = this.look.smartCount;
+    return v;
+  }
+
+  private fonster(v: DmxVal): void {
     v.miniFore = this.regi.miniFore;
     v.dropBangUntil = this.regi.dropBangUntil;
     v.dropLiftUntil = this.regi.dropLiftUntil;
     v.miniBangUntil = this.regi.miniBangUntil;
     v.miniLiftUntil = this.regi.miniLiftUntil;
-    v.lookNr = this.look.smartCount;
-    return v;
   }
 
   private foljRaknare(frame: Frame): void {

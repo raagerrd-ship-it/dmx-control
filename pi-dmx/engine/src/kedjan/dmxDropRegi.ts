@@ -61,11 +61,7 @@ export class DropRegi {
       this.miniLiftUntil = 0;
     }
     const drop = this.stegDrop(frame, now);
-    if (frame.dropMiniBack !== this.lastMiniBack) {   // basen föll tillbaka: minidropen släpps i förtid
-      this.lastMiniBack = frame.dropMiniBack;
-      if (this.miniBangUntil > now) this.miniBangUntil = now;
-      if (this.miniLiftUntil > now) this.miniLiftUntil = now;
-    }
+    this.stegTillbaka(frame, now);
     this.miniFore = this.miniBangUntil;
     this.stegLyft(frame, now, now < this.dropBangUntil, inBuildLook);
     return drop;
@@ -74,13 +70,22 @@ export class DropRegi {
   /** En minidrop eller nästan-drop i den här rutan. */
   mini(now: number): boolean { return this.cfg.miniDrop !== false && (this.lastMiniAt === now || this.nearAt === now); }
 
-  /** Blackout och testläge: det som händer i låten under tiden är förbi när ljuset kommer tillbaka. */
+  /** Basen föll tillbaka: minidropen släpps i förtid. */
+  private stegTillbaka(frame: Frame, now: number): void {
+    if (frame.dropMiniBack === this.lastMiniBack) return;
+    this.lastMiniBack = frame.dropMiniBack;
+    if (this.miniBangUntil > now) this.miniBangUntil = now;
+    if (this.miniLiftUntil > now) this.miniLiftUntil = now;
+  }
+
+  /** Blackout och testläge: det som händer i låten under tiden är förbi när ljuset kommer tillbaka. Fönster från före löper ut som vanligt. */
   folj(frame: Frame, now: number): void {
     this.lastDropCount = frame.dropCount;
     this.lastDemoted = frame.dropDemoted;
     this.lastSpaced = frame.dropSpaced;
     this.lastStopCount = frame.stopCount;
-    this.lastMiniBack = frame.dropMiniBack;
+    this.stegTillbaka(frame, now);
+    this.miniFore = this.miniBangUntil;
     this.foljSektion(frame, now);
   }
 

@@ -371,6 +371,15 @@ export class EffectEngine {
     }
   }
 
+  /** I MÖRKRET (blackout, testläge): grinden, energin och sektionens tak följer låten, annars tänds nivån från före släckningen. */
+  private foljLaten(frame: Frame, v: DmxVal): void {
+    this.stepTystnad(frame, this.rNowP, this.rDt);
+    this.rDrive = this.silenceGate;
+    this.stepEnergy(frame);
+    this.takt.buildProg = frame.sectionBuildProg;
+    this.stepSektionstak(frame, v, this.rNowWall, this.rDt);
+  }
+
   /** RÖKENS BESLUT (rok.ts). Maskinens gränser ligger i output. Förfest och middag röker inte av sig själva. */
   private stepRok(info: DmxInfo, v: DmxVal, frame: Frame, dropHit: boolean, wantFogFx: boolean, mw: number): void {
     const fog = this.cfg.fog, lj = this.ljus;
@@ -394,9 +403,9 @@ export class EffectEngine {
 
     const lj = this.ljus;
     this.stepDropEnv(v, nowWall, dtSec);   // före blackout: annars står en gammal drop kvar och blixtrar när läget släpps
-    if (this.cfg.mode === "blackout") { lj.lage = 1; return lj; }
+    if (this.cfg.mode === "blackout") { lj.lage = 1; this.foljLaten(frame, v); return lj; }
 
-    if (testlage(this.cfg) !== 0) { lj.lage = 2; return lj; }
+    if (testlage(this.cfg) !== 0) { lj.lage = 2; this.foljLaten(frame, v); return lj; }
     lj.lage = 0;
     this.beatTrust = frame.beatTrust ?? 0;
     const dropHit = v.drop;
