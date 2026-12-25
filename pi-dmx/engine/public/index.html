@@ -1194,11 +1194,11 @@ const $ = (id) => document.getElementById(id);
 const LAMP_UNDER = 14;                    // lampans mitt under stången, antaget
 const HOJD = [120, 259];                  // TIGER LIS7-BK enligt säljaren
 const RING = 75, OK = "#40e0a0", STILLA = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const HEM = { a: -0.24, p: 0.3, d: 610, t: [0, 138, 0] }, VYUPP = { a: 0, p: 1.555, d: 640, t: [0, 95, 0] };
+const HEM = { a: -0.24, p: 0.3 }, VYPLAC = { a: -0.24, p: 0.34 }, VYUPP = { a: 0, p: 1.555 };   // vinklarna när hela anläggningen visas, resten räknas ur var sakerna står (helVy)
 const RUM = { HV: [-200, 0], HH: [200, 0], R: [0, 110], BOX: [0, -40] };   // tills ägaren har placerat dem
 const cv = $("cv"), ctx = cv.getContext("2d");
 const flyttbar = (o) => OWNER_MODE || o.typ === "st" || o.typ === "ht";   // gästen flyttar ställningar och högtalare, ägaren allt
-let objs = [], cam = { ...HEM, t: [...HEM.t] }, sel = null, placerar = false, panel = null;   // panel = { typ, o: sakens id, flik }
+let objs = [], cam = { ...HEM, d: 610, t: [0, 138, 0] }, hel = HEM, sel = null, placerar = false, panel = null;   // panel = { typ, o: sakens id, flik }, hel = vinkeln när kameran visar allt (null = en sak, eller vriden för hand)
 let plats = null, skrivet = "", fore = 0;   // plats = enheten vars ID ställs { f: i lamplistan, -1 = rökmaskinen }, skrivet = siffrorna hittills, fore = ID:t när enheten valdes
 let W = 0, H = 0, F = 0, C, R, U, Fw, guider = [], skyltar = [], rorSig = false, malCam = null, forraT = 0;
 let ljus = new Uint8Array(0), visad = [], niva = -40, zon = [-14, -3], puffT = [], sokt = "", guideN = 0;
@@ -1259,8 +1259,21 @@ function tillGolv(sx, sy) {
   if (D[1] > -1e-3) return null;
   const t = -C[1] / D[1]; return [C[0] + t * D[0], C[2] + t * D[2]];
 }
-/** Kameran flyger mjukt till saken som öppnas. Ett finger i bilden tar över. */
-function flygTill(m) { malCam = { a: m.a, p: m.p, d: m.d, t: [...m.t] }; cam.a = Math.atan2(Math.sin(cam.a), Math.cos(cam.a)); rorSig = true; om(); }
+/** Mitten av anläggningen på golvet: mellan de yttersta sakerna. */
+const mitten = () => ["x", "z"].map((k) => { const v = objs.map((o) => o[k]); return (Math.min(...v) + Math.max(...v)) / 2; });
+/** Kameran i vinkeln v, riktad mot mitten av alla saker och så nära att alla får plats under knapparna. */
+function helVy(v) {
+  const spara = cam, [mx, mz] = mitten(), m = cam = { a: v.a, p: v.p, d: 600, t: [mx, 110, mz] }, kant = 26, topp = 100, botten = 34;
+  const pts = objs.flatMap((o) => o.typ === "st" ? [[-60, o.h], [60, o.h], [-60, 0], [60, 0]].map(([d, y]) => [o.x + d * Math.cos(o.rot), y, o.z + d * Math.sin(o.rot)]) : [[o.x - 22, 0, o.z], [o.x + 22, 0, o.z], [o.x - 22, planH(o) + 33, o.z], [o.x + 22, planH(o) + 33, o.z]]);
+  for (let n = 0; n < 12; n++) {   // skjut bilden till mitten och ändra avståndet tills de yttersta punkterna precis får plats
+    stallKamera(); const q = pts.map(kam), x = q.map((c) => c[0] / c[2]), y = q.map((c) => c[1] / c[2]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y);
+    const sx = (x0 + x1) / 2 * m.d, sy = ((y0 + y1) / 2 - (botten - topp) / 2 / F) * m.d; for (const i of [0, 1, 2]) m.t[i] += R[i] * sx + U[i] * sy;
+    m.d = Math.max(420, m.d * Math.max((x1 - x0) * F / (W - 2 * kant), (y1 - y0) * F / (H - topp - botten)));
+  }
+  cam = spara; stallKamera(); return m;
+}
+/** Kameran flyger mjukt till saken som öppnas, eller till hela anläggningen (en vinkel utan avstånd). Ett finger i bilden tar över. */
+function flygTill(m) { hel = m.d ? null : m; if (hel) { if (!W || !objs.length) return; m = helVy(m); } malCam = { a: m.a, p: m.p, d: m.d, t: [...m.t] }; cam.a = Math.atan2(Math.sin(cam.a), Math.cos(cam.a)); rorSig = true; om(); }
 function flyg(t) {
   const dt = Math.min(.05, Math.max(0, t - forraT)); forraT = t; if (!rorSig) return; const k = STILLA ? 1 : 1 - Math.exp(-dt * 7); let kvar = 0;
   for (const n of ["a", "p", "d"]) { const e = malCam[n] - cam[n]; cam[n] += e * k; kvar += Math.abs(e) * (n === "d" ? .01 : 1); }
@@ -1268,12 +1281,12 @@ function flyg(t) {
 }
 const malObj = () => panel && obj(panel.typ === "lampa" ? objs.find((o) => o.f?.includes(valdLampa))?.id : { rok: "R", box: "BOX", ljud: panel.o ?? "HV", stall: panel.o }[panel.typ]);
 function kameraFor() {
-  const o = malObj(); if (placerar) return { a: -.24, p: .34, d: 600, t: [0, 95, 0] }; if (!panel || panel.typ === "guide") return HEM;
+  const o = malObj(); if (placerar) return VYPLAC; if (!panel || panel.typ === "guide") return HEM;
   if (panel.typ === "lampa" && o?.typ === "st") { const P = lampPos(o, o.f.indexOf(valdLampa)); return { a: HEM.a, p: .2, d: 330, t: [P[0], P[1] - 40, P[2]] }; }
   if (o?.typ === "st") return { a: HEM.a, p: .26, d: 520, t: [o.x, 115, o.z] };
   if (o?.typ === "ht") return { a: o.x < 0 ? .3 : -.3, p: .2, d: 340, t: [o.x, 110, o.z] };
   if (o) return { a: -.2, p: .42, d: 300, t: [o.x, planH(o) + 20, o.z - 20] };
-  return { a: 0, p: .36, d: 570, t: [0, 105, 0] };
+  return { a: 0, p: .36 };
 }
 
 // ---------- LJUSET: det som skickas till lampan, tillbaka genom dess kalibrering ----------
@@ -1367,7 +1380,7 @@ function ritaRok(t) {
 function ritaSkyltar() {
   const l = ["HV", "HH"].map((id) => ["Ljudet", [obj(id).x, 88, obj(id).z - 18], () => oppna("ljud", { o: id })]), r = obj("R"), b = obj("BOX");
   if (r) l.push(["Röken", [r.x, 38, r.z], () => OWNER_MODE ? oppna("rok") : fogGuest.click()]);
-  if (OWNER_MODE) l.push(["Showen", [0, 0, -190], () => oppna("show")], ["Boxen", [b.x, 0, b.z - 30], () => oppna("box")]);
+  if (OWNER_MODE) l.push(["Showen", [mitten()[0], 0, mitten()[1] - 190], () => oppna("show")], ["Boxen", [b.x, 0, b.z - 30], () => oppna("box")]);
   ctx.font = "600 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (const [txt, P, gorDet] of l) {
     const p = pr(P); if (!p) continue; const b = ctx.measureText(txt).width + 22, x = Math.min(W - b / 2 - 6, Math.max(b / 2 + 6, p[0])), y = p[1];
@@ -1419,11 +1432,12 @@ function rita(nu) {
   ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); ctx.clearRect(0, 0, W, H);
   stallKamera(); skyltar = [];
   // GOLVET: rutor på 1 m som tonar ut mot kanten
+  const gx0 = Math.round(mitten()[0] / 100) * 100, gz0 = Math.round(mitten()[1] / 100) * 100;
   for (let i = -4; i <= 4; i++) for (let k = -8; k < 8; k++) {
     const a = 0.13 * Math.max(0, 1 - Math.hypot(i * 100, k * 50 + 25) / 430); if (a <= 0) continue; const f = `rgba(190,190,230,${a})`;
-    linje([i * 100, 0, k * 50], [i * 100, 0, k * 50 + 50], f, 1); linje([k * 50, 0, i * 100], [k * 50 + 50, 0, i * 100], f, 1);
+    linje([gx0 + i * 100, 0, gz0 + k * 50], [gx0 + i * 100, 0, gz0 + k * 50 + 50], f, 1); linje([gx0 + k * 50, 0, gz0 + i * 100], [gx0 + k * 50 + 50, 0, gz0 + i * 100], f, 1);
   }
-  if (placerar) { const dg = pr([0, 0, -270]); if (dg) { ctx.fillStyle = "rgba(144,144,168,.75)"; ctx.font = "500 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText("Dansgolv", dg[0], dg[1]); } }
+  if (placerar) { const [gx, gz] = mitten(), dg = pr([gx, 0, gz - 270]); if (dg) { ctx.fillStyle = "rgba(144,144,168,.75)"; ctx.font = "500 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText("Dansgolv", dg[0], dg[1]); } }
   const mal = placerar ? null : malObj(), vald = valdSyns() ? obj(sel) : undefined, sak = [], stralar = [], nummer = [], namn = [];
   if (mal && panel.typ !== "lampa") yta(ring(mal.x, 0, mal.z, mal.typ === "st" ? RING : 34), "rgba(64,224,160,.07)", "rgba(64,224,160,.55)", 1.5);
   if (vald) yta(ring(vald.x, 0, vald.z, vald.typ === "st" ? RING : 32), "rgba(64,224,160,.07)", "rgba(64,224,160,.55)", 1.5);
@@ -1527,7 +1541,7 @@ cv.addEventListener("pointerdown", (e) => {
 });
 cv.addEventListener("pointermove", (e) => {
   if (!pek.has(e.pointerId)) return; const p = lage(e); pek.set(e.pointerId, p);
-  if (pek.size === 2) { const [a, b] = [...pek.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (nyp) cam.d = Math.min(1400, Math.max(300, cam.d * nyp / n)); nyp = n; om(); return; }
+  if (pek.size === 2) { const [a, b] = [...pek.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); hel = null; if (nyp) cam.d = Math.min(1400, Math.max(300, cam.d * nyp / n)); nyp = n; om(); return; }
   if (!drag) return;
   if (drag.hojd) { drag.andrad = true; drag.hojd.h = Math.min(spann(drag.hojd)[1], Math.max(spann(drag.hojd)[0], Math.round(drag.h + (drag.y - p[1]) / drag.px))); om(); return; }
   if (drag.vrid) {   // högst ett kvarts varv: vänds stativet bak och fram byter lamporna ordning, och det görs med Vänd ordningen
@@ -1537,7 +1551,7 @@ cv.addEventListener("pointermove", (e) => {
   }
   if (!drag.flyttad && Math.hypot(p[0] - drag.p[0], p[1] - drag.p[1]) < 6) return;   // ett tryck flyttar inget
   drag.flyttad = true;
-  if (drag.vy) { cam.a -= (p[0] - drag.vy[0]) * 0.007; cam.p = Math.min(1.555, Math.max(0.06, cam.p + (p[1] - drag.vy[1]) * 0.007)); drag.vy = p; visaVy(); om(); return; }
+  if (drag.vy) { hel = null; cam.a -= (p[0] - drag.vy[0]) * 0.007; cam.p = Math.min(1.555, Math.max(0.06, cam.p + (p[1] - drag.vy[1]) * 0.007)); drag.vy = p; visaVy(); om(); return; }
   drag.andrad = true; const g = tillGolv(p[0] + drag.dx, p[1] + drag.dy); if (g) flytta(drag.o, g[0], g[1]);
 });
 const slapp = (e) => {
@@ -1548,7 +1562,7 @@ const slapp = (e) => {
   om();
 };
 cv.addEventListener("pointerup", slapp); cv.addEventListener("pointercancel", slapp);
-cv.addEventListener("wheel", (e) => { e.preventDefault(); cam.d = Math.min(1400, Math.max(300, cam.d * (1 + e.deltaY * 0.001))); om(); }, { passive: false });
+cv.addEventListener("wheel", (e) => { e.preventDefault(); hel = null; cam.d = Math.min(1400, Math.max(300, cam.d * (1 + e.deltaY * 0.001))); om(); }, { passive: false });
 /** Flytta en sak: 5 cm-rutnät, och hugg i linje med en annan sak (sida eller djup) inom 12 cm. */
 function flytta(o, x, z) {
   x = Math.max(-350, Math.min(350, Math.round(x / 5) * 5)); z = Math.max(-250, Math.min(250, Math.round(z / 5) * 5)); guider = [];
@@ -1695,13 +1709,13 @@ $("guideNasta").onclick = () => { if (guideN < 2) { guideN++; panelen(); } else 
 $("hjalp").onclick = () => { guideN = 0; oppna("guide"); };
 
 let sagT; function sag(t) { $("sag").textContent = t; $("sag").classList.add("pa"); clearTimeout(sagT); sagT = setTimeout(() => $("sag").classList.remove("pa"), 2600); }
-new ResizeObserver(() => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; rita(performance.now()); }).observe(cv);
-bygg(); visaAllt(); cam = { ...HEM, t: [...HEM.t] };
+new ResizeObserver(() => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; if (hel) flygTill(hel); rita(performance.now()); }).observe(cv);
+bygg(); visaAllt();
 try { if (!OWNER_MODE && !localStorage.getItem("pi-dmx-welcome-seen-v1")) oppna("guide"); } catch { /* utan minne i webbläsaren: visa inte guiden varje gång */ }
 return {
   ram, sag, stang, panelen,
   /** Ny config eller nytt utkast: bygg om sakerna och det som visar dem. */
-  config() { bygg(); if (panel && panel.typ !== "lampa") panelen(); if (!plats || !fxDirty) visa(); om(); },
+  config() { bygg(); if (hel && !drag) flygTill(hel); if (panel && panel.typ !== "lampa") panelen(); if (!plats || !fxDirty) visa(); om(); },
   /** Lamporna har bytt plats i ställningarna: ställningarna står kvar, lampornas lägen räknas om. */
   omplats() { bygg(true); if (fxDraft.some((fx) => fx.lage)) skrivLampor(); },
 };
