@@ -1031,6 +1031,7 @@ export class EffectEngine {
     );
 
     const lj = this.ljus;   // LJUSET till motorn (ritningen steg 6): output gör universumet
+    this.stepDropEnv(v, nowWall, dtSec);   // FÖRE blackout och testlägena: lyftet tonar ut medan riggen är mörk, annars blixtrar en gammal drop när läget släpps
     if (this.cfg.mode === "blackout") { lj.lage = 1; return lj; }
 
     // Identify override: light only the target fixture(s) at full white so the
@@ -1089,7 +1090,6 @@ export class EffectEngine {
     // Här ligger bara show-REAKTIONEN: accent-fönster, blackout, rök, envelope.
     const dtNow = dtSec;   // (se EN KLOCKA PER RUTA)
     const dropHitRaw = v.drop, dropHit = dropHitRaw;   // DROPEN: dirigentens (stepDrop, kedjan/dirigent.ts)
-    this.stepDropEnv(v, nowWall, dtNow);
 
     // UPPBYGGNAD: analysatorn räknar riser/novelty och ger oss frame.buildUp (0..1).
     // Reaktionerna (riser-strobe, md-swell, phaseSpread, show-tid) ligger kvar här.
