@@ -465,7 +465,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   // + TYDLIG TAKT (ägaren 11-01: 'välj effekter där takten syns tydligt'): passform beat >= DROP_BEAT_MIN - gallop, backbeat, party, kickregn,
   //   motor; drumkit (0,6), fyrverkeri (0,6) och duel (0,4) föll bort.
   /** En lugn effekt är påslagen (annars har middagen inget att byta till och STUND-knippan ska inte öppna). Läses bara när STUND FEL annars hålls. */
-  private lugnFinns(): boolean { for (const e of EFFECT_MAP.values()) if (e.tier === 'lugn' && this.cfg.rotation?.[e.key] !== false) return true; return false; }
+  private lugnFinns(): boolean { for (let i = 0; i < TIER.lugn.length; i++) if (this.cfg.rotation?.[TIER.lugn[i]] !== false) return true; return false; }
   private bassStrong(m: Mode): boolean { const f = FIT[m], e = EFFECT_MAP.get(m); return !!f && !!e && e.tier === 'full' && f.bass >= 0.6 && f.punch >= 0.75 && f.beat >= DROP_BEAT_MIN; }
   private bassDropLooks(): Mode[] {
     if (!DmxDirigent.bassDropLooks) DmxDirigent.bassDropLooks = ([...EFFECT_MAP.keys()] as Mode[]).filter((m) => this.bassStrong(m) && !DROP_GLES.includes(m)).sort((a, b) => (FIT[b]!.bass + FIT[b]!.punch) - (FIT[a]!.bass + FIT[a]!.punch));
