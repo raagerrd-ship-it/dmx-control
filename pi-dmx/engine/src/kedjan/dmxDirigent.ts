@@ -795,7 +795,9 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         const FART = TIER.fart, LUGN = TIER.lugn;
         // Fakta till valet (samma för alla knippor): vilken del, build in/ut, drop.
         const kn = KNIPPOR[door], n0 = this.switchCount; this.switchKnippa = kn.namn;
-        const allaBuild = k[DK.BUILD] && k[DK.BUILD_NY] && k[DK.HALLEN_2S];
+        const utTopp = kn.namn === 'BUILD UT TOPP';
+        if (utTopp) this.buildEntered = true;   // builden har haft sitt byte (BUILD IN kan ha öppnat innan BUILD NY höll): ut ur den, inte in igen
+        const allaBuild = !utTopp && k[DK.BUILD] && k[DK.BUILD_NY] && k[DK.HALLEN_2S];
         const buildEntry = k[DK.BUILD] && k[DK.GRANS];   // MIX_V2 (2): ett byte IN i build-poolen tillats (hålls tills ettan)
         const secEntry = this.pendingSecSwitch && liveSec !== 'build';   // SECTION_UNIT: sektionen sager att risern ar over -> inBuild far inte halla kvar build-looken i refrangen
         const buildExit = k[DK.BUILDLOOK] && (k[DK.REFRANG] || (k[DK.BUILDLOOK_2S] && k[DK.TOPP]));
