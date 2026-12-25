@@ -161,8 +161,7 @@ static void *tx_thread(void *arg) {
 
     while (g_running) {
         /* Snapshot current universe + slot count via seqlock: gör om kopian om
-         * skrivaren rörde bufferten under memcpy (odd seq eller ändrad seq). I
-         * praktiken aldrig fler än ett varv (skrivning ~50 Hz, kopian µs). */
+         * skrivaren rörde bufferten under memcpy (odd seq eller ändrad seq). */
         int slots;
         unsigned s1, s2;
         do {
@@ -174,7 +173,11 @@ static void *tx_thread(void *arg) {
             memcpy(frame + 1, g_universe[idx], slots);
             atomic_thread_fence(memory_order_acquire);   /* the copy is done before seq is read again */
             s2 = atomic_load_explicit(&g_seq, memory_order_acquire);
-        } while ((s1 & 1u) || s1 != s2);
+            if (!(s1 & 1u) && s1 == s2) break;
+            /* The writer runs at normal priority on this same core. Spinning here (SCHED_FIFO) keeps it from ever finishing:
+             * measured 2026-12-25, 6 stops of 950 ms in 7 minutes, until the kernel's real-time limit let it in. */
+            sleep_ns(20 * 1000L);
+        } while (g_running);
 
         int frame_bytes = 1 + slots;
         send_frame(fd, frame, frame_bytes);
