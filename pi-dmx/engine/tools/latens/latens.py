@@ -1,6 +1,6 @@
 """LATENSMÄTNINGEN I LADAN: hur lång tid tar ljudet från line in tills DMX går ut, vilken del tar tiden och vad köar.
   python tools/latens/latens.py kolla      läser boxen, ändrar inget
-  python tools/latens/latens.py kor        lägger in mätraderna i det bygge som ligger på boxen, mäter 1 + 6 min musik, går tillbaka, skriver tabell och bild
+  python tools/latens/latens.py kor        lägger in mätraderna i det bygge som ligger på boxen, mäter 4 + 4 min musik och sparar råljudet och ramarna, går tillbaka, skriver tabell och bild
   python tools/latens/latens.py tillbaka   om något avbröts: exakt de filer som låg där
   python tools/latens/latens.py hamta      hämtar och räknar om det som ligger i boxens /tmp
 Två omstarter av motorn (svart några sekunder). dmx-hjälparen rörs inte. Resultatet hamnar i .arena/latens/<tid>/ under motorns mapp."""
@@ -48,7 +48,7 @@ def tillbaka():
         time.sleep(10)
     print('GICK INTE TILLBAKA. Kör: python tools/latens/latens.py tillbaka'); return False
 def rakna(ut):
-    hamta([('/tmp/latens.bin', os.path.join(ut, 'latens.bin')), ('/tmp/latens-sampla.jsonl', os.path.join(ut, 'sampla.jsonl')), ('/tmp/latens-spar.txt', os.path.join(ut, 'spar.txt'))])
+    hamta([('/tmp/latens.bin', os.path.join(ut, 'latens.bin')), ('/tmp/latens-sampla.jsonl', os.path.join(ut, 'sampla.jsonl')), ('/tmp/latens-spar.txt', os.path.join(ut, 'spar.txt')), ('/tmp/latens.bin.ljud', os.path.join(ut, 'latens.bin.ljud')), ('/tmp/latens.bin.ramar', os.path.join(ut, 'latens.bin.ramar'))])
     subprocess.run([sys.executable, os.path.join(HAR, 'analys.py'), ut]); print('resultatet:', ut)
 print('boxen:', host); lagg([(os.path.join(HAR, 'box.sh'), '/tmp/latens-box.sh')]); UT = os.path.join(E, '.arena', 'latens', time.strftime('%Y%m%d-%H%M'))
 if cmd == 'kolla': lage()
@@ -60,7 +60,7 @@ else:
     hamta([(f'{DIST}/{f}', os.path.join(fore, f)) for f in FILER])
     if subprocess.run(['node', os.path.join(HAR, 'lappa.mjs'), fore, ny]).returncode: sys.exit('lappningen gick inte, boxen är orörd')
     if any(subprocess.run(['node', '--check', os.path.join(ny, f)]).returncode for f in FILER + ('latens.js',)): sys.exit('fel i de lappade filerna, boxen är orörd')
-    run('rm -rf /tmp/latens-ny; mkdir -p /tmp/latens-ny; sudo -n rm -f /tmp/latens.bin /tmp/latens-sampla.jsonl /tmp/latens-spar.txt')
+    run('rm -rf /tmp/latens-ny; mkdir -p /tmp/latens-ny; sudo -n rm -f /tmp/latens.bin /tmp/latens.bin.ljud /tmp/latens.bin.ramar /tmp/latens-sampla.jsonl /tmp/latens-spar.txt')
     lagg([(os.path.join(ny, f), f'/tmp/latens-ny/{f}') for f in FILER + ('latens.js',)] + [(os.path.join(HAR, 'sampla.py'), '/tmp/latens-sampla.py')])
     klar = False
     try:
@@ -68,9 +68,9 @@ else:
         if rc: raise RuntimeError('lades inte in')
         time.sleep(5); rc, ut = run('systemctl is-active audio-dmx-engine')
         if ut != 'active': raise RuntimeError('motorn startade inte: ' + run('journalctl -u audio-dmx-engine -n 15 --no-pager')[1])
-        run("sudo -n sh -c 'nohup python3 /tmp/latens-sampla.py 440 /tmp/latens-sampla.jsonl /tmp/latens-spar.txt > /tmp/latens-sampla.log 2>&1 < /dev/null &'")
-        print('mäter: 1 min uppvärmning + 6 min. Musiken ska spela hela tiden.', time.strftime('%H:%M:%S'))
-        slut = time.time() + 560
+        run("sudo -n sh -c 'nohup python3 /tmp/latens-sampla.py 480 /tmp/latens-sampla.jsonl /tmp/latens-spar.txt > /tmp/latens-sampla.log 2>&1 < /dev/null &'")
+        print('mäter: knappt 4 min uppstart (räknas inte) + 4 min. Musiken ska spela hela tiden.', time.strftime('%H:%M:%S'))
+        slut = time.time() + 640
         while time.time() < slut:
             time.sleep(20)
             try: _, j = run("sudo -n journalctl -u audio-dmx-engine --since '12 min ago' --no-pager | grep -F '[latens]' | tail -1; tail -1 /tmp/latens-sampla.log; systemctl show audio-dmx-engine -p NRestarts")

@@ -7,7 +7,7 @@ const M = " // LATENS-MATNING", IMP = 'import * as latens from "./latens.js";';
 const LAPP = {
   "audio.js": [
     ["this.firstDataAt = 0;", "latens.segment();", "efter", "spawnArecord() {"],
-    ['p.stdout.on("data", (buf) => {', "latens.batch(buf.length);", "efter"]],
+    ['p.stdout.on("data", (buf) => {', "latens.batch(buf.length, buf);", "efter"]],
   "index.js": [
     ["const frame = ljudprogram.efter(hopp.analys(", "latens.hoppStart();", "fore"],
     ["hopp.koppla(frame);", "latens.hoppKlar(frame.kick);", "efter"],
@@ -15,7 +15,7 @@ const LAPP = {
     ["lastRenderMs = performance.now();", "latens.ruta(lastRenderMs);", "efter", "function renderAndSend() {"]],
   "dmx.js": [
     ["if (this.sock.writableLength > 0)", "latens.sandare(this.sock.writableLength);", "fore"],
-    ["this.sock.write(this.outView);", "latens.fore();", "fore"],
+    ["this.sock.write(this.outView);", "latens.fore(this.outView);", "fore"],
     ["this.sock.write(this.outView);", "latens.efter();", "efter"]],
 };
 export function lappa(namn, text) {
