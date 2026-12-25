@@ -87,7 +87,7 @@ export class EffektTakt {
     const _dtT = info.dtT;
     const friction = Math.exp(-_dtT / 0.16);
     this.showVel = Math.min(5, this.showVel * friction + info.kickPuff * 2.0);
-    this.showTime += _dtT * (beatLocked(frame) ? frame.bpm / 120 : 1) * (1 + this.buildProg * 1.5 + this.showVel);
+    this.showTime += _dtT * (this.saker ? frame.bpm / 120 : 1) * (1 + this.buildProg * 1.5 + this.showVel);
     if (this.kickHit) this.lastKickBoost = this.nu;
   }
 
@@ -95,7 +95,7 @@ export class EffektTakt {
   private klocka(beat: Frame): void {
     const beatMs = this.beatMs, nowWall = this.vagg;
     let beatEnv = 0, beatTick = false;
-    if (beatLocked(beat)) {
+    if (this.saker) {
       const now2 = nowWall;
       const beatIdx = beatIndex(beat, now2 + this.showLead);
       const pulseMs = beatMs;
