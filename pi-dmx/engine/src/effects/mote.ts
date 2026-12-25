@@ -4,7 +4,7 @@ import { hsv, soft } from "./color.js";
 // MÖTET (fart x vers och refräng, 2026-12-25, ägaren: "nya som kan dra nytta av placering"): två ljus går från var sin kant mot varandra
 // i jämn fart över de verkliga avstånden (c.pos), möts i mitten på trean och är tillbaka på ettan. Mötet och vändningen slår till.
 export const mote: EffectDef = {
-  key: "mote", label: "Mötet", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low", "high"],
+  key: "mote", label: "Mötet", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low", "high"], toggle: true,
   desc: "Två ljus går från kanterna, möts i mitten på trean och vänder tillbaka till ettan.",
   render(c) {
     const tb = (((c.beatIdx % 4) + 4) % 4) + c.beatFrac, half = (c.count - 1) / 2;

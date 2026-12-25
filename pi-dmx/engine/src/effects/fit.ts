@@ -107,7 +107,7 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   tryckvag:   { punch: 0.85, bass: 0.75, bright: 0.35, beat: 0.85 },   // allt slår, mitten bär basen
   // placeringen 12-25
   ljudvag:    { punch: 0.80, bass: 0.70, bright: 0.40, beat: 0.90 },   // slaget ut från högtalarna
-  mote:       { punch: 0.50, bass: 0.50, bright: 0.40, beat: 0.85 },   // en rörelse per takt
+  mote:       { punch: 0.70, bass: 0.55, bright: 0.40, beat: 0.90 },   // möts på trean, vänder på ettan
   grannar:    { punch: 0.70, bass: 0.50, bright: 0.50, beat: 0.90 },   // en grupp per slag
   // labbets favoriter 11-07 (standard sedan 11-08)
   sangare:    { punch: 0.20, bass: 0.20, bright: 0.55, beat: 0.30 },   // lugnt, rösten, lite takt
@@ -140,7 +140,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   glimt: 0.8, efterskalv: 0.7, skuggor: 0.8, motor: 0.8,
   stjarnor: 0.7, mullra: 0.6, kaskad: 1.0, droppar: 0.9, uppvarmning: 0.8, dunk: 0.8, glesna: 0.8, dyning: 0.8,
   blixtnedslag: 1.0, mellanslag: 1.0, pump: 0.6, hiss: 1.0, tratt: 0.7, morkerslag: 0.8, urladdning: 0.6,
-  slagga: 0.3, tryckvag: 0.8, ljudvag: 0.8, mote: 0.8, grannar: 1.0,
+  slagga: 0.3, tryckvag: 0.8, ljudvag: 0.8, mote: 1.0, grannar: 1.0,
   sangare: 0.9, sokljus: 1.0, dansparet: 1.0, minnet: 1.0, linjalen: 1.0,
 };
 /** Hur mycket den spatiala preferensen väger vid full punch (0 = av). */
