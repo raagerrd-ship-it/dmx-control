@@ -187,6 +187,7 @@
       <div data-p="show" data-f="Effekter">
         <p class="not"><span id="fxCount"></span> Tryck på namnet för att köra bara den.</p>
         <div class="kn"><button id="fxAuto">Ljuset väljer själv</button></div>
+        <div class="kn"><button id="fxAlla">Alla</button><button id="fxInga">Inga</button></div>
         <h3>Lugna</h3><div id="calmList"></div><h3>Fart</h3><div id="fastList"></div><h3>Full fart</h3><div id="fullList"></div>
       </div>
 
@@ -507,7 +508,8 @@ let curRotation = {};
 let curPlaying = "";
 let curMode = "smart";   // cfg.mode: "smart" (dirigenten väljer), "blackout" eller en vald effekt
 const allaEffekter = () => [].concat(CALM_MODES, FAST_MODES, FULL_MODES);
-const fxAntal = () => { const l = allaEffekter(); document.getElementById("fxCount").textContent = l.length ? `${l.filter(([k]) => curRotation[k] !== false).length} av ${l.length} på.` : ""; };
+/** Med inga på faller lookvalet tillbaka på Andas (kedjan/dmxLookVal.ts poolen). */
+const fxAntal = () => { const l = allaEffekter(), n = l.filter(([k]) => curRotation[k] !== false).length; document.getElementById("fxCount").textContent = l.length ? `${n} av ${l.length} på.${n ? "" : " Då spelas bara Andas."}` : ""; };
 /** En rad per effekt: namnet kör bara den (tryck igen = ljuset väljer själv), reglaget tar den ur eller i showen. */
 function renderRotList(elId, list) {
   const el = document.getElementById(elId);
@@ -523,6 +525,7 @@ function renderRotList(elId, list) {
 }
 const fxAuto = document.getElementById("fxAuto");
 fxAuto.onclick = () => { curMode = "smart"; send({ type: "setMode", mode: "smart" }); renderCategories(); };
+for (const [id, pa] of [["fxAlla", true], ["fxInga", false]]) document.getElementById(id).onclick = () => { if (!send({ type: "setRotationAll", value: pa })) return; for (const [k] of allaEffekter()) curRotation[k] = pa; renderCategories(); };
 function renderCategories() {
   renderRotList("calmList", CALM_MODES);
   renderRotList("fastList", FAST_MODES);

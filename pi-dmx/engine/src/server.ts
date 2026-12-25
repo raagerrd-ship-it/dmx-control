@@ -668,6 +668,8 @@ export async function startServer(
             }
           } else if (msg.type === "setRotation" && typeof msg.mode === "string") {
             deps.cfg.rotation = { ...deps.cfg.rotation, [msg.mode]: !!msg.value };
+          } else if (msg.type === "setRotationAll") {
+            deps.cfg.rotation = Object.fromEntries([...EFFECT_MAP.keys()].map((k) => [k, !!msg.value]));   // Alla / Inga i effektlistan
           } else if (msg.type === "setFog" && msg.fog && typeof msg.fog === "object") {
             const f = msg.fog as Record<string, unknown>;
             const cur = deps.cfg.fog ?? { enabled: false, address: 128, onDrop: true, burstMs: 2500, cooldownMs: 25000, level: 255 };
