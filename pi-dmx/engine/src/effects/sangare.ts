@@ -22,7 +22,7 @@ export const sangare: EffectDef = {
       }
     }
     if (st.lone >= n) st.lone %= n;   // färre lampor mitt i en fras: rösten flyttar till en som finns
-    if (c.hasBeat && c.now - st.kickAt < 1200) return dansparet.render(c);   // basen tillbaka: dansparet direkt
+    if (c.hasBeat && c.now - st.kickAt < 1200) { c.want.toggle = true; return dansparet.render(c); }   // basen tillbaka: dansparet direkt
     if (c.lamp !== st.lone) return SLACKT;
     return hsv((((st.sect % 6) + 6) % 6) / 6, 1, c.frame.voice);
   },

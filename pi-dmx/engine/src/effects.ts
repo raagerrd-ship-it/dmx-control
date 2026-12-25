@@ -240,10 +240,10 @@ export class EffectEngine {
         if (xFrom) for (let k = 0; k < xs.length; k++) { const q = xs[k], d = q === this.ram.nu ? undefined : EFFECT_MAP.get(q.effekt); if (d) { const xo = d.render(ctx); xo0 += xo[0] * q.w; xo1 += xo[1] * q.w; xo2 += xo[2] * q.w; } }
         ctx.want.strobe = undefined; ctx.want.blinder = undefined;
         ctx.want.uv = undefined; ctx.want.laser = undefined; ctx.want.fog = undefined;
-        ctx.want.hazer = undefined; ctx.want.co2 = undefined; ctx.want.energy = undefined;
+        ctx.want.hazer = undefined; ctx.want.co2 = undefined; ctx.want.energy = undefined; ctx.want.toggle = undefined;
         rgb = effect ? this.lampColor(i, effect.render(ctx)) : this.lampColor(i, ZERO3);
         if (xFrom) { rgb[0] = rgb[0] * xw + xo0; rgb[1] = rgb[1] * xw + xo1; rgb[2] = rgb[2] * xw + xo2; }
-        if (!own) rgb = this.effektNiva(rgb, ctx, fxToggle);
+        if (!own) rgb = this.effektNiva(rgb, ctx, fxToggle || ctx.want.toggle === true);
         // Önskemålen om specialenheter: högsta bland lamporna vinner.
         if (ctx.want.strobe !== undefined) wantStrobe = Math.max(wantStrobe, ctx.want.strobe);
         if (ctx.want.blinder !== undefined) wantBlinder = Math.max(wantBlinder, ctx.want.blinder);

@@ -18,6 +18,7 @@ export interface EffectWants {
   hazer?: number;
   co2?: number;
   fog?: boolean;   // en puff nu vore bra
+  toggle?: boolean;   // true = ingen grundnivå på lampan den här rutan (som EffectDef.toggle)
   energy?: boolean;   // false = lampan går förbi låtens energi. Osatt = effektens modulate.energy
 }
 
