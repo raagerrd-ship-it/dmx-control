@@ -105,7 +105,10 @@ export class DmxHeartbeat implements HeartbeatBlock<DmxInfo, DmxVal, DmxLjus> {
       fn[0] = this.ratio[o] * fall; fn[1] = this.ratio[o + 1] * fall; fn[2] = this.ratio[o + 2] * fall;
       fo[0] = this.prev[o] * sc; fo[1] = this.prev[o + 1] * sc; fo[2] = this.prev[o + 2] * sc;
       this.lvl[i] = fall;
-      if (sc > 0 && sameLight(fx, fo, fn)) { rgb[0] = fo[0]; rgb[1] = fo[1]; rgb[2] = fo[2]; }   // samma ljus som den gamla kulören
+      if (sc > 0 && sameLight(fx, fo, fn)) {   // fo = den nya kulören med den gamla kulörens ljus
+        // Snabbt upp: ber effekten om mer ljus än så får den det direkt (rgb orörd). Nivån och hålltiden går som förut.
+        if (!(mT > fo[0] && mT > fo[1] && mT > fo[2])) { rgb[0] = fo[0]; rgb[1] = fo[1]; rgb[2] = fo[2]; }
+      }
       else { rgb[0] = fn[0]; rgb[1] = fn[1]; rgb[2] = fn[2]; }                              // den nya har mindre ljus: som förr
     }
     this.prev[o] = rgb[0]; this.prev[o + 1] = rgb[1]; this.prev[o + 2] = rgb[2];
