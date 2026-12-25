@@ -2,6 +2,44 @@
 
 Flyttade ordagrant ur `analyserClock.md` när klockan delades i fyra (12-25). Översikten står där. Nya anteckningar om ettan skrivs här.
 
+## Namnen före 12-25
+
+Anteckningarna nedan använder de gamla namnen. Konstanterna heter som förr.
+
+| förr | nu |
+|---|---|
+| `barOff` | `offset` |
+| `barShifts` | `shifts` |
+| `barK` | `kickScore` |
+| `barL` | `bassScore` |
+| `barR` | `returnScore` |
+| `barX` | `snareScore` |
+| `barN` | `beats` |
+| `barIdx` | `beatIndex` |
+| `barM` | `downbeatSlot` |
+| `barJ` | `skipped` |
+| `barJr` | `skippedBeats` |
+| `barPT` | `lastBeatAt` |
+| `barPI` | `lastBeatIndex` |
+| `bK` | `beatKick` |
+| `bL` | `beatBass` |
+| `bE` | `beatLevel` |
+| `bE1` | `levelBefore1` |
+| `bE2` | `levelBefore2` |
+| `bEm` | `levelMean` |
+| `barV` | `partSum` |
+| `barVc` | `partCount` |
+| `barTi` | `partBeat` |
+| `barTe` | `trebleMean` |
+| `linK` | `kickHistory` |
+| `linL` | `bassHistory` |
+| `linPos` | `historyPos` |
+| `barKnown` | `known` |
+| `barReset` | `reset` |
+| `barStep` | `step` |
+| `barBack` | `snareStep` |
+| `barCommit` | `commitBeat` |
+
 ### BAR_DECAY, BAR_MIN, BAR_MARGIN, BAR_W_BASS, BAR_W_BACK, BAR_WIN0, BAR_WIN1, BAR_RISE_HOPS
 
 ```text

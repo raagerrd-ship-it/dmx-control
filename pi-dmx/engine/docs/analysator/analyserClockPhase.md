@@ -5,6 +5,49 @@ Flyttade ordagrant ur `analyserClock.md` när klockan delades i fyra (12-25). Ö
 `ONSET_BINS` och `ONSET_RING` ligger i `analyserClockTempo.ts`, tillsammans med ringen. Fasdelen tar egna kopior av dem: V8 viker inte in konstanter som importeras ur en annan fil, och de långsammaste
 hoppen blev då dyrare (p99 181 -> 245 µs på datorn, med kopiorna 176; `tools/refaktor/hoppmin.mjs`).
 
+## Namnen före 12-25
+
+Anteckningarna nedan använder de gamla namnen. Konstanterna heter som förr.
+
+| förr | nu |
+|---|---|
+| `foldS` | `foldBass` |
+| `foldN` | `foldCount` |
+| `phF` | `foldBands` |
+| `phC` | `foldMix` |
+| `phWt` | `weightNow` |
+| `phWb` | `weightBest` |
+| `phWc` | `weightUsed` |
+| `onNext` | `scanNextAt` |
+| `scanC` | `scanIndex` |
+| `scanRef` | `scanAnchor` |
+| `scanNow` | `scanAt` |
+| `scanC0` | `scanBpm` |
+| `bestPh` | `bestPhase` |
+| `scanFar` | `scanFarBpm` |
+| `phLag` | `bandLagMs` |
+| `lm` | `memory` |
+| `lmTmp` | `memoryCopy` |
+| `lmT` | `memoryTime` |
+| `lmS` | `memoryScale` |
+| `pmM` | `patternMemory` |
+| `pmS` | `patternNow` |
+| `pmN` | `patternCount` |
+| `pmC` | `patternMatch` |
+| `pmTo` | `patternHoldTo` |
+| `pmR` | `patternShift` |
+| `pmHt` | `matchTimes` |
+| `pmHc` | `matchValues` |
+| `pmHp` | `matchPos` |
+| `pmJumps` | `patternJumps` |
+| `phFold` | `foldMixed` |
+| `onsetStep` | `phaseStep` |
+| `pmJump` | `patternJump` |
+| `lmClear` | `memoryClear` |
+| `lmAt` | `memoryNear` |
+| `lmTurn` | `memoryTurn` |
+| `lmAdd` | `memoryAdd` |
+
 ### ONSET_WIN_MS, ONSET_EVERY_MS, ONSET_BINS, ONSET_RING, ONSET_MIN_PEAK
 
 ```text
