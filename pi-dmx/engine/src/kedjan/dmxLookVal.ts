@@ -276,7 +276,7 @@ export class LookVal {
       console.log(`[dirigent] ${parti ? 'manus ' + parti : 'smart'}: ny look "${this.smartMode}" (tier ${tierLog}, pool ${pool.length}, sektion ${q.frame!.section ?? '-'}, basgang ${bassline.toFixed(2)}${calm ? ', lugn' : ''}${anchor ? ', slakt med ' + anchor : ''})`);
     }
 
-    if (q.drop && !bassStrong(this.smartMode)) {   // efter ett drop: alltid en basstark look
+    if (q.drop && !isDropLook(this.smartMode)) {   // efter ett drop: alltid en basstark look, aldrig en gles
       const andra = enabled(bassDropLooks()).filter((m) => m !== fore);
       const passar = andra.filter(req);
       const top = passar.length ? passar : andra;
