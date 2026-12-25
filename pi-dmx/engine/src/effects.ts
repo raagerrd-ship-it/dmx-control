@@ -441,7 +441,8 @@ export class EffectEngine {
     // Ingen strobe, blinder eller hazer i en stund.
     if (mw > 0) { const specialty = this.specBuf; specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
 
-    { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }
+    // En effekt som äger ljuset normeras inte: toppen står kvar, annars lyfts nästa effekt upp till sex gånger.
+    if (!lj.own) { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }
     this.loggaLagniva(frame, nowWall, drive, md, effMode);
 
     this.stepSektionstak(frame, v, nowWall, dtSec);
