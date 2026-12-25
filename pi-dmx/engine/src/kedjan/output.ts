@@ -468,6 +468,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     const cfg = this.cfg, t = testlage(cfg);
     if (t === 1) {
       const id = cfg.identify!;
+      this.fix.build(cfg.fixtures);   // lampan kan vara ny eller ha fått ny adress sedan senaste showrutan
       this.fix.writeFixture(universe, cfg.fixtures[id.index], [1, 1, 1], 1);
       return;
     }
