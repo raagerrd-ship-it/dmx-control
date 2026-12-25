@@ -8,15 +8,13 @@
  * effekternas kontext (ctx.audio, ctx.punch, ctx.band, ctx.gravLevel/gravPeak, ctx.trebleEnv/airEnv). I blackout och testläge
  * stegas det inte (som förr: render slutade före). Ordningen i steget är den gamla:
  *   AUDIO      klippt nivå (frame.level mot AGC-målet)
- *   BASGOLVET  bassBaseline (förra rutans uppvärmning)
- *   PUNCH      bas-punchen och dess avklingning (120 ms)
+ *   PUNCH      basvallen ur analysatorn (frame.bassSurge) eller kicken utan takt, och avklingningen (120 ms)
  *   BANDEN     fem band (bass, mid, treble, kick, low) - lampan väljer sitt i effekten (fx.bands)
  *   GRAVITATION gravitations-VU:n med peak-håll
  *   GLITTER    diskant- och luftanslagets enveloper (120 ms)
- *   UPPVÄRMNING basgolvets uppvärmning (räknas sist, läses nästa ruta)
  *
- * KVAR SOM FÖRR (avvikelser från ritningen, egna steg i planen): det här är egna analyser på rå data (basgolvets EMA, dunk-ratio,
- * gravitationen, enveloperna). Planen godtar dem i effekten (2.3); till analysatorn flyttas de bara om ägaren vill (då ändras ljuset).
+ * Basgolvet och dunk-ratio (information om låten) räknas i analysatorn sedan 2026-12-25 (analyserBass.ts surgeStep). Gravitationen och
+ * enveloperna formar ljuset och ligger kvar här.
  */
 import type { EngineConfig } from "../config.js";
 import type { DmxInfo } from "../kedjan/input.js";
@@ -32,12 +30,10 @@ export class RaData {
   gravLevel = 0; gravPeak = 0; private gravVel = 0;
   /** GLITTER-ENVELOPER (ctx.trebleEnv/airEnv). */
   trebleEnv = 0; airEnv = 0;
-  private bassBaseline = 0.35;   // bas-golv (tyst basnivå) för bas-punch
-  private warmMs = 0;            // uppvärmningen för basgolvet (aktiv musik i ms, nollas vid tystnad)
   /** RUTANS TAL FRÅN EFFEKTEN (fält i stället för argument - ett decimaltal som skickas till en metod packas in, GC-jakten 10-16):
    *  kickAt = senaste kicken (performance.now, effektens lastKickBoost), kickEnv = effektens kick-/taktenvelop, beatOk = tilliten
-   *  till takten > 0,5, grind = tystnadsgrinden (1 = musik). Sätts av effekten före steg(). */
-  kickAt = 0; kickEnv = 0; beatOk = false; grind = 0;
+   *  till takten > 0,5. Sätts av effekten före steg(). */
+  kickAt = 0; kickEnv = 0; beatOk = false;
 
   /** Talfälten som decimaltal från start (formen, GC-jakten 10-16; samma som effects.ts doubleFields), värdet orört. */
   constructor() {
@@ -52,18 +48,6 @@ export class RaData {
     // the AGC otherwise parks the level around ~0.5 and v never reaches 1.
     const audio = Math.min(1, (frame.level / Math.max(0.15, cfg.detection.autoGainTarget)) * (0.35 + cfg.sensitivity * 0.5));
     this.audio = audio;
-    // BAS-PUNCH: en hård/utdragen basstöt (drop) saknar transient, och på en
-    // komprimerad signal svänger bas-energin lite. Så spåra ett bas-GOLV = den
-    // TYSTA basnivån (sjunker mot tystnad på ~0.4s, stiger mkt långsamt ~5s). En
-    // drop ligger då tydligt ÖVER golvet → punch som HÅLLER tills golvet hinner ikapp.
-    // LÅTSTART: bas-golvet har spårat TYSTNADEN (~0). Utan detta skulle bassPunch
-    // pinnas på max i ~5s när låten drar igång (golvet kryper ikapp på 0.004) →
-    // md-boost plattar hela introt till ett ljust svep. Under warmup
-    // (~första 3s aktiv musik) låter vi golvet snabb-komma-ikapp så punchen bara
-    // fyrar på VERKLIGA basstötar över den etablerade nivån, inte på hela introt.
-    const bassRise = this.warmMs < 3000 ? 0.05 : 0.004;
-    if (frame.energy < this.bassBaseline) this.bassBaseline += (frame.energy - this.bassBaseline) * 0.05;
-    else this.bassBaseline += (frame.energy - this.bassBaseline) * bassRise;
     // "Goa slaget": den utjämnade bas-svallen (över baslinjen) OCH — för LÅG LATENS —
     // det SNABBA kick-anslaget från 512-detektionen (fyrar direkt vid lastKickBoost,
     // ~15ms tidigare än det utjämnade bandet + onset.kick från dubbel-FFT:n som extra
@@ -77,18 +61,13 @@ export class RaData {
     // behåll bloomen på den. (Ägaren live 2026-09-02: flimmer + otydligt slag.)
     const punchLocked = this.beatOk;
     const kickHitFast = Math.max(0, 1 - (nowP - this.kickAt) / 180);
-    // DUNK-RATIO (Gemini): anslag/energi i låg-enden — hög = knivskarp kick, låg =
-    // smetig ihållande basnot. Grinda den UTJÄMNADE bas-svallen mjukt av den så bara
-    // riktiga transienter driver punch (de snabba kick-delarna fyrar ändå).
-    const dunkRatio = (frame.onset.kick + frame.onset.sub) / (frame.spec.kick + frame.spec.sub + 0.01);
-    const sustained = Math.max(0, (frame.energy - this.bassBaseline - 0.05) * 4) * Math.min(1, dunkRatio / 0.4);
     // Ogrindad onset.kick fyrar på den RÅA kicken → skulle återinföra dubbeln när
     // låst. Då äger grid-timade kickHitFast slaget; olåst behålls onset som säkring.
     // PER-SLAG-PUNCH bara när OLÅST (då kicken är enda taktcuen). Låst → 0, så
     // beatPulse äger slaget rent. `sustained` (bas-svallet) ligger kvar i båda
     // fallen → DROPS bloomar fortfarande.
     const perBeatPunch = punchLocked ? 0 : Math.max(kickHitFast * 0.9, frame.onset.kick * 0.85);
-    const bassPunch = Math.max(0, Math.min(1, Math.max(sustained, perBeatPunch)));
+    const bassPunch = Math.max(0, Math.min(1, Math.max(frame.bassSurge, perBeatPunch)));
     // Uniform bas-punch borttagen ur master — effekterna äger sitt slag via ctx.punch.
     // PUNCH MED AVKLINGNING (2026-10-10): bassPunch spikade ruta for ruta och gav fladder rakt in i ljuset (chase 39 -> 4 utan den).
     // Upp direkt, ~120 ms avklingning - dunken behaller sin skarpa uppgang men blir EN puls i stallet for ett flimmer.
@@ -120,7 +99,5 @@ export class RaData {
       const gk = Math.exp(-dtSec / 0.12), o = frame.onset;
       this.trebleEnv = Math.max(o?.treble ?? 0, this.trebleEnv * gk); this.airEnv = Math.max(o?.air ?? 0, this.airEnv * gk);
     }
-    // Warmup-räknare för baslinjen: ackumulera medan aktiv, nollställ vid tystnad.
-    if (this.grind > 0.5) this.warmMs += dtSec * 1000; else this.warmMs = 0;
   }
 }

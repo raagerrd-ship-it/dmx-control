@@ -152,6 +152,10 @@ spanner hela skalan; minsta 0.015 hindrar att tyst brus blir blaser upp.
  nivågrindar läser taket där).
 ```
 
+## Volymen över 5 s, long (2026-12-25)
+
+Flyttad ur ladans Linjalen, som bara följde volymen medan den spelade och därför startade för mörkt. Ramen: levelLong. Showen i moment.ts följer VU-nivån själv: med levelLong blev den 25 % ljusare.
+
 ## Kommentarer före rensningen 12-25
 
 Raderna som de stod, med stegnummer, datum och gamla namn.

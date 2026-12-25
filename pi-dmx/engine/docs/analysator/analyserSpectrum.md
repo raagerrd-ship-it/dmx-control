@@ -318,6 +318,10 @@ treble (3,5–10 kHz) och air (10–16 kHz) och ta den starkaste transienten.
 i kärnans `slowPart`, samma uttryck, samma hopp: inget mellan `bigTick` och `slowPart` skriver `bandDbRaw`). Taggen `UT`: workern räknar,
 storblocket bär den (`BS.spectrum.bodyDb`) till huvudtråden, ramens `bodyDb` läser facket. Drop läser den (`DropReads.spectrum`).
 
+## Rösten voiceStep() (2026-12-25)
+
+Flyttad ur ladans Sångaren och showen, samma tal: banden 250 Hz-3,5 kHz glättade 60 ms över ett golv som kryper upp 0,02 per s. En fras räknas när rösten (över 0,08) är tillbaka efter 350 ms. Ramen: voice, voicePhraseIdx.
+
 ## Kommentarer före rensningen 12-25
 
 Raderna som de stod, med stegnummer, datum och gamla namn.

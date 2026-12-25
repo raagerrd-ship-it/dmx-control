@@ -1109,10 +1109,10 @@ export class EffectEngine {
 
     // Advance the wave phase by dt so speed changes glide instead of jumping. (dtSec: se EN KLOCKA PER RUTA)
     this.stepTystnad(frame, now, nowP, dtSec);
-    // RÅ DATA I EFFEKTDELEN (ritningen steg 9, effects/radata.ts): audio, basgolvet och punchen, banden, gravitationen, glittret och
-    // basgolvets uppvärmning (sist, efter tystnadsgrinden som förr). Samma ordning och samma tal som när de låg här i render.
+    // RÅ DATA I EFFEKTDELEN (ritningen steg 9, effects/radata.ts): audio, punchen, banden, gravitationen, glittret
+    // (efter tystnadsgrinden som förr). Samma ordning och samma tal som när de låg här i render.
     const rd = this.rd;
-    rd.kickAt = this.lastKickBoost; rd.kickEnv = kickEnv; rd.beatOk = beatOk; rd.grind = this.silenceGate;
+    rd.kickAt = this.lastKickBoost; rd.kickEnv = kickEnv; rd.beatOk = beatOk;
     rd.steg(info, this.cfg);
     const audio = rd.audio;
     if (effMode === "wave") this.wavePhase += dtSec * (1.6 + audio * 4);

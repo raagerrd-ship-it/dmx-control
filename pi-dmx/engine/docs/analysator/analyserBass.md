@@ -76,6 +76,10 @@ alltså fortfarande förra hoppets `kickHit` (anropet står före transporten av
 `f.bass.energy`, som ramen läser (`frame.bassEnergy`). Rattarna `BE_TOP_BEATS` … är modulkonstanter; `BE_FALLBACK_MS`, `BE_MEM_BEATS`
 och `BASS_SPAN_DB` kommer ur `analyserFack.ts` (samma värden som `Analyser.BE_*`). Satserna i `stepBassline` är ordagranna.
 
+## Basvallen surgeStep() (2026-12-25)
+
+Flyttad ur ladans effects/radata.ts (basgolvet och dunk-ratio). Där räknades golvet per ruta (0,05 ner, 0,004 upp vid 200 Hz), här i ms per hopp: 100 ms ner, 1250 ms upp, 100 ms de första 3 s musik. Ljuset skiljer högst 2 DMX-steg. Ramen: bassSurge. Lotus läser den inte.
+
 ## Kommentarer före rensningen 12-25
 
 Raderna som de stod, med stegnummer, datum och gamla namn.

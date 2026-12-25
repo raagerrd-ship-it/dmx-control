@@ -10,10 +10,10 @@ import type { EffectDef } from "./types.js";
 // fade out på löparen, gör inget om två lampor smetas" · "tänk att svart är avstängd".
 // EFFEKTEN ÄGER LJUSET (own, types.ts): värdena är andel av lampans ljus, motorn lägger inget på, och 0/0/0 är släckt.
 // Samma räkning som labb 6:s 'linjalen' (lab6.ts och provet tools/linjalenProv.mjs togs bort 12-14 med labbet; sista provet 12-14: ALLT OK. Finns i taggen backup/fore-labbet-bort-20261214).
-const TOP = 0.95, VOL_TAU_S = 5, VOL_REF = 0.2;                       // som stundernas närvaro (moment.ts): volymen följd över 5 s
+const TOP = 0.95, VOL_REF = 0.2;   // volymen = analysatorns frame.levelLong
 const SECT: [number, number, number][] = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
 const col = (s: number) => SECT[((Math.round(s) % 6) + 6) % 6];
-const st = { at: 0, vol: 0, eSm: 0, eHi: 0, eLo: 1, runLv: new Float32Array(64), runK: -1, runPeak: 0, out: new Float32Array(192), n: 0 };
+const st = { at: 0, eSm: 0, eHi: 0, eLo: 1, runLv: new Float32Array(64), runK: -1, runPeak: 0, out: new Float32Array(192), n: 0 };
 const put = (i: number, s: number, share: number) => {
   const v = TOP * Math.max(0, Math.min(1, share)), o = i * 3, c = col(s);
   if (v > Math.max(st.out[o], st.out[o + 1], st.out[o + 2])) { st.out[o] = c[0] * v; st.out[o + 1] = c[1] * v; st.out[o + 2] = c[2] * v; }
@@ -25,8 +25,7 @@ export const linjalen: EffectDef = {
     if (c.now !== st.at) {                                              // en gång per ruta: hela raden räknas här
       const dt = st.at > 0 ? Math.min(0.2, Math.max(0, (c.now - st.at) / 1000)) : 0.025; st.at = c.now;
       const n = Math.max(1, Math.min(64, c.count)); st.n = n; st.out.fill(0, 0, n * 3);
-      st.vol += (c.frame.level - st.vol) * Math.min(1, dt / VOL_TAU_S);
-      const presence = Math.min(1, st.vol / VOL_REF), kick = c.drum.kick, body = c.bassBody;
+      const presence = Math.min(1, c.frame.levelLong / VOL_REF), kick = c.drum.kick, body = c.bassBody;
       const energy = 0.4 + 0.6 * Math.min(1, Math.max(kick, body));
       const sect = c.mixedSector(Math.floor(c.beatIdx / 32));           // grundens kulör, byts var åttonde takt (på ettan)
       const k = ((c.beatIdx % 8) + 8) % 8, fr = c.beatFrac;             // slaget i tvåtaktsfrasen och hur långt in i det
