@@ -1081,7 +1081,6 @@ export class EffectEngine {
     // HJÄRTSLAGET LIGGER NUMERA SIST, efter ballistiken — se nedan. Låg det här
     // smetades det ut av utgångens decay (0,42 s), som är mycket långsammare än
     // pulsens egen (121 ms): ljuset hölls kvar mellan slagen och slaget kändes knappt.
-    const drive = this.silenceGate;   // rampen ovanför släckgränsen sänker lampans TAK (ljusform, förr i utgången calRamp), inte mönstret - se RAMPEN OVANFÖR SLÄCKGRÄNSEN
     // Synlig punch: en hård basstöt (eller drop-flash) BLOOMAR färgen till full
     // styrka — inte bara ljusare master (som är osynligt när effekten redan lyser).
     // DROP: analysatorn AVGÖR om det är en drop (frame.dropCount är MONOTON). Vi
@@ -1109,6 +1108,7 @@ export class EffectEngine {
 
     // Advance the wave phase by dt so speed changes glide instead of jumping. (dtSec: se EN KLOCKA PER RUTA)
     this.stepTystnad(frame, now, nowP, dtSec);
+    const drive = this.silenceGate;   // efter tystnadsgrinden, så att rutan får sitt eget värde; rampen ovanför släckgränsen sänker lampans TAK (ljusform, förr i utgången calRamp), inte mönstret - se RAMPEN OVANFÖR SLÄCKGRÄNSEN
     // RÅ DATA I EFFEKTDELEN (ritningen steg 9, effects/radata.ts): audio, punchen, banden, gravitationen, glittret
     // (efter tystnadsgrinden som förr). Samma ordning och samma tal som när de låg här i render.
     const rd = this.rd;
