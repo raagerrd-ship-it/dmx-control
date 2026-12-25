@@ -10,6 +10,8 @@
 
 import { Socket } from "node:net";
 
+const KORTAS_MS = 1000;
+
 export class DmxSender {
   private sock: Socket | null = null;
   private connected = false;
@@ -26,6 +28,7 @@ export class DmxSender {
   /** Vyn som skrivs (header + n kanaler) - skapas bara nar n andras (skrapjakten 10-01: forr tva nya vyer per ram). */
   private outView: Buffer = this.outBuf.subarray(0, 2);
   private outN = -1;
+  private kortasFran = 0;   // när ramen fick färre kanaler (ms), 0 = inte på väg att kortas
 
   constructor(private sockPath = "/run/dmx.sock") {
     this.connect();
@@ -73,7 +76,13 @@ export class DmxSender {
     if (now - this.lastSent < this.minIntervalMs) return;
     this.lastSent = now;
 
-    const n = Math.max(24, Math.min(512, slots | 0));
+    let n = Math.max(24, Math.min(512, slots | 0));
+    // KORTARE RAM (röken avstängd, en lampa borttagen): sänd den gamla längden KORTAS_MS till, så kanalerna som försvinner hinner få
+    // sina nollor. Annars står en mottagare kvar på sista värdet, även rökmaskinen mitt i en puff.
+    if (n >= this.outN) this.kortasFran = 0;
+    else if (this.kortasFran === 0) { this.kortasFran = now; n = this.outN; }
+    else if (now - this.kortasFran < KORTAS_MS) n = this.outN;
+    else this.kortasFran = 0;
     this.outBuf[0] = n & 0xff;
     this.outBuf[1] = (n >> 8) & 0xff;
     // = outBuf.set(universe.subarray(0, n), 2) utan ny vy: kopiera hogst universe.length, resten ororda som forr
