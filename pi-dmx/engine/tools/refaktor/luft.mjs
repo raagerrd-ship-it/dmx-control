@@ -25,18 +25,19 @@ const lista = (L, d, skriv) => { for (let i = 0; i < L.length;) {   // satser so
   const eft = (ts.getTrailingCommentRanges(s, L[j].getEnd()) ?? []).map((r) => s.slice(r.pos, r.end)).join(" "); fore(L[i], d); const n0 = ut.length;
   for (let k = i; k <= j; k++) skriv(L[k], d); if (eft) { if (ut.length - n0 === 1) ut[n0] += "   " + eft; else ut.splice(n0, 0, ind(d) + eft); } i = j + 1; } };
 const kropp = (n, d) => { if (ts.isBlock(n) && !n.statements.length) for (const k of txt(n).match(/\/\/.*|\/\*[\s\S]*?\*\//g) ?? []) ut.push(ind(d) + k); else if (ts.isBlock(n)) lista(n.statements, d, sats); else sats(n, d); };
-const styr = (huvud, n, d, slut = "}") => { if (enkel(n) && slut === "}" && (ind(d) + huvud + " " + txt(n)).length <= BRED) ut.push(ind(d) + huvud + " " + txt(n)); else { ut.push(ind(d) + huvud + " {"); kropp(n, d + 1); ut.push(ind(d) + slut); } };
+const oppna = (b) => "{" + (ts.isBlock(b) && b.statements.length ? (ts.getTrailingCommentRanges(s, b.getStart(sf) + 1) ?? []).map((r) => "   " + s.slice(r.pos, r.end)).join("") : "");
+const styr = (huvud, n, d, slut = "}") => { if (enkel(n) && slut === "}" && (ind(d) + huvud + " " + txt(n)).length <= BRED) ut.push(ind(d) + huvud + " " + txt(n)); else { ut.push(ind(d) + huvud + " " + oppna(n)); kropp(n, d + 1); ut.push(ind(d) + slut); } };
 function sats(n, d) {
   if (ts.isVariableStatement(n)) { const l = n.declarationList, ord = txt(n).match(/^(export )?(const|let|var)/)[0]; if (d > 0) for (const v of l.declarations) ut.push(`${ind(d)}${ord} ${txt(v)};`); else ut.push(txt(n)); }
   else if (ts.isIfStatement(n)) { const h = `if (${txt(n.expression)})`; if (!n.elseStatement) return styr(h, n.thenStatement, d); let e = n, start = h;
-    for (;;) { ut.push(ind(d) + start + " {"); kropp(e.thenStatement, d + 1); const x = e.elseStatement; if (!x) { ut.push(ind(d) + "}"); break; } if (ts.isIfStatement(x)) { start = `} else if (${txt(x.expression)})`; e = x; continue; } ut.push(ind(d) + "} else {"); kropp(x, d + 1); ut.push(ind(d) + "}"); break; } }
+    for (;;) { ut.push(ind(d) + start + " " + oppna(e.thenStatement)); kropp(e.thenStatement, d + 1); const x = e.elseStatement; if (!x) { ut.push(ind(d) + "}"); break; } if (ts.isIfStatement(x)) { start = `} else if (${txt(x.expression)})`; e = x; continue; } ut.push(ind(d) + "} else " + oppna(x)); kropp(x, d + 1); ut.push(ind(d) + "}"); break; } }
   else if (ts.isForStatement(n) || ts.isWhileStatement(n)) styr(s.slice(n.getStart(sf), n.statement.getFullStart()).trim(), n.statement, d);
-  else if (ts.isBlock(n)) { ut.push(ind(d) + "{"); lista(n.statements, d + 1, sats); ut.push(ind(d) + "}"); }
+  else if (ts.isBlock(n)) { ut.push(ind(d) + oppna(n)); lista(n.statements, d + 1, sats); ut.push(ind(d) + "}"); }
   else if (ts.isClassDeclaration(n)) { ut.push(s.slice(n.getStart(sf, false), n.members.pos)); lista(n.members, 1, medlem); ut.push("}"); }
   else if (ts.isFunctionDeclaration(n)) medlem(n, d);
   else ut.push(ind(d) + txt(n)); }
 function medlem(n, d) { if (!n.body || !n.body.statements.length) return void ut.push(ind(d) + txt(n)); const h = s.slice(n.getStart(sf, false), n.body.getStart(sf));
-  if (rad(n.getStart(sf, false)) === rad(n.getEnd()) && n.body.statements.length === 1 && (ind(d) + txt(n)).length <= BRED) return void ut.push(ind(d) + txt(n)); ut.push(ind(d) + h + "{"); lista(n.body.statements, d + 1, sats); ut.push(ind(d) + "}"); }
+  if (rad(n.getStart(sf, false)) === rad(n.getEnd()) && n.body.statements.length === 1 && (ind(d) + txt(n)).length <= BRED) return void ut.push(ind(d) + txt(n)); ut.push(ind(d) + h + oppna(n.body)); lista(n.body.statements, d + 1, sats); ut.push(ind(d) + "}"); }
 lista(sf.statements, 0, sats); for (const r of ts.getLeadingCommentRanges(s, sf.endOfFileToken.getFullStart()) ?? []) ut.push(s.slice(r.pos, r.end));
 const kom = (x) => (x.match(/\/\/.*|\/\*[\s\S]*?\*\//g) ?? []).length, ny = ut.join("\n") + "\n"; if (kom(ny) !== kom(s)) console.log(`VARNING: ${kom(s)} kommentarer före, ${kom(ny)} efter`);
 writeFileSync(fil, ny); console.log(`${fil}: ${s.split("\n").length - 1} -> ${ut.length} rader, längsta ${Math.max(...ut.map((x) => x.length))}`);
