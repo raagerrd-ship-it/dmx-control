@@ -299,9 +299,9 @@ setInterval(() => {
   // som kommer i klump gav en morkare ram mellan tva normala = flimmer over hela riggen. Nu: oforandrad ram FALLBACK_HOLD_MS, sedan uttoning.
   const k = Math.max(0, 1 - Math.max(0, Date.now() - lastChunkAt - FALLBACK_HOLD_MS) / FALLBACK_FADE_MS);
   for (let i = 0; i < lastUniverse.length; i++) fadeUniverse[i] = (lastUniverse[i] * k + 0.5) | 0;
+  if (cfg.fog?.enabled) fadeUniverse[cfg.fog.address - 1] = 0;   // röken hålls inte och tonas inte: utan rutor vakar ingen över puffens längd
   probeSample(fadeUniverse);
   dmx.send(fadeUniverse, curSlots);
-  lastRenderMs = performance.now();
 }, 20);
 
 // LOGGTAK för overruns: en dålig ALSA-minut kan ge hundratals identiska rader,
