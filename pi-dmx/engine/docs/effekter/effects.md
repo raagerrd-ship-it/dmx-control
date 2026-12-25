@@ -1058,7 +1058,7 @@ Vid `{ const n = count, e = Math.min(i, n - 1 - i), side = i < n - 1 - i ? 0 : 1
 ```text
 e = avstånd till närmaste kant
 ```
-Vid `{ const sg = slotSize(count), sl = Math.floor(i / sg), ns = Math.ceil(count / sg);`:
+Vid `ctx.group = ctx.grouping === 'innerouter' ? ...` (sedan 11-22 är kanten bara första och sista lampan, slotSize borttagen 12-25):
 
 ```text
 hyrkitet 11-02: kanten = ytterplatserna (8 lampor: 0,1,6,7 mot 2-5; förr 2 mot 6)
