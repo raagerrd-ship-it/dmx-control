@@ -20,6 +20,10 @@
  *     current frame finishes instead of waiting for the next 25 ms tick.
  *   - Refresh continues autonomously even if Node stops sending (DMX
  *     spec requires continuous refresh to keep fixtures responsive).
+ *   - An engine that is gone (socket closed) or silent for ENGINE_SILENT_MS
+ *     means blackout: zeros on all 512 slots. Otherwise the last frame, fog
+ *     channel included, would be repeated forever. Zeros are also sent at
+ *     start and before exit.
  */
 
 #define _GNU_SOURCE
@@ -37,6 +41,7 @@
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/un.h>
 /* <termios.h> krockar med <asm/termbits.h> pa nyare headers; tcdrain ersatt med ioctl(TCSBRK,1) */
 #include <time.h>
@@ -54,12 +59,15 @@
 #define MBB_US          50        /* mark-between-breaks (post-frame idle) */
 #define REFRESH_HZ_CAP  200       /* safe upper bound for typical fixtures */
 #define BYTE_US         44        /* 1 start + 8 data + 2 stop @ 250k */
+/* The engine sends at least every 20 ms, also without audio (index.ts fallback).
+ * Longest measured event-loop stall on the box: 215 ms. */
+#define ENGINE_SILENT_MS 1000
 
 static volatile sig_atomic_t g_running = 1;
 
 /* Shared universe. Two buffers + atomic slot-count + atomic active index. */
 static uint8_t  g_universe[2][DMX_MAX_SLOTS];
-static _Atomic int g_slots[2] = { DMX_MIN_SLOTS, DMX_MIN_SLOTS };
+static _Atomic int g_slots[2] = { DMX_MAX_SLOTS, DMX_MAX_SLOTS };   /* zeros on every channel until the engine sends */
 static _Atomic int g_active_idx = 0;
 /* Seqlock: skyddar mot en TORN READ när skrivaren hinner flippa TVÅ gånger under
  * tx-trådens memcpy (då landar den andra skrivningen i just den buffert läsaren
@@ -121,6 +129,23 @@ static int set_rt_priority(int prio) {
     return 0;
 }
 
+/* One DMX frame: break + MAB + data + drain. */
+static void send_frame(int fd, const uint8_t *frame, int frame_bytes) {
+    ioctl(fd, TIOCSBRK, 0);
+    sleep_ns(BREAK_US * 1000L);
+    ioctl(fd, TIOCCBRK, 0);
+    sleep_ns(MAB_US * 1000L);
+    /* Loopa write:en — en kort/EINTR-write skulle annars skicka en trunkerad
+     * DMX-ram; skriv tills alla bytes gått ut. */
+    ssize_t off = 0;
+    while (off < frame_bytes) {
+        ssize_t w = write(fd, frame + off, (size_t)(frame_bytes - off));
+        if (w < 0) { if (errno == EINTR) continue; perror("write"); break; }
+        off += w;
+    }
+    ioctl(fd, TCSBRK, 1);  /* == tcdrain(fd) */
+}
+
 static void *tx_thread(void *arg) {
     int fd = *(int *)arg;
     set_rt_priority(50);
@@ -150,21 +175,8 @@ static void *tx_thread(void *arg) {
             s2 = atomic_load_explicit(&g_seq, memory_order_acquire);
         } while ((s1 & 1u) || s1 != s2);
 
-        /* Break + MAB + data + drain */
-        ioctl(fd, TIOCSBRK, 0);
-        sleep_ns(BREAK_US * 1000L);
-        ioctl(fd, TIOCCBRK, 0);
-        sleep_ns(MAB_US * 1000L);
         int frame_bytes = 1 + slots;
-        /* Loopa write:en — en kort/EINTR-write skulle annars skicka en trunkerad
-         * DMX-ram; skriv tills alla bytes gått ut. */
-        ssize_t off = 0;
-        while (off < frame_bytes) {
-            ssize_t w = write(fd, frame + off, (size_t)(frame_bytes - off));
-            if (w < 0) { if (errno == EINTR) continue; perror("write"); break; }
-            off += w;
-        }
-        ioctl(fd, TCSBRK, 1);  /* == tcdrain(fd) */
+        send_frame(fd, frame, frame_bytes);
 
         /* Frame period = actual wire time + MBB, but capped to REFRESH_HZ_CAP.
          * At 24 slots: ~1.2 ms wire → capped to 5 ms (200 Hz).
@@ -184,6 +196,10 @@ static void *tx_thread(void *arg) {
         /* If a trigger arrived, reset the deadline so we don't burst-send */
         clock_gettime(CLOCK_MONOTONIC, &next);
     }
+
+    /* Last frames before exit: zeros, for fixtures that hold the last value. */
+    memset(frame, 0, sizeof frame);
+    for (int i = 0; i < 3; i++) send_frame(fd, frame, sizeof frame);
     return NULL;
 }
 
@@ -228,11 +244,27 @@ static void handle_frame(const uint8_t *buf, int slots) {
     pthread_mutex_unlock(&g_trigger_mtx);
 }
 
-/* Read exactly `n` bytes from `fd`, return 0 on success, -1 on EOF/err. */
-static int read_exact(int fd, uint8_t *buf, size_t n) {
+/* Everything off, fog included. */
+static void blackout(void) {
+    static const uint8_t zeros[DMX_MAX_SLOTS];
+    handle_frame(zeros, DMX_MAX_SLOTS);
+}
+
+/* Read exactly `n` bytes from `fd`, return 0 on success, -1 on EOF/err/stop.
+ * Silence (SO_RCVTIMEO) blacks out once but keeps the position in the frame,
+ * so an engine that comes back continues in sync. */
+static int read_exact(int fd, uint8_t *buf, size_t n, int *silent) {
     size_t got = 0;
     while (got < n) {
         ssize_t r = read(fd, buf + got, n - got);
+        if (r < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) && g_running) {
+            if (!*silent) {
+                *silent = 1;
+                blackout();
+                fprintf(stderr, "dmx-helper: engine silent for %d ms, blackout\n", ENGINE_SILENT_MS);
+            }
+            continue;
+        }
         if (r <= 0) return -1;
         got += (size_t)r;
     }
@@ -297,20 +329,27 @@ int main(void) {
             perror("accept"); break;
         }
         fprintf(stderr, "dmx-helper: engine connected\n");
+        struct timeval tv = { .tv_sec = ENGINE_SILENT_MS / 1000,
+                              .tv_usec = (ENGINE_SILENT_MS % 1000) * 1000 };
+        if (setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv) < 0) perror("SO_RCVTIMEO");
+        int silent = 0;
 
         while (g_running) {
-            if (read_exact(client, hdr, 2) < 0) break;
+            if (read_exact(client, hdr, 2, &silent) < 0) break;
             int slots = hdr[0] | (hdr[1] << 8);
             if (slots < DMX_MIN_SLOTS || slots > DMX_MAX_SLOTS) {
                 fprintf(stderr, "protocol error: slots=%d, disconnecting\n", slots);
                 break;
             }
-            if (read_exact(client, payload, (size_t)slots) < 0) break;
+            if (read_exact(client, payload, (size_t)slots, &silent) < 0) break;
             handle_frame(payload, slots);
+            silent = 0;
         }
         close(client);
-        fprintf(stderr, "dmx-helper: engine disconnected\n");
+        blackout();
+        fprintf(stderr, "dmx-helper: engine disconnected, blackout\n");
     }
+    g_running = 0;   /* also when accept failed: otherwise the tx thread never exits */
 
     /* Wake tx thread so it can exit */
     pthread_mutex_lock(&g_trigger_mtx);
