@@ -296,8 +296,9 @@ export class AudioCapture extends EventEmitter {
       }
       this.balL += sl; this.balR += sr; this.balN += n;
       if (this.balN >= this.opts.rate * 3) {
-        const dbL = 10 * Math.log10(this.balL / this.balN + 1e-12);
-        const dbR = 10 * Math.log10(this.balR / this.balN + 1e-12);
+        const FULL = 32768 * 32768;   // summorna är råa Int16-tal: delat med full skala blir talen dBFS
+        const dbL = 10 * Math.log10(this.balL / this.balN / FULL + 1e-12);
+        const dbR = 10 * Math.log10(this.balR / this.balN / FULL + 1e-12);
         const quiet = Math.min(dbL, dbR), loud = Math.max(dbL, dbR);
         // Bara när det finns signal alls, och bara när skillnaden är stor nog att
         // vara en kopplingsfråga snarare än en panorerad mix.
