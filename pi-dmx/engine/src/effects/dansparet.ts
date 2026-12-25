@@ -1,5 +1,5 @@
 import type { EffectDef } from "./types.js";
-import { hsv } from "./color.js";
+import { hsv, SLACKT } from "./color.js";
 
 // DANSPARET (labbet 4, ägaren i ladan 2026-11-07: 'denna är bättre' + 'ljuset skall hjälpa dom som dansar att dansa i takt'): två
 // ljuspunkter i motfärger dansar ETT STEG PER SLAG - mot varandra, möts, förbi, tillbaka (STEPS över två takter, B speglad); varannan
@@ -20,7 +20,7 @@ export const dansparet: EffectDef = {
     const sA = swap ? base + 3 : base, sB = swap ? base : base + 3;
     const energy = 0.4 + 0.6 * Math.min(1, Math.max(c.drum.kick, c.bassBody));
     const pulse = Math.exp(-c.beatFrac * 2.5) * energy, l = c.lamp;
-    if (tva && l >= 2 * n) return [0, 0, 0];   // udda antal: sista lampan vilar
+    if (tva && l >= 2 * n) return SLACKT;   // udda antal: sista lampan vilar
     const i = tva && l >= n ? 2 * n - 1 - l : l;   // andra halvan spegelvänd
     const h = (s: number) => (((s % 6) + 6) % 6) / 6;
     if (a === b && i === a) return hsv(h(k % 2 ? sB : sA), 1, pulse);   // de möts: den vars tur det är
@@ -28,6 +28,6 @@ export const dansparet: EffectDef = {
     if (i === b) return hsv(h(sB), 1, pulse);
     if (i === ap) return hsv(h(sA), 1, 0.22 * (1 - c.beatFrac));         // spåret efter steget
     if (i === bp) return hsv(h(sB), 1, 0.22 * (1 - c.beatFrac));
-    return [0, 0, 0];
+    return SLACKT;
   },
 };

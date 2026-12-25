@@ -13,7 +13,8 @@ import type { EffectDef } from "./types.js";
 const TOP = 0.95, VOL_REF = 0.2;   // volymen = analysatorns frame.levelLong
 const SECT: [number, number, number][] = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
 const col = (s: number) => SECT[((Math.round(s) % 6) + 6) % 6];
-const st = { at: 0, eSm: 0, eHi: 0, eLo: 1, runLv: new Float32Array(64), runK: -1, runPeak: 0, out: new Float32Array(192), n: 0 };
+const ut: [number, number, number] = [0.5, 0.5, 0.5];   // svaret, samma array varje gång (motorn kopierar)
+const st = { at: -1, eSm: 0, eHi: 0, eLo: 1, runLv: new Float32Array(64), runK: -1, runPeak: 0, out: new Float32Array(192), n: 0 };
 const put = (i: number, s: number, share: number) => {
   const v = TOP * Math.max(0, Math.min(1, share)), o = i * 3, c = col(s);
   if (v > Math.max(st.out[o], st.out[o + 1], st.out[o + 2])) { st.out[o] = c[0] * v; st.out[o + 1] = c[1] * v; st.out[o + 2] = c[2] * v; }
@@ -54,6 +55,6 @@ export const linjalen: EffectDef = {
       }
     }
     const o = Math.min(st.n - 1, c.lamp) * 3;
-    return [st.out[o], st.out[o + 1], st.out[o + 2]];
+    ut[0] = st.out[o]; ut[1] = st.out[o + 1]; ut[2] = st.out[o + 2]; return ut;
   },
 };

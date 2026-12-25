@@ -22,7 +22,7 @@ export const frasraknare: EffectDef = {
     // resten far bara en svag puls - publiken ser 1-2-3-4 vandra over riggen. Forut var grundpulsen uniform (= pulse) och
     // effekten syntes bara var 4:e/8:e takt.
     const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g));      // hyrkitet: 4 platser om g lampor
-    const sl = Math.floor(c.idx / g), m = n >= 4 ? [0, 1, n - 1, n - 2][bib] : bib % n;   // 1an-3an-stilen (11-19): 1-2 vänster kant och in, 3-4 höger kant och in
+    const sl = Math.floor(c.idx / g), m = n >= 4 ? (bib < 2 ? bib : n + 1 - bib) : bib % n;   // 1an-3an-stilen (11-19): 1-2 vänster kant och in, 3-4 höger kant och in
     const mine = sl === m;
     let v = mine ? 0.15 + 0.85 * soft(f, 0.12, 0.4) : 0.1 + 0.2 * soft(f, 0.15, 0.4);
     if (bar % 4 === 3) {                                                          // fjarde takten: svep

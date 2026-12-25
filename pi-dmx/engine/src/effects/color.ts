@@ -52,6 +52,9 @@ export function makeRise(riseS: number) {
   };
 }
 
+/** SLÄCKT: effekternas 0/0/0, en gång i stället för en ny array per lampa. Läses bara (motorn kopierar effektens färg). */
+export const SLACKT: [number, number, number] = [0, 0, 0];
+
 export function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
   s = s >= 0.5 ? 1 : 0;
   const i = Math.floor(h * 6);

@@ -1,5 +1,5 @@
 import type { EffectDef } from "./types.js";
-import { hsv } from "./color.js";
+import { hsv, SLACKT } from "./color.js";
 import { dansparet } from "./dansparet.js";
 
 // SÅNGAREN (showen/labbet, ägaren i ladan 2026-11-07: 'den effekten är klockren och vi behåller den' + 'perfekt om takten blev okänd pga
@@ -21,8 +21,9 @@ export const sangare: EffectDef = {
         st.lone = k; st.sect = c.mixedSector(st.hop);
       }
     }
+    if (st.lone >= n) st.lone %= n;   // färre lampor mitt i en fras: rösten flyttar till en som finns
     if (c.hasBeat && c.now - st.kickAt < 1200) return dansparet.render(c);   // basen tillbaka: dansparet direkt
-    if (c.lamp !== st.lone) return [0, 0, 0];
+    if (c.lamp !== st.lone) return SLACKT;
     return hsv((((st.sect % 6) + 6) % 6) / 6, 1, c.frame.voice);
   },
 };
