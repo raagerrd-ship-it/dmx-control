@@ -1,6 +1,6 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
-import { halva, slotSize } from "./rig.js";
+import { halva } from "./rig.js";
 
 // KASKAD (lugn x refräng, situationsrutnätet 2026-10-12 - rutan hade två effekter, syskon svall/famn): en lugn refräng som fylls
 // och töms i varje takt. Slag 1, 2 och 3 tänder en lampa var (c.idx-ordningen) som LIGGER KVAR och växer sakta, på slag 4 släpper
@@ -15,7 +15,7 @@ export const kaskad: EffectDef = {
   render(c) {
     const h0 = halva(c.lamp, c.count), h = h0 < 0 ? 0 : h0, a = Math.floor(c.count / 2);
     const half = h0 < 0 ? c.count : h === 0 ? a : c.count - a, loc = h === 0 ? c.lamp : c.count - 1 - c.lamp;   // B speglad
-    const g = slotSize(half), n = Math.max(1, Math.ceil(half / g)), me = Math.floor(loc / g);   // hyrkitet: platser om g lampor
+    const n = Math.max(1, half), me = loc;
     const t = c.beatIdx + 2 * h, bib = ((t % 4) + 4) % 4;           // B går två slag efter A
     const start = ((Math.floor(t / 4) % n) + n) % n;
     const rank = (me - start + n) % n;                              // 0..2 tänds på slag 1..3, n-1 vilar

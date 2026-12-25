@@ -1,6 +1,6 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
-import { slotSize, vaxel } from "./rig.js";
+import { vaxel } from "./rig.js";
 
 // MULLRA (lugn x uppbyggnad, situationsrutnätet 2026-10-12 - syskon gryning/flod/stjärnor): uppbyggnaden i en lugn låt bärs av
 // basen. Mittlamporna mullrar med basens sustain (c.drum.bass) i paletten, ytterlamporna står i motfärg och ljusnar med uppbyggnaden
@@ -9,7 +9,7 @@ export const mullra: EffectDef = {
   key: "mullra", label: "Mullra", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["build"],
   desc: "Lugn uppbyggnad: mitten mullrar med basen, kanterna ljusnar i motfärg mot dropen.",
   render(c) {
-    const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g)), slot = Math.floor(c.lamp / g), p = c.buildUp;   // hyrkitet: kanten = ytterplatserna om g lampor
+    const n = Math.max(1, c.count), slot = c.lamp, p = c.buildUp;
     const base = c.mixedSector(Math.floor(c.hueIdx / 32));
     const outer = slot === 0 || slot === n - 1;
     // 10-13 (effectDyn): motorns grundnivå (FX_FLOOR 0,6) lyfter allt över ~0,1 till minst 64 % - "låg glöd" måste ligga på ~0,01-0,03.

@@ -1,6 +1,5 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
-import { slotSize } from "./rig.js";
 
 // (skräpjakten 10-18: förr en closure/array som skapades i render per lampa och ruta - samma räkning)
 const h = (x: number, n: number) => (Math.imul(x, 2654435761) >>> 0) % n;
@@ -16,7 +15,7 @@ export const kickregn: EffectDef = {
   key: "kickregn", label: "Kickregn", tier: "full", modulate: { energy: true, pulse: false }, section: ["intro", "high"],
   desc: "Intro i full fart: varje kick tänder en ny lampa, efterslaget en annan i motfärg.",
   render(c) {
-    const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g)), me = Math.floor(c.idx / g);   // hyrkitet: platser om g lampor
+    const n = Math.max(1, c.count), me = c.idx;
     const on = h(c.beatIdx, n);
     let off = (on + 1 + (h(c.beatIdx + 7, n) % Math.max(1, n - 1))) % n;
     const on2 = c.section === "high" && n >= 3 ? (on + (n >> 1)) % n : -1;

@@ -1,6 +1,5 @@
 import type { EffectDef } from "./types.js";
 import { hsv, soft } from "./color.js";
-import { slotSize } from "./rig.js";
 
 // MELLANSLAG (full x intro, situationsrutnätet 2026-10-12 - syskon kickregn/startskott/blixtnedslag): introt med house-basens
 // offbeat. Ljuset slår på "och"-et mellan slagen (halvt slag efter kicken) och flyttar en lampa per offbeat (c.idx-ordningen),
@@ -11,8 +10,8 @@ export const mellanslag: EffectDef = {
   desc: "Intro i full fart: ljuset slår på offbeaten mellan kickarna och vandrar en lampa per slag.",
   render(c) {
     // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 27,6 kulörhopp/min - lampan bytte mellan grundfärg och motfärg när offbeaten
-    // vandrade förbi; nu FAST kulör per plats (varannan i motfärg), mjuk uppgång på "och"-et, och 4 platser om g lampor på 8.
-    const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g)), me = Math.floor(c.idx / g);
+    // vandrade förbi; nu FAST kulör per plats (varannan i motfärg), mjuk uppgång på "och"-et.
+    const n = Math.max(1, c.count), me = c.idx;
     const ph = (c.beatFrac + 0.5) % 1;                                 // tid sedan "och"-et
     const off = c.beatFrac >= 0.5 ? c.beatIdx : c.beatIdx - 1;         // vilket offbeat som senast slog
     const pos = ((off % n) + n) % n;

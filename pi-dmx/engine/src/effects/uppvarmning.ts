@@ -1,6 +1,5 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
-import { slotSize } from "./rig.js";
 
 // UPPVÄRMNING (fart x intro, situationsrutnätet 2026-10-12 - rutan hade två effekter, syskon ankomst/spaning): introt värms upp på
 // hi-hatten. Lamporna som "lyssnar" fladdrar på varje hi-hat (c.drum.hat), resten är mörka; antalet lyssnande lampor växer med
@@ -10,7 +9,7 @@ export const uppvarmning: EffectDef = {
   key: "uppvarmning", label: "Uppvärmning", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i fart: lamporna fladdrar på hi-hatten, en lampa till lyssnar efter hand.",
   render(c) {
-    const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g)), me = Math.floor(c.idx / g);   // hyrkitet: platser om g lampor
+    const n = Math.max(1, c.count), me = c.idx;
     const k = Math.min(n - 1, 1 + Math.floor(Math.min(1, c.sectionAgeMs / 16000) * 2.99));
     const start = ((Math.floor(c.beatIdx / 4) % n) + n) % n;
     const rank = (me - start + n) % n;

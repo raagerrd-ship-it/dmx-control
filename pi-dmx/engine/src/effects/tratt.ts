@@ -10,7 +10,7 @@ export const tratt: EffectDef = {
   desc: "Uppbyggnad i full fart: kanterna slocknar, ljuset trycks in i mitten och slår allt tätare.",
   render(c) {
     const n = Math.max(1, c.count), p = c.buildUp;
-    const edge = Math.min(c.lamp, n - 1 - c.lamp);                    // 0 = kant, 1 = mitten (fyra lampor)
+    const edge = Math.min(c.lamp, n - 1 - c.lamp);                    // 0 = kant, sedan inåt
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     if (edge === 0 && p >= 0.4) return hsv(((base + 3) % 6) / 6, 1, 0.03);
     const eighth = false;   // åttondelarna borta (ägaren 10-12: 'inte kännas som en strobe' - aldrig snabbare än takten)

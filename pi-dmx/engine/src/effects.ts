@@ -18,7 +18,6 @@ import { EffektRam } from "./kedjan/effektram.js";   // övertoningen mellan eff
 import { EffektTakt } from "./effects/takt.js";   // allt som stegar på slaget eller kicken
 import { RaData } from "./effects/radata.js";   // rå data till effekterna
 import { hsvToRgb, hsv as hsvFx } from "./effects/color.js";
-import { slotSize } from "./effects/rig.js";
 import { MomentLayer } from "./moment.js";
 import type { EffectContext, EffectDef } from "./effects/types.js";
 
@@ -232,8 +231,7 @@ export class EffectEngine {
         { const n = count, e = Math.min(i, n - 1 - i), side = i < n - 1 - i ? 0 : 1;
           ctx.idx = ordSel === 0 ? i : ordSel === 1 ? n - 1 - i : ordSel === 2 ? Math.min(n - 1, 2 * e + side) : Math.max(0, n - 1 - (2 * e + side));
           const xe = Math.min(x, n - 1 - x); ctx.ipos = ordSel === 0 ? x : ordSel === 1 ? n - 1 - x : ordSel === 2 ? Math.min(n - 1, 2 * xe + side) : Math.max(0, n - 1 - (2 * xe + side)); }
-        { const sg = slotSize(count), sl = Math.floor(i / sg), ns = Math.ceil(count / sg);
-          ctx.group = ctx.grouping === 'innerouter' ? ((count < 3 ? i % 2 === 1 : (sl === 0 || sl === ns - 1)) ? 1 : 0) : i % 2; }
+        ctx.group = ctx.grouping === 'innerouter' ? ((count < 3 ? i % 2 === 1 : (i === 0 || i === count - 1)) ? 1 : 0) : i % 2;
         if (fx?.bands?.length) { let mb = -Infinity; for (let k = 0; k < fx.bands.length; k++) mb = Math.max(mb, bands[BAND_IDX[fx.bands[k]]]); ctx.band = mb; }
         else ctx.band = bands[i % bands.length];
         let xo0 = 0, xo1 = 0, xo2 = 0;   // de utgående effekternas färg. Deras önskemål nollas nedan

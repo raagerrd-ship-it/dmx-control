@@ -1,6 +1,6 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
-import { ettaTrea, halva, slotSize } from "./rig.js";
+import { ettaTrea, halva } from "./rig.js";
 
 // (skräpjakten 10-18: förr en closure/array som skapades i render per lampa och ruta - samma räkning)
 const pairOf = (b: number) => (Math.imul(b + 3, 2654435761) >>> 0) % 6;
@@ -14,7 +14,7 @@ export const snap: EffectDef = {
   render(c) {
     // EFFEKTGENOMGÅNGEN 10-13 (effectDyn: spridning 0,00, rum 0,00 i refrängen - alla fyra fullt hela tiden): kapet flyttar nu ETT
     // lamppar per slag (6 par, aldrig samma två slag i rad), andra paret släckt; taktens etta tänder alla. Kulören per fras (hueIdx/16).
-    const n = Math.max(1, c.count), g = slotSize(n), slot = Math.floor(c.lamp / g);   // hyrkitet: paret = två platser om g lampor
+    const n = Math.max(1, c.count), slot = c.lamp;
     const one = ettaTrea(c.beatIdx, halva(c.lamp, n));
     let pr = pairOf(c.beatIdx); if (pr === pairOf(c.beatIdx - 1)) pr = (pr + 1) % 6;
     const lit = one || n < 4 || PAIRS[pr].includes(slot % 4);

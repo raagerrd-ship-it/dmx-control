@@ -1,6 +1,5 @@
 import type { EffectDef } from "./types.js";
 import { hsv, soft } from "./color.js";
-import { slotSize } from "./rig.js";
 
 // VISKA: nästan svart rum där bara PERKUSSIONEN syns. Ingen grundnivå att tala
 // om — virvel och hi-hat tänder korta gnistor på var sin lampa, kicken ger en
@@ -15,7 +14,7 @@ export const viska: EffectDef = {
     // VANDRANDE GNISTOR (2026-09-27): forut en fast trumrost per lampa (idx % 3) = samma figur som drumkit (rPerm 0,78-0,96 pa
     // ladans facit). Nu vandrar hi-hat-gnistan ett steg per attondel runt riggen, virveln slar pa en grupp i taget (jamn/udda
     // eller inre/yttre via c.grouping) och kicken ar en dov rod puls pa ALLA - viskningen ror sig, drumkit star.
-    const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g)), me = Math.floor(c.idx / g), slot = Math.floor(c.lamp / g);   // hyrkitet: platser om g lampor
+    const n = Math.max(1, c.count), me = c.idx, slot = c.lamp;
     const hatPos = c.hasBeat ? Math.floor((c.beatIdx + c.beatFrac) * 2) % n : c.mclk(0.5, 0.12) % n;
     // EFFEKTGENOMGÅNGEN 10-13 (effectDyn i intro/break: 144 kulörhopp/min per lampa - kulören hoppade mellan iskall/varmvit/röd
     // efter vilken trumma som gnistrade; vilo-glöden 0,20 lyftes av motorns grundnivå så 'nästan mörkt' blev halvljust): varje lampa

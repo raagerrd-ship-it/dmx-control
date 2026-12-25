@@ -1,6 +1,5 @@
 import type { EffectDef } from "./types.js";
 import { hsv, soft } from "./color.js";
-import { slotSize } from "./rig.js";
 
 
 // SLÄGGA (full x high, 2026-11-01, ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna - tydlig basgång/takt'): varje slag
@@ -16,10 +15,10 @@ export const slagga: EffectDef = {
   desc: "Släggan slår fullt i en ny lampa per slag, ettan i hela riggen; de andra glöder svagare.",
   render(c) {
     const f = c.hasBeat ? c.beatFrac : 1 - c.kickEnv;
-    const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g)), b = c.beatIdx;   // hyrkitet: släggan vandrar över 4 platser om g lampor (en takt)
+    const n = Math.max(1, c.count), b = c.beatIdx;
     const all = (b & 3) === 0 || (b & 15) === 15;                     // ettan + frasens sista slag: hela riggen
     const pos = ((b % n) + n) % n;                                    // släggans lampa (ordningen växlar motorn var 32:a slag)
-    const hit = all || Math.floor(c.idx / g) === pos;
+    const hit = all || c.idx === pos;
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const hue = ((c.group === 0 ? base : base + 3) % 6) / 6;
     // (INGET VITT 11-01 kväll, ägaren i ladan: 'R och G lyser men B bara blinkar till' - vitt i ~100 ms tände den släckta dioden)
