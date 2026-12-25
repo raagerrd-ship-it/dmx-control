@@ -108,6 +108,11 @@ export interface EffectContext {
   /** FYSISK LAMPA (10-12): lampans riktiga plats i riggen 0..count-1. c.idx är platsen i den växlande ordningen (framåt/bakåt/
    *  utifrån-in/inifrån-ut, 10-11); effekter som bygger på mitten/kanten (ring, utifrån och in) ska läsa c.lamp. */
   lamp: number;
+  /** LÄGET efter verkliga avstånd (12-25, ur ingången): lampsteg 0..count-1 där jämna avstånd = lampans nummer. pos hör till c.lamp,
+   *  ipos till c.idx (samma växlande ordning). Rörelser som mäter avstånd läser dessa, de som räknar lampor läser lamp och idx. */
+  pos: number; ipos: number;
+  /** Avståndet till närmaste högtalare (0 = närmaste lampan .. 1 = längst bort), och lampans granngrupp (från vänster) av grannar st. */
+  hog: number; granne: number; grannar: number;
   beatIdx: number;
   /** KULÖRKLOCKAN: står på 0 sedan 12-16 (kulören följer partiet: dirigenten väljer, mixedSector utgår från partiets kulör).
    *  Förr stegade den var 16:e slag (KULÖR PER FRAS 10-11). */

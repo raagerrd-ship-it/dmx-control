@@ -8,7 +8,7 @@ export const sopa: EffectDef = {
   desc: "En ljusstråle sveper fram och tillbaka i en färg.",
   render(c) {
     const head = (Math.sin(c.wavePhase * 0.5) * 0.5 + 0.5) * (c.count - 1);
-    const d = c.idx - head;
+    const d = c.ipos - head;
     const beam = Math.exp(-d * d * 0.7);
     const hue = c.mixedSector(0) / 6;   // partiets kulör (12-16; förr en egen räknare på wavePhase)
     const v = c.shaped(0.16, beam * (0.5 + c.audio * 0.6) + c.kickEnv * 0.3) + c.punch * 0.2;

@@ -260,6 +260,9 @@ export class DmxVal {
 /** Säker takt: låst så här länge (ms) i följd med tempot inom andel (lotus 12-14: efter låtbyten slog takten av/på 12 gånger på 30 s). */
 export const TAKT_SAKER = { ms: 2000, andel: 0.05 };
 
+/** Looker som spelar vänstra halvan mot den högra (effects/rig.ts halva). */
+const HALVOR: Mode[] = ["fyllning", "kaskad", "pulse", "snap", "startskott", "svall", "vagbrytare"];
+
 export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** Rutans val till effekten (samma objekt varje ruta). */
   readonly val = new DmxVal();
@@ -275,6 +278,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private seenLooks = new Set<Mode>();     // MIX_V2 (6): effekter som valts sedan start
   /** "smart" mode: which effect the feel-chooser currently delegates to. */
   private smartMode: Mode = "wave";
+  private delad = false;   // riggens form (info.delad)
   private buildSince = -1; private buildEntered = false; private lookPlayMs = new Map<Mode, Float64Array>();   // ALLA_LOOKER (speltid per look i en cell: ett decimaltal som Map-värde packades in vid varje set, per ruta - 10-18)
   private rFrame: Frame | null = null;   // rutans frame (tierEma nedan)
   /** Den hållna sektionsenergin (analysatorns frame.intensityHold, ritningen steg 11a) - för verktygen (showBench, showTight). */
@@ -353,6 +357,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
 
   /** EN RUTA (motorn: före effekten). Ordningen = den som låg i EffectEngine.render (se filhuvudet). */
   valj(info: DmxInfo): DmxVal {
+    this.delad = info.delad;
     const frame = info.frame!, v = this.val, nowWall = info.vagg;
     this.rNowP = info.nu; this.rNowWall = nowWall; this.rDtT = info.dtT; this.rFrame = frame;
     // TAKTEN (SLAG): analysatorns rutnät med försprånget, samma formel som effektens stepBeatClock - bara framåt (BARA FRAMÅT, effects.ts).
@@ -402,7 +407,8 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
 
   /** Valet bland topp-kandidaterna: den som spelats minst sedan start (ALLA LOOKER b; gyllene snittets turordning borttagen 10-10). */
   private pickLook(top: { m: Mode }[]): Mode {
-    let best = top[0].m, bt = Infinity; for (const x of top) { const t = this.lookPlayMs.get(x.m)?.[0] ?? 0; if (t < bt) { bt = t; best = x.m; } } return best;
+    // RIGGENS FORM (12-25, info.delad): står ställningarna isär räknas en look som spelar halvorna mot varandra bara halva tiden, så den tas oftare.
+    let best = top[0].m, bt = Infinity; for (const x of top) { const t = (this.lookPlayMs.get(x.m)?.[0] ?? 0) * (this.delad && HALVOR.includes(x.m) ? 0.5 : 1); if (t < bt) { bt = t; best = x.m; } } return best;
   }
 
   /** Välj ny palett vid frasbyte, biasad av låtens klang (analysatorns klangprofil frame.profile.bright, ritningen steg 11b; förr

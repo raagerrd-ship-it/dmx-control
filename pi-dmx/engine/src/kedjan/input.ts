@@ -15,7 +15,7 @@
  *             tak och rampen i lampans DMX-steg, effects.ts LJUSFORMEN). cfg sätts av motorn (skal.ts byggMotor)
  */
 import type { Frame } from "../analyser.js";
-import { lampOrdning, type EngineConfig, type FixtureConfig } from "../config.js";
+import { lampLagen, lampOrdning, type EngineConfig, type FixtureConfig } from "../config.js";
 import type { InputBlock } from "./motor.js";
 
 export interface DmxInfo {
@@ -28,13 +28,23 @@ export interface DmxInfo {
   /** Lampans kalibrering: lamporna i riggens ordning (lampor[i] = enheten som effektens lampa i lyser på, specialenheterna sist) och
    *  master (cfg.master, standard 1). ord[i] = samma lampas plats i cfg.fixtures. Effekten, stunden, heartbeat och output läser alla härifrån. */
   lampor: FixtureConfig[]; ord: number[]; master: number;
+  /** PLACERINGEN (ägaren 12-25: "ingång och effekter får placering och dirigenten grundinfon"). lage[i] = lampa i:s läge längs raden i
+   *  lampsteg, 0 = längst till vänster .. antal - 1 = längst till höger, efter verkliga avstånd (jämna avstånd = lampans nummer).
+   *  delad = riggens form till dirigenten: ett mellanrum är bredare än LUCKA_CM, så publiken ser två grupper och inte en rad. */
+  lage: Float64Array; delad: boolean;
+  /** hog[i] = avståndet över golvet till närmaste högtalare, 0 = närmaste lampan .. 1 = den längst bort. granne[i] = vilken grupp av
+   *  lampor som sitter nära varandra den hör till (från vänster), grannar = antal grupper. */
+  hog: Float64Array; granne: Float64Array; grannar: number;
   /** Kvällens stund (cfg.moment, moment.ts): 0 = fest (och karaoke: festens ljus, bara ljudet skiljer), 1 = förfest, 2 = en stund som täcker showen (första dansen, tårtan ...), 3 = middag (showen, lugnt). */
   stund: number;
 }
 
+/** Bredaste mellanrummet (cm) som räknas fullt: står ställningarna längre isär skulle ett svep annars mest lysa i luckan. */
+const LUCKA_CM = 100;
+
 export class DmxInput implements InputBlock<DmxInfo> {
   /** Samma objekt varje tick (inget skräp per tick). Talfälten är decimaltal från start (formen, GC-jakten 10-16). */
-  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], ord: [], master: 0.5, stund: 0 };
+  readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], ord: [], master: 0.5, lage: new Float64Array(0), delad: false, hog: new Float64Array(0), granne: new Float64Array(0), grannar: 1, stund: 0 };
   private lastNu = performance.now();   // förra rutans nu (första rutan: när blocket skapades)
   private lastShow = 0.5;               // förra rutans nu för show-tiden (0 = ingen ruta än)
   private kicks = 0;
@@ -42,7 +52,7 @@ export class DmxInput implements InputBlock<DmxInfo> {
   /** Systemets inställningar (lampornas kalibrering): sätts av motorn (skal.ts byggMotor). */
   cfg: EngineConfig | null = null;
   /** LAMPKARTAN räknas om bara när lamplistan eller ställningarnas ordning ändras: vad den räknades för. */
-  private ordFor: FixtureConfig[] | null = null; private ordV: "A" | "B" | undefined = undefined;
+  private ordFor: FixtureConfig[] | null = null; private ordV: "A" | "B" | undefined = undefined; private ordR: EngineConfig["rum"] = undefined;
   /** senaste = analysatorns senaste frame, null innan något ljud har kommit. */
   constructor(private readonly senaste: () => Frame | null) { this.lastShow = 0; this.puff = 0; this.info.kickPuff = 0; }
   /** KICKEN (kopplingen, hopp.ts, per hopp): strength ~0.4..1.0 (skalas av basens styrka). */
@@ -63,13 +73,26 @@ export class DmxInput implements InputBlock<DmxInfo> {
     i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
     this.lastShow = nu;
     i.kicks = this.kicks; i.kickPuff = this.puff; this.puff = 0;
-    const cfg = this.cfg; if (cfg) { if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster) this.karta(cfg, i); i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" || m === "karaoke" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2; }
+    const cfg = this.cfg; if (cfg) { if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster || this.ordR !== cfg.rum) this.karta(cfg, i); i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" || m === "karaoke" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2; }
     return i;
   }
   private karta(cfg: EngineConfig, i: DmxInfo): void {
     const fxs = cfg.fixtures;
-    this.ordFor = fxs; this.ordV = cfg.stallningVanster;
+    this.ordFor = fxs; this.ordV = cfg.stallningVanster; this.ordR = cfg.rum;
     i.ord = lampOrdning(fxs, cfg.stallningVanster);
     i.lampor = [...i.ord.map((f) => fxs[f]), ...fxs.slice(i.ord.length)];
+    const cm = lampLagen(fxs, cfg.stallningVanster), n = cm.length, l = new Float64Array(n); i.delad = false;
+    for (let p = 1; p < n; p++) { const d = Math.max(0, cm[p] - cm[p - 1]); if (d > LUCKA_CM) i.delad = true; l[p] = l[p - 1] + Math.min(LUCKA_CM, d); }
+    const bredd = l[n - 1]; for (let p = 0; p < n; p++) l[p] = bredd > 0 ? l[p] * (n - 1) / bredd : p;
+    i.lage = l;
+    // HÖGTALARNA: ur 3D-bilden, annars dess startläge (2 m åt var sida om raden, lamporna 40 cm bakom)
+    const satt = i.ord.every((f) => fxs[f].lage), mitt = satt ? 0 : (cm[0] + cm[n - 1]) / 2, hv = cfg.rum?.HV ?? { x: -200, z: 0 }, hh = cfg.rum?.HH ?? { x: 200, z: 0 };
+    const d = cm.map((x, p) => { const z = satt ? fxs[i.ord[p]].lage!.z : -40; return Math.min(Math.hypot(x - mitt - hv.x, z - hv.z), Math.hypot(x - mitt - hh.x, z - hh.z)); });
+    const nara = Math.min(...d), bort = Math.max(...d) - nara; i.hog = Float64Array.from(d, (v) => bort > 0 ? (v - nara) / bort : 0);
+    // GRANNARNA: ett mellanrum tydligt bredare än det smalaste skiljer två grupper. Jämna avstånd = par.
+    let smal = Infinity; for (let p = 1; p < n; p++) smal = Math.min(smal, l[p] - l[p - 1]);
+    const g = new Float64Array(n); let k = 0; for (let p = 1; p < n; p++) { if (l[p] - l[p - 1] > smal * 1.3) k++; g[p] = k; }
+    if (k === 0) for (let p = 0; p < n; p++) g[p] = p >> 1;
+    i.granne = g; i.grannar = n > 0 ? g[n - 1] + 1 : 1;
   }
 }

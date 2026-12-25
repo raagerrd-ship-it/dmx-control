@@ -13,7 +13,7 @@ export const famn: EffectDef = {
     // medan sex låg på svag glöd. Nu rör sig famnen över hela raden, i takt: på ETTAN sluter den sig - kanterna tänds först och ljuset
     // rullar inåt en åttondel per lamppar; på TREAN öppnar den sig igen, svagare, från mitten och utåt. Varje lampa klingar länge
     // (1,4 slag), så vågorna flyter i varandra. Under vågen ligger den stilla glöden kvar i grundkulören.
-    const n = Math.max(1, c.count), R = Math.ceil(n / 2), e = Math.min(c.lamp, n - 1 - c.lamp);   // e = 0 på kanten .. R-1 i mitten
+    const n = Math.max(1, c.count), R = Math.ceil(n / 2), e = Math.min(c.pos, n - 1 - c.pos);   // e = 0 på kanten .. R-1 i mitten
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const tb = (((c.beatIdx % 4) + 4) % 4) + c.beatFrac;               // slag in i takten, 0..4
     const env = (s: number) => { let a = tb - s; if (a < 0) a += 4; return Math.min(1, a / 0.08) * Math.exp(-a / 1.4); };

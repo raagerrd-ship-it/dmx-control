@@ -8,7 +8,7 @@ export const rullandning: EffectDef = {
   desc: "Lugnt: riggen andas som en våg - varje lampa en kvarts andetag efter grannen.",
   render(c) {
     const bpm = c.frame.bpm;
-    const ph = (bpm > 0 ? (c.beatIdx + c.beatFrac) / 4 : c.t / 3) - c.idx * 0.25;   // ett andetag per takt
+    const ph = (bpm > 0 ? (c.beatIdx + c.beatFrac) / 4 : c.t / 3) - c.ipos * 0.25;   // ett andetag per takt
     const b = 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const hue = ((c.idx % 2 ? base + 2 : base) % 6) / 6;

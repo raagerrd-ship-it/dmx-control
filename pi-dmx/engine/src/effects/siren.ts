@@ -18,7 +18,7 @@ export const siren: EffectDef = {
     const width = 1.1 - 0.4 * p;                                         // strålens halvbredd i lampor
     let best = 0; const hue = base / 6;
     for (let k = 0; k < 2; k++) {
-      let d = Math.abs(c.lamp + 0.5 - ((ph + k / 2) % 1) * n); d = Math.min(d, n - d);
+      let d = Math.abs(c.pos + 0.5 - ((ph + k / 2) % 1) * n); d = Math.min(d, n - d);
       const v = Math.max(0, 1 - d / width);
       if (v > best) best = v;   // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 68 kulörhopp/min - lampan bytte till motfärgen när
       // nästa stråle kom medan den förra tonade ut (diodblinket); nu samma kulör i båda strålarna, kulören byts per fras

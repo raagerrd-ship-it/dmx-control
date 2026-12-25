@@ -5,7 +5,7 @@ import type { Moment } from "./moment.js";
  * over WebSocket and we can persist to /var/lib/audio-dmx-engine/config.json.
  */
 
-export type Mode = "smart" | "linjalen" | "stegring" | "andrum" | "sug" | "vagbrytare" | "nedrakning" | "upptakt" | "fyllning" | "pingpong" | "virvel" | "fyr" | "rullandning" | "fyrverkeri" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "bounce" | "mono" | "aurora" | "pulse" | "eq" | "gallop" | "twin" | "ripple" | "gravity" | "drumkit" | "split" | "duel" | "airglow" | "tide" | "drift" | "pendel" | "viska" | "backbeat" | "tick" | "stege" | "eko" | "hjarta" | "konfetti" | "sopa" | "varannan" | "forvarning" | "basgang" | "tyngdlyft" | "frasraknare" | "vidga" | "svall" | "gryning" | "ankomst" | "glimt" | "rulle" | "kickregn" | "efterskalv" | "motor" | "flod" | "famn" | "spaning" | "startskott" | "siren" | "skuggor" | "stjarnor" | "mullra" | "kaskad" | "droppar" | "uppvarmning" | "dunk" | "glesna" | "dyning" | "blixtnedslag" | "mellanslag" | "pump" | "hiss" | "tratt" | "morkerslag" | "urladdning" | "slagga" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
+export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "stegring" | "andrum" | "sug" | "vagbrytare" | "nedrakning" | "upptakt" | "fyllning" | "pingpong" | "virvel" | "fyr" | "rullandning" | "fyrverkeri" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "bounce" | "mono" | "aurora" | "pulse" | "eq" | "gallop" | "twin" | "ripple" | "gravity" | "drumkit" | "split" | "duel" | "airglow" | "tide" | "drift" | "pendel" | "viska" | "backbeat" | "tick" | "stege" | "eko" | "hjarta" | "konfetti" | "sopa" | "varannan" | "forvarning" | "basgang" | "tyngdlyft" | "frasraknare" | "vidga" | "svall" | "gryning" | "ankomst" | "glimt" | "rulle" | "kickregn" | "efterskalv" | "motor" | "flod" | "famn" | "spaning" | "startskott" | "siren" | "skuggor" | "stjarnor" | "mullra" | "kaskad" | "droppar" | "uppvarmning" | "dunk" | "glesna" | "dyning" | "blixtnedslag" | "mellanslag" | "pump" | "hiss" | "tratt" | "morkerslag" | "urladdning" | "slagga" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
 
 /** Hyresgäst-stämning: ETT val ställer in hela riggens känsla (se moods.ts). */
 
@@ -302,10 +302,13 @@ export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | unde
 /** LAMPKARTANS MÅTT (ägaren 12-21: "varje ställning 30 + 50 + 30 mellan lamporna", "50 cm mellan dom just nu"): platsernas läge i
  *  ställningen i cm från dess vänstra lampa (fast), och luckan mellan ställningarna (fast tills vidare, de står på en linje). */
 export const PLATS_CM = [0, 30, 80, 110], STALLNING_LUCKA_CM = 50;
-/** Lampornas läge i cm längs raden, från vänster: ut[p] = läget för lampan på plats p i lampOrdning. Ingen läser den än. */
+/** Lampornas läge i cm längs raden, från vänster: ut[p] = läget för lampan på plats p i lampOrdning.
+ *  Är alla lampor placerade i 3D-bilden (lage) gäller x därifrån, annars platsernas mått. Input läser dem (kedjan/input.ts). */
 export function lampLagen(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
+  const ord = lampOrdning(fixtures, vanster);
+  if (ord.every((f) => fixtures[f].lage)) return ord.map((f) => fixtures[f].lage!.x);
   const per = Math.ceil(antalLampor(fixtures) / 2), v = vanster === "B" ? "B" : "A", hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
-  return lampOrdning(fixtures, vanster).map((f) => {
+  return ord.map((f) => {
     const x = fixtures[f].plats, i = (x?.plats ?? (f < per ? f : f - per) + 1) - 1;
     return ((x?.stallning ?? (f < per ? "A" : "B")) === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[PLATS_CM.length - 1] + 30 * (i - PLATS_CM.length + 1));
   });

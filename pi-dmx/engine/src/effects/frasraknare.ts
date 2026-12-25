@@ -26,7 +26,7 @@ export const frasraknare: EffectDef = {
     const mine = sl === m;
     let v = mine ? 0.15 + 0.85 * soft(f, 0.12, 0.4) : 0.1 + 0.2 * soft(f, 0.15, 0.4);
     if (bar % 4 === 3) {                                                          // fjarde takten: svep
-      const d = (c.idx - inBar * (c.count - 1)) / g;
+      const d = (c.ipos - inBar * (c.count - 1)) / g;
       v += Math.exp(-d * d * 0.8) * 0.5;
     }
     if (bar % 8 === 0 && bar > 0 && ettaTrea(c.beatIdx, halva(c.lamp, c.count))) {   // attonde takten: ena halvan pa ettan, andra pa trean, i kulor

@@ -19,10 +19,10 @@ export const eko: EffectDef = {
     // 8+ LAMPOR (ägaren 11-08: 'laga Eko'): ekot går över 4 platser om n/4 grannlampor (rig.ts HYRKITET) - förr fick lampa 5-8 samma
     // tidpunkt som 1-4 (idx x 0,25 slag slog runt) men 0,72^idx svagare (lampa 8 ~10 %). Under 8 lampor: plats = idx, samma som förr.
     const slot = Math.floor(c.idx / slotSize(Math.max(1, c.count)));
-    let age = src - slot * DELAY;
+    let age = src - c.ipos * DELAY;
     if (age < 0) age += 1;                                // föregående slags eko
     const decay = Math.exp(-age / 0.18);                  // skarp attack, kort svans
-    const damp = Math.pow(0.72, slot);                   // varje studs svagare
+    const damp = Math.pow(0.72, c.ipos);                   // varje studs svagare
     const hue = c.mixedSector(Math.floor(c.hueIdx / 4) + slot) / 6;
     const v = decay * damp * (0.55 + c.audio * 0.45) + c.frame.spec.kick * 0.12;
     return hsv(hue, 1, Math.min(1, 0.04 + v + c.punch * 0.25));

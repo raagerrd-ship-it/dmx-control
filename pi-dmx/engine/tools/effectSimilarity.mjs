@@ -88,7 +88,7 @@ for (const e of EFFECTS) {
     setPalette(sn.palette);
     const lamps = [], lampsV = []; let r0 = 0, g0 = 0, b0 = 0;
     for (let k = 0; k < LAMPS; k++) {
-      sn.idx = k; sn.lamp = k; sn.band = sn.bands[k]; sn.want = {};   // lamp = fysisk lampa (10-12)
+      sn.idx = k; sn.lamp = k; sn.pos = k; sn.ipos = k; sn.hog = Math.min(k, LAMPS - 1 - k) / ((LAMPS >> 1) - 1); sn.granne = k >> 1; sn.grannar = LAMPS >> 1; sn.band = sn.bands[k]; sn.want = {};   // lamp = fysisk lampa (10-12)
       sn.group = sn.grouping === 'innerouter' ? ((k === 0 || k === LAMPS - 1) ? 1 : 0) : k % 2;   // som effects.ts:1830
       let rgb; try { rgb = e.render(sn); } catch (err) { rgb = [0, 0, 0]; if (!WANT[e.key + ":err"]) { WANT[e.key + ":err"] = 1; console.error(`render-fel ${e.key}: ${err.message}`); } }
       const r = Math.max(0, Math.min(1, rgb[0] || 0)), g = Math.max(0, Math.min(1, rgb[1] || 0)), b = Math.max(0, Math.min(1, rgb[2] || 0));

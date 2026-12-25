@@ -20,7 +20,7 @@ export const drift: EffectDef = {
       driftPos = driftPos < 0 ? target : driftPos + (target - driftPos) * Math.min(1, dt / 1.5);
     }
     const pos = driftPos < 0 ? c.frame.centroid * (c.count - 1) : driftPos;   // klangens läge i lampor
-    const d = Math.abs(c.idx - pos);
+    const d = Math.abs(c.ipos - pos);
     const glow = Math.exp(-d * d * 0.9);              // mjuk klocka runt läget
     // KULOR MED HYSTERES (2026-10-09): forr Math.round(centroid*5) varje ruta -> sektorn fladdrade med klangbruset och ballistikens
     // svansar tande alla tre dioderna (colorBench alla3 86 %). Nu byts sektorn forst nar centroiden ligger en hel sektor bort.

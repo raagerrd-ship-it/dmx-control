@@ -11,7 +11,7 @@ export const flod: EffectDef = {
     const n = Math.max(1, c.count), p = c.buildUp;
     const beats = c.beatIdx + c.beatFrac;
     const cyc = p >= 0.5 ? 2 : 4;                                      // ett varv per 4 slag, 2 efter halva uppbyggnaden
-    const w = 0.5 + 0.5 * Math.cos(2 * Math.PI * (beats / cyc - c.idx / n));
+    const w = 0.5 + 0.5 * Math.cos(2 * Math.PI * (beats / cyc - c.ipos / n));
     const depth = 0.4 + 0.5 * p;
     const hue = c.mixedSector(Math.floor(c.hueIdx / 32)) / 6;
     // 10-13 (effectDyn: spridning 0,30 - golvet 0,12 + 0,3p lyftes av motorns grundnivå så vågens dal syntes som nästan fullt):

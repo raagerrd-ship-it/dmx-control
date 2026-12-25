@@ -9,7 +9,7 @@ export const dyning: EffectDef = {
   desc: "Break i fart: en smal dyning rullar långsamt över riggen, lika hög som basen.",
   render(c) {
     const n = Math.max(1, c.count);
-    const w = 0.5 + 0.5 * Math.cos(2 * Math.PI * (c.t / 2.5 - c.idx / n));
+    const w = 0.5 + 0.5 * Math.cos(2 * Math.PI * (c.t / 2.5 - c.ipos / n));
     // EFFEKTGENOMGÅNGEN 10-13 (effectDyn i breaket: 48 kulörhopp/min - lampan bytte kulör varje gång vågen passerade mitten; basens
     // sustain som NIVÅ dubbelmodulerade mot basenergin, som redan gör dyningen hög med basen): fast kulör per lampa, fast höjd.
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));

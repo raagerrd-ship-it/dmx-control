@@ -18,7 +18,7 @@ export const wave: EffectDef = {
     // FRASPERIOD (2026-09-23): med takt rullar vagen EN gang per tva takter (8 slag) ur gridet - den vander pa taktgransen
     // i stallet for att glida ur fas pa klocktid. Utan takt: motorns wavePhase (klocktid + niva) som forr.
     const phase = c.hasBeat ? (2 * Math.PI * (c.beatIdx + c.beatFrac)) / 8 : c.wavePhase;
-    const base = 0.55 + 0.45 * Math.sin(phase - c.idx * 1.3 * c.phaseSpread + ripple * 0.8);
+    const base = 0.55 + 0.45 * Math.sin(phase - c.ipos * 1.3 * c.phaseSpread + ripple * 0.8);
     // KULOR PA HELA TAKTER (ladan 2026-10-09, sidokanal-fladder): floor(phase*0.4) ur slag + BRAKDEL kunde vicka over en grans nar takten
     // justerades -> kuloren slog fram och tillbaka (bank: wave 446 korta sidoblink). Med takt: ny kulor per takt ur heltalsslaget.
     const hue = c.mixedSector(c.idx + Math.floor(c.hueIdx / 4)) / 6;   // en klocka (beatIdx stegar pa grid eller kick), inget hopp nar laset fladdrar

@@ -159,7 +159,7 @@ const EFFECT_HEART = Math.max(0, Math.min(2, 1.4));
  *  och står kvar; de andra faller tillbaka MELLAN basslagen: k *= 1 - SPREAD_D * (1 - eBass^2) i energisteget - bara dämpning (golv 0,3,
  *  aldrig över 1, kulören orörd), uttoningen orörd. Gäller inte a8:s looks (dubbeldämpning släckte off-beat-gruppen). */
 // SPREAD_D (dämpningen) ligger i heartbeat sedan ritningen steg 7b (kedjan/heartbeat.ts).
-const SPREAD_SKIP = new Set(['tryckvag', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);   // + labbets favoriter: egen rumslig figur
+const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);   // + labbets favoriter: egen rumslig figur
 /** EFFEKTERNAS PULS UR BASEN (PROV 2026-11-07, ägaren: 'basgång (det man dansar till) skall kännas i ögonen' + 'granskade vi inte lågpassfilter
  *  för effektfiltret'): låst takt ger effekternas puls (c.heart/heartPulse, c.beatPulse, c.kickEnv) ur RUTNÄTET (beatFrac) och punchens per-slag-del
  *  stängs av - basgången själv når aldrig effekterna. (PROV DMX_FX_BASS/_PUNCH/_CURVE - basens kropp in i pulsen -
@@ -287,6 +287,7 @@ export class EffectEngine {
   private beatTrust = 0;
   // SKRAPJAKTEN 10-01: objekt/arrayer som render() fyller i stallet for att skapa nya varje ruta (200 Hz). Lases bara synkront.
   /** Effekternas önskemål om specialkanaler den här rutan (0..1), högsta bland lamporna. renderLamps samlar, stepSpecial läser. */
+  private lage: DmxInfo["lage"] = new Float64Array(0); private hog = this.lage; private granne = this.lage;   // placeringen (info.lage, hog, granne)
   private lampor: DmxInfo["lampor"] = [];   // rutans lampor i riggens ordning (info.lampor), satt först i render
   private onskat: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   private specBuf: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
@@ -435,7 +436,7 @@ export class EffectEngine {
 
   // Pre-allokerad kontext för noll-allokering i render-loopen
   private ctx: EffectContext = {
-    cfg: null as any, frame: null as any, t: 0, idx: 0, lamp: 0, count: 0, want: {},
+    cfg: null as any, frame: null as any, t: 0, idx: 0, lamp: 0, pos: 0.5, ipos: 0.5, hog: 0.5, granne: 0.5, grannar: 1, count: 0, want: {},
     audio: 0, kickEnv: 0, bassBody: 0, trebleEnv: 0, airEnv: 0, punch: 0, dropEnv: 0, band: 0, gravLevel: 0, gravPeak: 0, drum: null as any, expectHighInMs: -1, levelVsHighDb: 0, section: 'intro', sectionAgeMs: 0, sectionIndex: 0, sectionEntry: 0, sectionTier: 1, repeatSim: 0,
     sectionBars: 0, bassline: 0, bassNoteIdx: 0, bassNoteAge: 9,
     beatIdx: 0, hueIdx: 0, beatFrac: 0, beatPulse: 0, beatHit: false, hasBeat: false,
@@ -633,9 +634,10 @@ export class EffectEngine {
       if (isAnchor) {
         rgb = this.lampColor(i, hsvToRgb(anchorHue, 1, 0.4 + 0.06 * Math.sin(t * 0.5 + i)));   // fast pelare, knappt levande andning
       } else {
-        ctx.lamp = i;
+        ctx.lamp = i; const x = ctx.pos = this.lage[i]; ctx.hog = this.hog[i]; ctx.granne = this.granne[i];
         { const n = count, e = Math.min(i, n - 1 - i), side = i < n - 1 - i ? 0 : 1;   // e = avstånd till närmaste kant
-          ctx.idx = ordSel === 0 ? i : ordSel === 1 ? n - 1 - i : ordSel === 2 ? Math.min(n - 1, 2 * e + side) : Math.max(0, n - 1 - (2 * e + side)); }
+          ctx.idx = ordSel === 0 ? i : ordSel === 1 ? n - 1 - i : ordSel === 2 ? Math.min(n - 1, 2 * e + side) : Math.max(0, n - 1 - (2 * e + side));
+          const xe = Math.min(x, n - 1 - x); ctx.ipos = ordSel === 0 ? x : ordSel === 1 ? n - 1 - x : ordSel === 2 ? Math.min(n - 1, 2 * xe + side) : Math.max(0, n - 1 - (2 * xe + side)); }
         { const sg = slotSize(count), sl = Math.floor(i / sg), ns = Math.ceil(count / sg);   // hyrkitet 11-02: kanten = ytterplatserna (8 lampor: 0,1,6,7 mot 2-5; förr 2 mot 6)
           ctx.group = ctx.grouping === 'innerouter' ? ((count < 3 ? i % 2 === 1 : (sl === 0 || sl === ns - 1)) ? 1 : 0) : i % 2; }
         if (fx?.bands?.length) { let mb = -Infinity; for (let k = 0; k < fx.bands.length; k++) mb = Math.max(mb, bands[BAND_IDX[fx.bands[k]]]); ctx.band = mb; }   // = Math.max(...fx.bands.map(...)) utan spread/closure
@@ -986,7 +988,7 @@ export class EffectEngine {
 
   /** EN RUTA: info = INPUT (frame, klockan, kicken), v = DIRIGENTENS val (ritningen steg 8: looken, paletten, drop- och minidropfönstren). */
   render(info: DmxInfo, v: DmxVal): DmxLjus {
-    this.lampor = info.lampor;
+    this.lampor = info.lampor; this.lage = info.lage; this.hog = info.hog; this.granne = info.granne; this.ctx.grannar = info.grannar;
     const frame = info.frame!; this.v = v;
     // Fri-rullande "show-tid": normalt 1× realtid, men accelererar under en
     // uppbyggnad (buildUp från förra framen) så mönstren snabbar upp mot dropen.

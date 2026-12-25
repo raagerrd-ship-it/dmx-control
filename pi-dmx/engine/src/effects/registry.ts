@@ -81,6 +81,9 @@ import { dyning } from "./dyning.js";
 import { blixtnedslag } from "./blixtnedslag.js";
 import { slagga } from "./slagga.js";
 import { tryckvag } from "./tryckvag.js";
+import { ljudvag } from "./ljudvag.js";
+import { mote } from "./mote.js";
+import { grannar } from "./grannar.js";
 import { mellanslag } from "./mellanslag.js";
 import { pump } from "./pump.js";
 import { hiss } from "./hiss.js";
@@ -135,6 +138,8 @@ export const EFFECTS: EffectDef[] = [
   sangare, dansparet, minnet, sokljus,
   // LABB 6 (åtta lampor, ägaren i ladan 11-13: "vers effekt ... den är snygg")
   linjalen,
+  // PLACERINGEN (ägaren 12-25: "lägg även till nya som kan dra nytta av placering"): läser högtalarnas avstånd, läget och grannarna
+  ljudvag, mote, grannar,
 ];
 
 /** Specialrolls-mappning: vilka fixture-roller (hazer/uv/blinder/strobe/laser/co2)
@@ -246,6 +251,9 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   // refräng/drop 11-01 (granskningen: utan krav kunde de väljas fast takten var osäker) - samma som backbeat
   slagga:   { needsPunch: 0.35, needsBeat: 0.35 },
   tryckvag: { needsPunch: 0.35, needsBeat: 0.35 },
+  ljudvag:  { needsPunch: 0.35, needsBeat: 0.35 },
+  mote:     { needsBeat: 0.35 },
+  grannar:  { needsBeat: 0.35 },
   // Bas-effekter → kräver låg-end
   gravity:  { needsBass: 0.20 },   // 0,35 -> 0,20 (ladans profile.bass median 0,23; ALLA LOOKER standard 10-10)
   tide:     { needsBass: 0.30 },

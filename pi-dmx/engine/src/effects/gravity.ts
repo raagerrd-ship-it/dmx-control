@@ -17,7 +17,7 @@ export const gravity: EffectDef = {
     const scale = lv !== 0 || c.section === 'high' ? Math.max(0.33, Math.min(1.15, 1 + lv / 9)) : 1;
     const level = Math.min(1, c.gravLevel * scale), peak = Math.min(1, c.gravPeak * scale);
     if (lv > 1.5 && c.gravPeak > 0.8) c.want.blinder = Math.min(1, lv / 4);
-    const fill = Math.max(0, Math.min(1, (level - c.idx / n) * n));   // hur mkt av lampan under nivån
+    const fill = Math.max(0, Math.min(1, (level - c.ipos / n) * n));   // hur mkt av lampan under nivån
     const peakLamp = Math.min(n - 1, Math.floor(peak * n));
     if (c.idx === peakLamp && peak > 0.03) {
       const peakHue = ((c.mixedSector(Math.floor(c.hueIdx / 8)) + 3) % 6) / 6;   // peak i kontrastfärg

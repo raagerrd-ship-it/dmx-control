@@ -14,7 +14,7 @@ export const vagbrytare: EffectDef = {
     const prog = (inBar + c.beatFrac) / 4;                   // 0..1 genom takten
     const dir = barNo % 2 === 0 ? 1 : -1;
     const head = (dir > 0 ? prog : 1 - prog) * (c.count - 1);
-    const d = Math.abs(c.idx - head) / slotSize(c.count);   // hyrkitet: vågen lika bred på 8 som på 4
+    const d = Math.abs(c.ipos - head) / slotSize(c.count);   // hyrkitet: vågen lika bred på 8 som på 4
     // MJUK PULS (11-02, ägaren i ladan 11-01: refrängeffekterna 'väldigt AV/PÅ'): vågen sväller mjukt på varje slag och kammen på
     // ettan stiger och klingar (soft) i kulör i stället för att slå på direkt med vitt (diodblinket).
     const f = c.hasBeat ? c.beatFrac : 1 - c.kickEnv;
