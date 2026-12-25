@@ -149,7 +149,7 @@ def bild(U, nod, tid, ut):
             ax.barh(y, p[0], height=.5, color=BLA, zorder=3); ax.plot([p[0], p[1]], [y, y], color=BLA, lw=2, zorder=3); ax.plot(p[1], y, 'o', ms=8, color=BLA, mec='white', mew=2, zorder=4)
             ax.text(p[1] + mx * .025, y, f'{p[0]:.1f}  ({p[1]:.1f})', va='center', fontsize=10)
         ax.set_yticks(range(8), list(U['steg']) if kol == 0 else [''] * 8); ax.invert_yaxis(); ax.set_xlim(0, mx); ax.grid(axis='x', color=LINJE, lw=.8, zorder=0); ax.set_xlabel('ms')
-        ax.set_title(f"{namn}: hela vägen {h[0]:.0f} ms, 95 % under {h[1]:.0f}, värst {h[3]:.0f}", loc='left', fontsize=11.5)
+        ax.set_title(f"{namn}: {h[0]:.0f} ms, 95 % under {h[1]:.0f}, värst {h[3]:.0f}", loc='left', fontsize=11.5)
         ax.tick_params(length=0); [ax.spines[z].set_visible(False) for z in ('top', 'right', 'left')]
     ax = fig.add_subplot(gs[1, :]); b = tid.astype(int); sek = np.unique(b); ax.plot(sek / 60, [np.max(nod[b == x]) for x in sek], color=ORANGE, lw=2, label='värsta i varje sekund', zorder=3); ax.plot(sek / 60, [np.median(nod[b == x]) for x in sek], color=BLA, lw=2, label='vanliga', zorder=3)
     ax.set_ylim(0); ax.set_xlim(0, sek[-1] / 60); ax.grid(axis='y', color=LINJE, lw=.8); ax.set_xlabel('minuter in i mätningen'); ax.set_ylabel('ms'); ax.set_title('Till sock.write, över tiden', loc='left', fontsize=11.5); ax.legend(frameon=False, ncol=2, loc='upper right', bbox_to_anchor=(1, 1.2)); ax.tick_params(length=0); [ax.spines[z].set_visible(False) for z in ('top', 'right')]
