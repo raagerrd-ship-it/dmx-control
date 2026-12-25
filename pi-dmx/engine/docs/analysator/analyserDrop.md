@@ -3,6 +3,66 @@
 Kommentarerna som stod i koden fram till uppdelningen 2026-11-14, ordagrant, under den konstant, det fält eller den metod de hörde till.
 Koden har bara en kort etikett kvar per deklaration. Nya anteckningar skrivs här, inte i koden.
 
+## Namnen före 12-25
+
+Anteckningarna nedan använder de gamla namnen. Konstanterna och nycklarna heter som förr, och `o` heter nu `out`.
+
+| förr | nu |
+|---|---|
+| `h` | `hop` |
+| `sp` | `spectrum` |
+| `lv` | `level` |
+| `ri` | `riser` |
+| `sc` | `section` |
+| `secBodyArmMs` | `bodyReturnAt` |
+| `lastGoneSpanMs` | `bodyGoneSpanMs` |
+| `lastBodyGoneMs` | `bodyGoneAt` |
+| `goneEpisodeMs` | `bodyGoneEpisode` |
+| `lastDropRise` | `slamRise` |
+| `wasBodyOnset` | `slamOnsetBefore` |
+| `dropArmUntil` | `slamArmedTo` |
+| `dropArmAt` | `slamArmedAt` |
+| `dropArmGoneMs` | `slamArmedEpisode` |
+| `bodyHist` | `riseHistory` |
+| `bodyHistPos` | `riseHistoryPos` |
+| `bodyHistLen` | `riseHistoryLen` |
+| `miniGoneMs` | `gapMs` |
+| `lastMiniGoneMs` | `gapAt` |
+| `lastEpAt` | `gapEpisodeAt` |
+| `lastMiniMs` | `miniAt` |
+| `miniEp` | `miniEpisode` |
+| `miniEpUsed` | `miniEpisodeUsed` |
+| `lastShowDropMs` | `dropAt` |
+| `fdGone` | `breakS` |
+| `fdSpan` | `breakSpanS` |
+| `fdQuietAt` | `breakQuietAt` |
+| `fdLow` | `flankLow` |
+| `fdTop` | `flankTop` |
+| `fdT` | `flankTime` |
+| `fdV` | `flankValue` |
+| `fdS0` | `flankStart` |
+| `fdN` | `flankCount` |
+| `nearOn` | `nearStarted` |
+| `nearB` | `nearFast` |
+| `liftLift` | `liftRise` |
+| `liftHist` | `liftHistory` |
+| `liftW` | `liftPos` |
+| `liftN` | `liftCount` |
+| `liftHistAt` | `liftSampleAt` |
+| `hiFast` | `highFast` |
+| `hiNorm` | `highNorm` |
+| `hiMid` | `highMid` |
+| `mbFast` | `miniBackFast` |
+| `mbSlow` | `miniBackSlow` |
+| `mbPre` | `miniBackBefore` |
+| `mbPeak` | `miniBackPeak` |
+| `mbAt` | `miniBackAt` |
+| `mbDem` | `seenDemoted` |
+| `mbSpaced` | `seenSpaced` |
+| `mbStop` | `seenStops` |
+| `mbLift` | `seenLift` |
+| `mbSec` | `seenSection` |
+
 ## Filhuvudet
 
 ```text
