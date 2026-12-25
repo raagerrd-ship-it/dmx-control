@@ -149,7 +149,7 @@ const BEAT_DOWNBEAT_ACCENT = 0.25;
 // ljus OCH vithet, sa att lagga tillbaka ljus hade tagit tillbaka vitheten. I stallet fordjupas effekternas EGEN
 // puls: c.heart ger morkare MELLAN slagen, alltsa mer upplevd knyck utan att addera ljus och utan att rora
 // kuloren - och den bor inne i effekterna, dar agarens kontrakt sager att den hor hemma.
-const EFFECT_HEART = Math.max(0, Math.min(2, 1.4));
+const EFFECT_HEART = 1.4;
 /** BASGÅNGEN I EFFEKTERNA (STANDARD 2026-11-08, ladan 11-07 'perfekt'; förr PROV DMX_BASGANG; vinnaren i dmx-arenan puls1 = a8 + a7, kontrollmängden +14,1 mot
  *  basenv: takt +29 %, koreografi +11,6 (jitter lang 33 ms), ljus -11,8 %; ägaren: 'basgång (det man dansar till) skall kännas i ögonen' +
  *  'inte mer ljus överlag'). Två delar:
@@ -361,10 +361,10 @@ export class EffectEngine {
     //  ett lamppar till 0 i low/intro för icke-sparsamma effekter. Dirigentens val av sparsamma looks finns kvar; släcka gör bara effekten.)
     let m = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]);
     if (m > this.fxPeakNow) this.fxPeakNow = m;
-    if (E_NORM_S > 0) { const n = this.fxNorm; rgb[0] = Math.min(1, rgb[0] * n); rgb[1] = Math.min(1, rgb[1] * n); rgb[2] = Math.min(1, rgb[2] * n); m = Math.min(1, m * n); }
+    { const n = this.fxNorm; rgb[0] = Math.min(1, rgb[0] * n); rgb[1] = Math.min(1, rgb[1] * n); rgb[2] = Math.min(1, rgb[2] * n); m = Math.min(1, m * n); }
     // TOGGLE-EFFEKTER UTAN GRUNDNIVA (ladan 10-10, agaren: parvisa effekter i takt syns inte): golvet lyfte 'av'-gruppen till ~55 % -
     // parbanken (tools/pairBench.mjs) matte kontrast (max-min)/max 0,03-0,12. Den morka gruppen i en toggle-effekt ska vara mork.
-    if (FX_FLOOR > 0 && !toggle && m > 0.001 && m < 1) { const k = (m + FX_FLOOR * (1 - m) * Math.min(1, m / 0.1)) / m; rgb[0] *= k; rgb[1] *= k; rgb[2] *= k; m *= k; }
+    if (!toggle && m > 0.001 && m < 1) { const k = (m + FX_FLOOR * (1 - m) * Math.min(1, m / 0.1)) / m; rgb[0] *= k; rgb[1] *= k; rgb[2] *= k; m *= k; }
     const liftK = this.dropEnv - this.dropColEnv;   // minidrop/nastan-drop: ljusstyrka mot fullt, kuloren kvar
     if (liftK > 0.005 && m > 0.002 && m < 1) { const g = 1 + (1 / m - 1) * liftK; rgb[0] *= g; rgb[1] *= g; rgb[2] *= g; }
     // MINIDROPEN TÄNDER BARA DE AKTIVA LAMPORNA TILL FULLT (ägaren i ladan 11-01: 'tänder alla aktiva lampor till fullt istället för att köra
@@ -382,7 +382,7 @@ export class EffectEngine {
   private rd = new RaData();
   private rok = new Rok();   // rökbeslutets nyckelknippor (rok.ts); maskinens gränser i output (kedjan/output.ts RokMaskin)
    private tickNow = false; private rNowP = 0; private rNowWall = 0; private rDt = 0; private rDtT = 0; private rBeatMs = 0; private rBeatEnv = 0; private rMd = 0; private rT = 0; private rAnchorHue = 0; private rDrive = 0; private rInputGate = 0;   // RUTANS TAL (se EN KLOCKA PER RUTA): fält i stället för argument - ett decimaltal som skickas till en metod packas in (GC-jakten 10-16)
-  private secCeil = 1; private histAt = -1e12; private rampLvl = 0; private levelRamp = 1; buildProg = 0;   // BUILD SOM HÅLLER OCH LANDAR
+  private secCeil = 1; private rampLvl = 0; private levelRamp = 1; buildProg = 0;   // BUILD SOM HÅLLER OCH LANDAR
   private miniColEnv = 0;   // MINIDROPS SOM SHOW: minidropens kulör (minidropens fönster är dirigentens, kedjan/dirigent.ts)
   private dropEnv = 0;           // drop-envelope: full attack → håll → mjuk fade
   private dropColEnv = 0;        // BARA full drop: dropfarg + vit karna (minidrop/nastan-drop lyfter bara ljusstyrkan)
@@ -483,7 +483,7 @@ export class EffectEngine {
 
   /** TAKTKLOCKAN: hjärtslagets puls, halvering, beatTick (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private stepBeatClock(beat: Frame): void {   // takten ur ramen (ritningen steg 4)
-    const beatMs = this.rBeatMs, nowWall = this.rNowWall, _dtT = this.rDtT;
+    const beatMs = this.rBeatMs, nowWall = this.rNowWall;
     let beatEnv = 0, beatTick = false;
     if (beatLocked(beat)) {   // EN PULSKURVA (r0, a6): samma grind som beatIndex/beatPhase och beatPulse/heartPulse - förr bpm > 40, så vid tillit < 0,20 frös beatEnv på ett golv
       const now2 = nowWall;
@@ -621,7 +621,7 @@ export class EffectEngine {
 
   /** LAMPORNA: effekt -> effektNiva -> kulörtoning -> energi -> uttoning -> utgång, per lampa (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
-    const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP, dtSec = this.rDt;
+    const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP;
     const ctx = this.ctx, bands = this.rd.band, xs = this.ram.poster, xFrom = xs.length > 1, xw = this.ram.nu ? this.ram.nu.w : 1; const lj = this.ljus, svart = lj.svart, st = lj.stund;   // energin + uttoningen = HEARTBEAT (kedjan/heartbeat.ts, steg 7/7b), golvet mot strobe = output (steg 6)
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
     // BASGANG (a7): ledaren = förra rutans ljusaste lampa (före energin); bland lika ljusa (inom 5 %) den vars tur det är (en lampa per basnot)
@@ -666,7 +666,7 @@ export class EffectEngine {
         if (ctx.want.fog) wantFogFx = true;
         lampWantE = ctx.want.energy;
       }
-      if (HUE_GLIDE_MS > 0 && !own) this.hueGlide(i, rgb, fastLight || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < this.v.miniBangUntil);   // KULÖRTONING (steg 1)
+      if (!own) this.hueGlide(i, rgb, fastLight || this.dropColEnv > 0.005 || this.miniColEnv > 0.005 || nowWall < this.v.miniBangUntil);   // KULÖRTONING (steg 1)
       // TRE STEG FOR LJUSET (agaren 2026-10-10: "jag vill bara ha 3 stallen dar ljuset styrs"):
       //   1. EFFEKTEN satter ljusstyrka per lampa och per R/G/B - och om ljuset far andras efter (modulate.energy, standard ja).
       //   2. ENERGIN (om effekten tillater): en faktor 0..1 ur basen (BASENERGIN, se B_CURVE) med justerbar uttoning (DMX_E_RELEASE_MS); ingangsgransen
@@ -935,7 +935,7 @@ export class EffectEngine {
     specialty.hazer   = drivesHas(drives, "hazer")   ? clamp255(exactHas(effect, "hazer") ? wantHazer * 255 : Math.max(140 + audio * 60, wantHazer * 255)) : 0;
     specialty.uv      = drivesHas(drives, "uv")      ? clamp255(exactHas(effect, "uv") ? wantUv * 255 : Math.max(180 * lampLevel(undefined, md), wantUv * 255)) : 0;
     specialty.blinder = drivesHas(drives, "blinder") ? clamp255(exactHas(effect, "blinder") ? wantBlinder * 255 : Math.max(kickEnv * 255, this.dropEnv > 0.6 ? 255 : 0, wantBlinder * 255)) : 0;
-    specialty.strobe  = drivesHas(drives, "strobe")  ? clamp255(exactHas(effect, "strobe") ? wantStrobe * 255 : wantStrobe * 255) : 0;
+    specialty.strobe  = drivesHas(drives, "strobe")  ? clamp255(wantStrobe * 255) : 0;
     specialty.laser   = drivesHas(drives, "laser")   ? clamp255(wantLaser * 255) : 0;   // LASER OCH CO2 BARA PÅ EFFEKTENS ÖNSKAN (c.want), aldrig ett eget golv (ägaren 12-24: "Fixa båda kodfelen")
     specialty.co2     = drivesHas(drives, "co2")     ? clamp255(wantCo2 * 255) : 0;
   }
@@ -975,7 +975,7 @@ export class EffectEngine {
   }
 
   /** RÖKENS BESLUT. */
-  private stepRok(info: DmxInfo, v: DmxVal, frame: Frame, dropHitRaw: boolean, wantFogFx: boolean, mw: number): void {
+  private stepRok(info: DmxInfo, v: DmxVal, frame: Frame, dropHit: boolean, wantFogFx: boolean, mw: number): void {
     const fog = this.cfg.fog, lj = this.ljus;
     // RÖK: effekten lämnar rutans händelser, beslutet avgör (nyckelknippor i rok.ts) och lämnar det i ljuset; output (rökmaskinens
     // gränser, kedjan/output.ts RokMaskin) startar puffen och skriver kanalen.
@@ -984,7 +984,7 @@ export class EffectEngine {
       if (this.cfg.fogTrigger) this.cfg.fogTrigger = false;   // engångs-flagga
       const r = this.rok;
       const forfest = info.stund === 1 || info.stund === 3;   // FÖRFEST (12-02) OCH MIDDAG (12-07, moment.ts): ingen rök av sig själv (knappen gäller)
-      r.step(!!fog.onDrop && !forfest, dropHitRaw, v.mini, frame.section ?? '', knapp, wantFogFx && !forfest, mw > 0);   // minidrop = dirigentens fireMini eller nästan-drop i denna ruta
+      r.step(!!fog.onDrop && !forfest, dropHit, v.mini, frame.section ?? '', knapp, wantFogFx && !forfest, mw > 0);   // minidrop = dirigentens fireMini eller nästan-drop i denna ruta
       lj.rokVill = r.vill; lj.rokNara = r.nara;
     }
   }
@@ -1011,8 +1011,6 @@ export class EffectEngine {
     // BPM-taktklocka → förutsagt slag: pulsa i låtens exakta tempo, fas-låst av
     // beat-PLL:en (index.ts riktar ankaret mot faktiska kicks). Bättre än ren
     // kick-detektion på en komprimerad signal som fyrar glest.
-    let beatEnv = 0;
-    let beatTick = false;
     // EN VÄG TILL KLOCKAN (ritningen steg 4, 11-30): takten ur ramen (frame.bpm, bpmConfidence, beatPhaseMs), förr cfg.beat - samma värden.
     // COASTA PULSEN genom konfidens-svackor. Förr: `beatLocked(beat)` (konf ≥ 0.20).
     // På det här materialet kraschar konfidensen till 0 ofta (olöst takt-spårnings-
@@ -1023,7 +1021,7 @@ export class EffectEngine {
     // så den inte strobar i tystnad. En puls på ~rätt takt är långt bättre än ingen.
     const beatMs = beatPeriod(frame);   // EN taktperiod per ruta (förr räknad fyra gånger)
     const hasBeat = this.v.takt;
-    this.rBeatMs = beatMs; this.stepBeatClock(frame); beatEnv = this.rBeatEnv; beatTick = this.tickNow;
+    this.rBeatMs = beatMs; this.stepBeatClock(frame); const beatEnv = this.rBeatEnv, beatTick = this.tickNow;
     // INGEN TICK-VÄG FÖR HJÄRTSLAGET — med flit. Utan pålitlig takt tiger det hellre
     // än pulsar på lösa kicks: en puls som sitter fel är värre än ingen puls. (Grid-
     // EFFEKTERNA faller däremot tillbaka på verkliga kicks, se beatHit längre ner —
@@ -1090,8 +1088,7 @@ export class EffectEngine {
     // jämför mot vårt senast hanterade värde → flanken kan ALDRIG missas trots att
     // rendern går långsammare än analysen (en enframs-boolean hade aliaserats bort).
     // Här ligger bara show-REAKTIONEN: accent-fönster, blackout, rök, envelope.
-    const dtNow = dtSec;   // (se EN KLOCKA PER RUTA)
-    const dropHitRaw = v.drop, dropHit = dropHitRaw;   // DROPEN: dirigentens (stepDrop, kedjan/dirigent.ts)
+    const dropHit = v.drop;   // DROPEN: dirigentens (stepDrop, kedjan/dirigent.ts)
 
     // UPPBYGGNAD: analysatorn räknar riser/novelty och ger oss frame.buildUp (0..1).
     // Reaktionerna (riser-strobe, md-swell, phaseSpread, show-tid) ligger kvar här.
@@ -1141,8 +1138,7 @@ export class EffectEngine {
     // (lookens speltid - minst spelad - räknas i dirigenten, kedjan/dirigent.ts)
     // (Den gamla nivakedjan - intensity/LIVE_LEVEL-fonster mot ankare, shape-smoothing, log-release, lightLoud - borttagen 2026-10-10:
     //  ljuset styrs av energin nedan, och drop-kontrollen laser samma energi.)
-    let md: number;
-    this.rDrive = drive; this.stepEnergy(frame); md = this.rMd;
+    this.rDrive = drive; this.stepEnergy(frame); const md = this.rMd;
     // SCENISKT DJUP (scenic anchor): i "alla-flänger"-lägena hålls mittlamporna
     // som FASTA uplights i en djup, mättad palettfärg (~40%) medan ytterlamporna
     // kör full gas. Ger arkitektoniskt djup — rörelsen poppar mot en stabil bas.
@@ -1155,7 +1151,7 @@ export class EffectEngine {
 
     const beatIdx = this.stepPuls(frame, v, nowWall, beatMs, hasBeat, kickHit);
     // (BANDEN per lampa och GRAVITATIONS-VU:n räknas i effektdelen sedan ritningen steg 9, effects/radata.ts, stegad ovan.)
-    let beatHit = beatTick;   // DISKRET flank: rutnätets slag (ritningen steg 13b, 12-01: utan takt inga slag - förr kickarna, ett andra tempo)
+    const beatHit = beatTick;   // DISKRET flank: rutnätets slag (ritningen steg 13b, 12-01: utan takt inga slag - förr kickarna, ett andra tempo)
     const effect = EFFECT_MAP.get(effMode);
     // ÖVERTONING MELLAN EFFEKTER (dirigenten, fade-planen steg 4, ägaren 11-12: 'Lägg även till den'): när dirigenten byter effekt tonas
     // den gamla ut och den nya in i STEG 1 (effektens färg, före energin) över cfg.lookFadeMs. 0 = direkt byte som förr (standard).
@@ -1180,17 +1176,17 @@ export class EffectEngine {
     const fxToggle = !!effect?.toggle;   // toggle-effekt: ingen grundniva (se effektNiva)
     const fastLight = !!effect?.fastLight;   // effekten skippar minsta pa-tid (EffectDef.fastLight)
     const modE = modulateOf(effMode).energy;   // samma för alla lampor - en gång per ruta
-    this.rT = t; this.rAnchorHue = anchorHue; this.rInputGate = inputGate; this.rMd = md; this.rDrive = drive;
+    this.rT = t; this.rAnchorHue = anchorHue; this.rInputGate = inputGate;
     const wantFogFx = this.renderLamps(effect, count, ordSel, useAnchor, fxToggle, fastLight, modE);
     // SPECIALKANALERNA EFTER LAMPORNA (12-24): önskemålen (c.want) finns först när effekten har kört. Förr räknades de före, och nådde aldrig utgången.
     this.stepSpecial(effect, audio, kickEnv, md);
     if (mw > 0) { const specialty = this.specBuf; specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
 
-    if (E_NORM_S > 0) { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }   // STEG 1: effektens topp
+    { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }   // STEG 1: effektens topp
     this.loggaLagniva(frame, nowWall, drive, md, effMode);
 
     // STEG 3 - KALIBRERINGEN, sist (se TRE STEG FOR LJUSET).
-    this.stepSektionstak(frame, v, nowWall, dtNow);
+    this.stepSektionstak(frame, v, nowWall, dtSec);
     // Kalibreringens tal till output (kedjan/output.ts calibrate): bara dropen.
     lj.n = count; lj.snabb = fastLight; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = _dtT;
     lj.drop = this.dropColEnv * (1 - mw);
@@ -1200,7 +1196,7 @@ export class EffectEngine {
       if (tak < 1 || ramp < 1) this.ljusform(info, count, tak, ramp, lj.drop); }
 
     // rök beslutas EFTER effekterna (de får önska)
-    this.stepRok(info, v, frame, dropHitRaw, wantFogFx, mw);
+    this.stepRok(info, v, frame, dropHit, wantFogFx, mw);
     return lj;
   }
 }
