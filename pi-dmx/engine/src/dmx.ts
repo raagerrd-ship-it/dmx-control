@@ -92,5 +92,13 @@ export class DmxSender {
     this.sock.write(this.outView);   // samma vy over outBuf, ingen kopia — säker pga guarden ovan
   }
 
-  close() { this.closed = true; this.sock?.destroy(); this.sock = null; }
+  /** Motorn stoppas: allt släcks (nollor på 512 kanaler, förbi rate-limiten och i egen buffert), sedan stängs sockeln. */
+  close() {
+    this.closed = true;
+    const s = this.sock; this.sock = null;
+    if (!s) return;
+    if (!this.connected) { s.destroy(); return; }
+    const noll = Buffer.alloc(514); noll[1] = 512 >> 8;
+    s.end(noll);
+  }
 }
