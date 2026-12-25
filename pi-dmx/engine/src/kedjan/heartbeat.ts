@@ -48,7 +48,8 @@ export class DmxHeartbeat implements HeartbeatBlock<DmxInfo, DmxVal, DmxLjus> {
   constructor(private readonly cfg: EngineConfig) {}
 
   steg(ljus: DmxLjus, pa: number, info: DmxInfo, _val: DmxVal): DmxLjus {
-    if (ljus.lage !== 0) return ljus;   // blackout/testläge: inga lampor (som förr: render gick ut före lamporna)
+    // Blackout/testläge: inga lampor. Släck är släck: uttoningen börjar om från noll, så inget gammalt ljus kommer tillbaka när läget släpps.
+    if (ljus.lage !== 0) { for (let i = 0; i < this.lvl.length; i++) this.cut(i); return ljus; }
     const cfg = this.cfg, fxs = info.lampor, rgb = ljus.rgb, svart = ljus.svart, fast = ljus.snabb, e = ljus.e, sprid = ljus.sprid, m0s = ljus.m0, st = ljus.stund;
     const own = ljus.own, md = ljus.md, bp = ljus.bp, grind = ljus.grind, drive = ljus.drive, mw = ljus.mw;
     this.tune(cfg, ljus.nu, ljus.dt);
