@@ -1193,7 +1193,7 @@ rigg = (() => {
 const $ = (id) => document.getElementById(id);
 const LAMP_UNDER = 14;                    // lampans mitt under stången, antaget
 const HOJD = [120, 259];                  // TIGER LIS7-BK enligt säljaren
-const BAS = [72, 55, 85], TOPP = [50, 115, 45];   // högtalarens bas (Achat 118 A, B x H x D enligt säljaren) och toppen ovanpå (2 x 15 tum, antagna mått), fronterna i linje
+const BAS = [72, 55, 85], TOPP = [56, 115, 42];   // högtalarens bas (Achat 118 A, B x H x D enligt säljaren) och toppen ovanpå (2 x 15 tum och horn, ägarens mått), fronterna i linje
 const RING = 75, OK = "#40e0a0", STILLA = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HEM = { a: -0.24, p: 0.3 }, VYPLAC = { a: -0.24, p: 0.34 }, VYUPP = { a: 0, p: 1.555 };   // vinklarna när hela anläggningen visas, resten räknas ur var sakerna står (helVy)
 const RUM = { HV: [-200, 0], HH: [200, 0], R: [0, 110], BOX: [0, -40] };   // tills ägaren har placerat dem
@@ -1367,7 +1367,7 @@ function ritaGlod(lista) {
 /** Högtalarens front är nivåmätaren: tio segment från -40 till 0 dBFS, gula ovanför den lagoma zonen. */
 function nivaPaHt(o) {
   const n = Math.round((niva + 40) / 4);
-  for (let s = 0; s < 10; s++) { const y = BAS[1] + 8 + s * 10, x = o.x + (o === obj("HV") ? 21 : -21), z = o.z - BAS[2] / 2 - .2; yta([[x - 1.6, y, z], [x + 1.6, y, z], [x + 1.6, y + 7.5, z], [x - 1.6, y + 7.5, z]], s < n ? s * 4 - 36 > zon[1] ? "#ffb020" : OK : "#34343f"); }
+  for (let s = 0; s < 10; s++) { const y = BAS[1] + 8 + s * 10, x = o.x + (o === obj("HV") ? 24 : -24), z = o.z - BAS[2] / 2 - .2; yta([[x - 1.6, y, z], [x + 1.6, y, z], [x + 1.6, y + 7.5, z], [x - 1.6, y + 7.5, z]], s < n ? s * 4 - 36 > zon[1] ? "#ffb020" : OK : "#34343f"); }
 }
 function ritaRok(t) {
   puffT = puffT.filter((s) => t - s < 5); const o = obj("R"); if (!o) return;
@@ -1450,7 +1450,7 @@ function rita(nu) {
     if (o.typ === "ht") {
       const fram = o.z - BAS[2] / 2, kon = (y, r) => yta(ring(0, 0, 0, r, 24).map((p) => [o.x + p[0], y + p[2], fram - .1]), "#121218", "#4a4a60");
       lada(sak, o.x, 0, o.z, ...BAS, svart, kant); lada(sak, o.x, BAS[1], fram + TOPP[2] / 2, ...TOPP, svart, kant);
-      if (C[2] < fram) sak.push({ z: djup([[o.x, planH(o), fram]]) - 3, rita: () => { kon(27, 22); kon(79, 17); kon(117, 17); kon(148, 8); if (!placerar) nivaPaHt(o); } });
+      if (C[2] < fram) sak.push({ z: djup([[o.x, planH(o), fram]]) - 3, rita: () => { kon(27, 22); kon(77, 19); kon(118, 19); yta([[-18, 143], [18, 143], [18, 163], [-18, 163]].map(([x, y]) => [o.x + x, y, fram - .1]), "#121218", "#4a4a60"); if (!placerar) nivaPaHt(o); } });
     } else if (o.typ === "box") {
       lada(sak, o.x, 0, o.z, 26, 9, 18, svart, kant);
       sak.push({ z: djup([[o.x, 5, o.z - 9.2]]) - 1, rita: () => { const p = pr([o.x + 8, 5, o.z - 9.2]); if (p) { ctx.fillStyle = wsOk && dmxOk ? OK : "#ffb020"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.2, 0, 7); ctx.fill(); } } });
