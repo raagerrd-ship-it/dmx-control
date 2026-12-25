@@ -521,7 +521,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
         // HALVERAT: de delade lookerna (och hjärtat) ska finnas i poolen oavsett tier.
         // (innerouter borttagen 2026-09-23: rPerm 1,00 mot varannan - samma effekt upp till lampordning.)
         { const show = pool.filter((m) => !(CALM_ONLY.includes(m) && !(bpm > 0 && bpm < CALM_BPM))); if (show.length) pool = show; }   // UNIFORM tillbaka 10-11 (energi pa utvalda lampor)
-        if (secKey === 'build') { const b = pool.filter((m) => BUILD_LOOKS.includes(m)), b2 = b.length ? b : enabled(BUILD_LOOKS); if (b2.length || !md) pool = b2; }   // BUILD SOM HÅLLER   // KONSERTLÄGET: ingen enhetlig look
+        if (secKey === 'build') { const b = pool.filter((m) => BUILD_LOOKS.includes(m)), b2 = b.length ? b : enabled(BUILD_LOOKS); if (b2.length) pool = b2; }   // BUILD SOM HÅLLER   // KONSERTLÄGET: ingen enhetlig look
         if (secKey === 'high') {                                   // LAMPTRAPPA: refrängen -> hela riggen
           const full = pool.filter((m) => !SPARSAM.includes(m) && !((dropSwitch || tierName === 'full') && DROP_GLES.includes(m))); if (full.length) pool = full;   // full hel (11-28): i full ingen gles look heller
         }
