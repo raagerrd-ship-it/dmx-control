@@ -7,10 +7,7 @@ import { spawn } from "node:child_process"; import { fileURLToPath } from "node:
 const DELAR = Math.max(1, Math.min(4, availableParallelism() - 1)), DT = 25, SEK = ["intro", "low", "build", "high", "break"];
 
 /** KÄNDA FEL som väntar på ägarens ord: skrivs ut varje gång men stoppar inte. Ta bort raden när felet är rättat. */
-const KANDA = {
-  fyr: ["UTANFÖR 0..1", "negativ slagräknare: resten av divisionen blir negativ"],
-  morkerslag: ["NaN", "negativ slagräknare: platsen i LVL blir negativ"],
-};
+const KANDA = {};
 /** MED FLIT: effekter där mitten och kanterna har olika uppgifter på åtta lampor. Gäller bara regeln NÅR INTE. */
 const MED_FLIT = {
   spaning: "ytterlamporna svarar på baktakten, mitten glöder",

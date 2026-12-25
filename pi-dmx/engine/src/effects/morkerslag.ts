@@ -14,7 +14,7 @@ export const morkerslag: EffectDef = {
   render(c) {
     const n = Math.max(1, c.count);
     const hole = (Math.imul(c.beatIdx + 9, 2654435761) >>> 0) % n;
-    const lvl = LVL[(c.lamp + Math.floor(c.beatIdx / 4)) % 3];   // olika nivå per lampa (en nästan mörk), byts per takt
+    const lvl = LVL[(((c.lamp + Math.floor(c.beatIdx / 4)) % 3) + 3) % 3];   // olika nivå per lampa (en nästan mörk), byts per takt
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const hue = ((base + 2 * (c.lamp & 1)) % 6) / 6;
     const v = c.lamp === hole ? lvl * (1 - Math.exp(-c.beatFrac / 0.35)) : lvl;
