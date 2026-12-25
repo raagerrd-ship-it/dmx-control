@@ -10,7 +10,11 @@ ruta för ruta. Koden har bara korta etiketter; allt som stod i kommentarerna li
 | `analyser.ts` | `Analyser` | ordningen: vilka steg som körs, i vilken tråd, ramen ut, delningen snabb/långsam | `process`, `fillFrame` | 708 |
 | `analyserFack.ts` | | facken: rattarna, de delade konstanterna, `stabilise`, typerna och facken (`HopOut`; flytten 2026-11-21) | | 196 |
 | `analyserProfileBas.ts` | | rattarnas gemensamma värden (12-24); `analyserProfile.ts` per system har bara prefixet och `latgransUrLjudet` | | 60 |
-| `analyserClock.ts` | `BeatFeed` | TAKT: tempo, rutnät, etta, tillit | `update` | 644 |
+| `analyserClock.ts` | `BeatFeed` | TAKT: kör klockans fyra delar, låtgräns och tystnad (delad 12-25) | `update` | 94 |
+| `analyserClockTempo.ts` | `OnsetRing` `ring`, `TempoSearch` `tempo` | TAKT 1: anslagen och tempot | `push`, `tgStep` | 347 |
+| `analyserClockPhase.ts` | `PhaseLock` `phase` | TAKT 2: fasen | `onsetStep` | 181 |
+| `analyserClockBar.ts` | `BarCount` `bar` | TAKT 3: ettan | `barStep` | 86 |
+| `analyserClockTrust.ts` | `BeatTrust` `trust` | TAKT 4: tilliten | `leak`, `kick`, `confidence`, `smooth` | 121 |
 | `boundaryDetector.ts` | `BoundaryDetector` | LÅTBYTE: tystnad och låtens form (bara DMX) | `tick`, `pushSpectrum` | 310 |
 | `analyserDrop.ts` | `DropDetector`, `drop` | DROP: flanken, slam-kandidaten, minidrop, lyft/nästan-drop/stopp | `dropStep` | 318 |
 | `analyserSection.ts` | `SectionTracker`, `sections` | sektioner: block, rang, upprepning, förutsägelse | `sectionHop`, `sectionAggStep` | 315 |
@@ -48,7 +52,7 @@ lämnar ut i sitt eget fack `o` (t.ex. `SectionOut`); facken står i `analyserFa
 - Ren omflyttning ska bevisas: `bash tools/refaktor/bevis.sh` jämför varje fält i varje ruta mot ett fryst bygge
   (`.arena/ref/dist0`, taggen `backup/fore-uppdelning-20261114`) och DMX-utgångens md5; `bash tools/refaktor/kommentarbevis.sh`
   visar att bara kommentarer/blanktecken ändrats. Bryta ut mer: `tools/refaktor/brytut.mjs` med en fil i `tools/refaktor/delar/`.
-- Filerna är gemensamma med lotus-light-link (`pi/src/audio-analyser/`, samma byte, 15 filer i `ANALYSER_SHARED.md5`).
+- Filerna är gemensamma med lotus-light-link (`pi/src/audio-analyser/`, samma byte, 20 filer i `ANALYSER_SHARED.md5`).
   DMX är källan; lotus portas efteråt. Anteckningarna finns bara här.
 
 ## Struket 2026-12-19 (död last, ägaren: "gör dessa rensningar")

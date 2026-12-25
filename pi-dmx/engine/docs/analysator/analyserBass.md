@@ -75,3 +75,14 @@ Ackumulatorn `blAccum`/`blKickSeq` (förr på `Analyser`) och `envSeq` är stene
 alltså fortfarande förra hoppets `kickHit` (anropet står före transporten av `B_KICKHIT`). `bassEnergyStep` returnerar inget utan skriver
 `f.bass.energy`, som ramen läser (`frame.bassEnergy`). Rattarna `BE_TOP_BEATS` … är modulkonstanter; `BE_FALLBACK_MS`, `BE_MEM_BEATS`
 och `BASS_SPAN_DB` kommer ur `analyserFack.ts` (samma värden som `Analyser.BE_*`). Satserna i `stepBassline` är ordagranna.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  BASEN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserBass.md */
+clock:    Ser<'S', 'clock', 'bpm'> & Ser<'L', 'clock', 'bpm'>;   // L: workerns egen klocka (kedjan steg 4)
+/** BASNOTERNA (förr i DMX-motorn effects.ts, 11-29): flank på basbandets anslag (per-band 0..1, adaptiv baslinje) med 90 ms spärr -> ett steg per basnot. */
+/** Hoppets bidrag till basgången (förr två likadana rader i analyser.ts). */
+```

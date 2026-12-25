@@ -16,18 +16,18 @@
  *  ÅTERKOPPLING: klockan läser sitt eget förra svar (ramens bpm/tillit) - med --set matas det UPPSPELADE svaret tillbaka (provat lika
  *  med --aterkoppling utan --set). Det som går genom ANDRA delar följer inte med: klockans rutnät styr kickgrinden, låtgränsen läser
  *  klockans tempo och klockan läser låtgränsen. Bekräfta alltid ett valt värde med en hel körning (sond.mjs + tempofacit.py). */
-import { readFileSync, writeFileSync, mkdirSync, openSync, writeSync, closeSync } from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, openSync, writeSync, closeSync } from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
 import { ladanCfg } from "./benchCfg.mjs";
 const [cmd, ...rest] = process.argv.slice(2); const opt = (k, d) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : d; };
 const DIST = path.resolve(opt("--dist", "dist")), U = (f, d = DIST) => pathToFileURL(path.join(d, f)).href;
 const EPOCH = 1700000000000, HOP = 128, SPEC_N = 513, log = console.log.bind(console);
 const head = (file) => { const b = readFileSync(file), hl = b.readUInt32LE(0); return { h: JSON.parse(b.subarray(4, 4 + hl).toString("utf8")), body: b.buffer.slice(b.byteOffset + 4 + hl, b.byteOffset + b.length) }; };
-const patched = async (fil, sets) => {   // tillfällig kopia av dist/<fil>.js med bytta konstanter, relativa importer pekade på riktiga dist
-  let js = readFileSync(path.join(DIST, fil + ".js"), "utf8");
-  for (const [k, v] of sets) { const re = new RegExp("(\\b" + k + " = )([^,;]+)"); if (!re.test(js)) { console.error(`hittar inte konstanten ${k} i ${fil}.js`); process.exit(1); } js = js.replace(re, "$1" + v); }
-  js = js.replace(/from\s+(["'])\.\/([^"']+)\1/g, (_, q, f) => `from ${q}${U(f)}${q}`);
-  const dir = path.resolve(".arena/ensam"); mkdirSync(dir, { recursive: true }); const tmp = path.join(dir, `${fil}-${process.pid}.mjs`); writeFileSync(tmp, js);
-  return import(pathToFileURL(tmp).href);
+const patched = async (fil, sets) => {   // tillfällig kopia av dist/<fil>*.js (klockan: alla fem) med bytta konstanter, övriga importer pekade på riktiga dist
+  const delar = readdirSync(DIST).filter(f => f.startsWith(fil) && f.endsWith(".js")), js = new Map(delar.map(f => [f, readFileSync(path.join(DIST, f), "utf8")]));
+  for (const [k, v] of sets) { const re = new RegExp("(\\b" + k + " = )([^,;]+)"), f = delar.find(x => re.test(js.get(x))); if (!f) { console.error(`hittar inte konstanten ${k} i ${fil}*.js`); process.exit(1); } js.set(f, js.get(f).replace(re, "$1" + v)); }
+  const dir = path.resolve(".arena/ensam"); mkdirSync(dir, { recursive: true }); const tmp = (f) => path.join(dir, `${f.slice(0, -3)}-${process.pid}.mjs`);
+  for (const f of delar) writeFileSync(tmp(f), js.get(f).replace(/from\s+(["'])\.\/([^"']+)\1/g, (_, q, g) => `from ${q}${js.has(g) ? pathToFileURL(tmp(g)).href : U(g)}${q}`));
+  return import(pathToFileURL(tmp(fil + ".js")).href);
 };
 const sets = []; rest.forEach((a, i) => { if (a === "--set") sets.push(rest[i + 1].split("=")); });
 const VAR = sets.length > 0 || rest.includes("--dist");   // en ändrad kod: ingen likhetskontroll mot tappen, och klockan får sitt eget svar tillbaka

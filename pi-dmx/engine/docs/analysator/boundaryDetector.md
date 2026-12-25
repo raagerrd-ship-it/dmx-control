@@ -411,3 +411,12 @@ alla sju talen: 4/4 och 0 falska i alla fjorton. Gränsen 1 s tidigare/senare (P
 Gränser som mekanismen INTE ser: låtbyte utan tempobyte (under 1 % ändring 0 av 4, 1-4 % 6 av 8, över 5 % 11 av 12 i tolv
 konstgjorda skarvar) - en taktmixad mix får inga gränser, klockan behöver ingen men manuset byts inte. 2:1 syns inte (viks till
 samma oktav). Tempobyte mitt i en låt, eller en sektion som lämnar rutnätet i över 3 s, blir en gräns.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/** LATGRANS UR LJUDET — utbruten ur songMemory.ts 2026-09-23 nar latminnet togs bort fran driften. Anteckningar (kommentarerna som stod i koden): docs/analysator/boundaryDetector.md */
+const CHAR_D = 0.55;   // 10-01 i koden
+```

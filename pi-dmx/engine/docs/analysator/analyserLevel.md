@@ -152,3 +152,10 @@ spanner hela skalan; minsta 0.015 hindrar att tyst brus blir blaser upp.
  nivågrindar läser taket där).
 ```
 
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  NIVÅN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserLevel.md */
+```

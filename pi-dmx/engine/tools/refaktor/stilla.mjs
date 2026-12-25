@@ -1,10 +1,10 @@
 // STILLA RUTNÄT (12-25): golvet på tempots tydlighet får inte följa med över en låtgräns eller en tystnad, och takten ska släppa när kickarna
 // slutar stämma.   node tools/refaktor/stilla.mjs [dist]      Kör BeatFeed ensam med påhittade ramar, läser bara.
-import { pathToFileURL } from "node:url"; import { resolve } from "node:path";
+import { pathToFileURL } from "node:url"; import { resolve } from "node:path"; import { klockfalt } from "../klockfalt.mjs";
 const { BeatFeed } = await import(pathToFileURL(resolve(process.argv[2] ?? "dist", "analyserClock.js")).href);
 const HOP = 8 / 3, T0 = 1.7e12; let fel = 0; const prov = (n, ok, v) => { console.log(`${ok ? "OK " : "FEL"} ${n}: ${v}`); if (!ok) fel++; };
 function ny() {   // en klocka med ett rutnät på 120, tydligheten 0 och kickar på slaget
-  const f = new BeatFeed(), cfg = { beat: { anchorMs: T0, bpm: 120, confidence: 0 }, beatErr: 0 }, an = { trackBoundaries: 0, quietMs: 0 }, fr = { bpm: 0, bpmConfidence: 0, kickAnchorMs: 0, kickAtMs: 0, barShift: 0, onset: {}, specAbs: {} };
+  const f = klockfalt(new BeatFeed()), cfg = { beat: { anchorMs: T0, bpm: 120, confidence: 0 }, beatErr: 0 }, an = { trackBoundaries: 0, quietMs: 0 }, fr = { bpm: 0, bpmConfidence: 0, kickAnchorMs: 0, kickAtMs: 0, barShift: 0, onset: {}, specAbs: {} };
   f.onsetStep = () => {}; f.tgStep = () => {}; let t = T0; const s = { f, cfg, an, kick: 0, konf: () => cfg.beat ? cfg.beat.confidence : 0, still: () => f.stillB > 0 ? t - f.stillAt : 0 };
   s.kor = (sek) => { for (const slut = t + sek * 1000; t < slut; t += HOP) { f.tgClear = 0; f.tempoBpm = 120; const k = Math.floor((t - T0) / 500) !== Math.floor((t - HOP - T0) / 500); fr.kickAtMs = k && s.kick !== null ? t + s.kick + (s.kick ? (Math.random() - 0.5) * 240 : 0) : 0; f.update(fr, cfg, an, t); } };
   return s;

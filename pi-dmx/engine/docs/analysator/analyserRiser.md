@@ -151,3 +151,11 @@ Läsarna (ägaren 11-23, "v3b"): ingen läsare reagerar ännu på den nya signal
 (effekterna går på `sectionBuildProg`, inträdet på sektionen 'build'). Uppbyggnaden är nyckeln för drop och dirigent framöver.
 Mätt: v2 med läsarna kvar gav ljusdomaren -4,0 på övningen och spärrar på kontrollen (allt ur dirigentens build-inträde, effektkopplingarna
 gjorde inget); utan läsare -1,3 / -0,2, ingen spärr, t90 5 -> 10 ms på övningen (godkänt av ägaren), lookbyten 244 -> 241.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  UPPBYGGNADEN (utbruten ur analyser.ts 2026-11-14; nyckelknippa sedan steg 40). Anteckningar: docs/analysator/analyserRiser.md */
+```

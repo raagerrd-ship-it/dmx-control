@@ -45,7 +45,7 @@ OVNING = [L3 + 'lang-20261113T151659.wav', L3 + 'lang-20261113T172432.wav', L3 +
 MELLAN = [L4 + 'lang-20261114T200719.wav']
 KONTROLL = [L3 + 'lang-20261113T171840.wav', L4 + 'lang-20261114T193040.wav', L4 + 'lang-20261114T193818.wav']
 SPELA = {L3 + 'lang-20261113T172432.wav': L3 + 'lang-20261113T172432-lagad.wav'}
-TILLATNA = {'analyser.ts', 'analyserClock.ts', 'analyserBass.ts', 'analyserKick.ts', 'analyserSection.ts', 'analyserSpectrum.ts', 'analyserLevel.ts',
+TILLATNA = {'analyser.ts', 'analyserClock.ts', 'analyserClockTempo.ts', 'analyserClockPhase.ts', 'analyserClockBar.ts', 'analyserClockTrust.ts', 'analyserBass.ts', 'analyserKick.ts', 'analyserSection.ts', 'analyserSpectrum.ts', 'analyserLevel.ts',
             'analyserRiser.ts', 'analyserCharacter.ts', 'analyserDrop.ts', 'split.ts', 'slowWorker.ts', 'ANALYSER_SHARED.md5'}
 BLOCK, PAR_S, START_S = 16, 0.12, 15.0
 BT = {}

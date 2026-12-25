@@ -53,7 +53,7 @@ ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 W = 'tools/ladan-2026-11-13/'
 OVNING = [W + 'lang-20261113T160345.wav', W + 'lang-20261113T171840.wav']
 KONTROLL = [W + 'lang-20261113T151659.wav']
-TILLATNA = {'boundaryDetector.ts', 'analyserClock.ts', 'ANALYSER_SHARED.md5'}
+TILLATNA = {'boundaryDetector.ts', 'analyserClock.ts', 'analyserClockTempo.ts', 'analyserClockPhase.ts', 'analyserClockBar.ts', 'analyserClockTrust.ts', 'ANALYSER_SHARED.md5'}
 VARM_S = 20.0
 
 def las_ko():

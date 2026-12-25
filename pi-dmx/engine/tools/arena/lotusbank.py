@@ -66,7 +66,7 @@ LOTUS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ENGINE))), 
 LSRC = os.path.join(LOTUS, 'pi', 'src', 'audio-analyser')
 BENCHDIR = os.path.join(LOTUS, 'tools', 'tempo-facit-pc')
 TSC = os.path.join(LOTUS, 'pi', 'node_modules', 'typescript', 'bin', 'tsc')
-SHARED = ['analyser.ts', 'split.ts', 'slowWorker.ts', 'analyserClock.ts']
+SHARED = ['analyser.ts', 'split.ts', 'slowWorker.ts', 'analyserClock.ts', 'analyserClockTempo.ts', 'analyserClockPhase.ts', 'analyserClockBar.ts', 'analyserClockTrust.ts']
 # nightly.py:12 LIVE (2026-11-09) + GRID. SHIFT/HOLD är kod sedan 10-22 (läses inte), skickas ändå som i nattjobbet.
 LIVE = {'BENCH_GRID': '1'}   # 11-10: lotus kör DMX:s profil och Pi:n har inga TEMPO_/KICK_-env; bench.mjs kör odelat (worker i bänken ger tempo 0)
 

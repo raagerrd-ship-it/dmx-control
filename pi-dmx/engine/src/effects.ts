@@ -1061,7 +1061,7 @@ export class EffectEngine {
         // dem var tilliten nollskild medan rutnatet var DOTT (hasBeat falskt), sa
         // pulsen var avstangd samtidigt som diagnostiken visade tillit. Ett
         // dodband som bara gick att felsoka genom att lasa bada filerna.
-        // TILLITEN ÄR ANALYSATORNS (11-11, frame.beatTrust: rampen över grinden, fasfelet och utjämningen bor i analyserClock.ts trustStep).
+        // TILLITEN ÄR ANALYSATORNS (11-11, frame.beatTrust: rampen över grinden, fasfelet och utjämningen bor i analyserClockTrust.ts, trustStep).
         // Förr räknad här med 0,06 per renderruta = bildfrekvensberoende (81 ms vid 200 Hz, 0,65 s vid 25 Hz).
         this.beatTrust = frame.beatTrust ?? 0;
         // TILLITSGOLV (portat från Lotus beatTrustFloor 2026-08-31). Rampen börjar exakt

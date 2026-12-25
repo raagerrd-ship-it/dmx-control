@@ -2021,3 +2021,39 @@ Pekar pa den BYGGDA filen (slowWorker.js bredvid denna).
  analysatorn är delad, annars sist i process(); 'inline' = alltid sist i process() (ingen taktväg); osatt (lotus) = som 'slow', men analysatorn matar taktvägen själv (hopSelf; EN KLOCKA: det finns ingen annan tempoväg).
 ```
 
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/** ENAD ANALYSATOR (2026-09-24) — en fil, samma byte i lotus-light-link (pi/src/audio-analyser/) och dmx-control (pi-dmx/engine/src/). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyser.md */
+import { BoundaryDetector } from "./boundaryDetector.js";   // LÅTGRÄNSEN UR LJUDET (ritningen steg 12, förr i motorns koppling hopp.ts)
+intensityHold: number;   // 0..1 HÅLLEN SEKTIONSENERGI (ritningen steg 11a, förr DMX-dirigentens tierEma): intensity 5 s upp / 2 s ner, drop -> minst 0,75, sektionsgräns high (tier 2) -> minst 0,75, break/low -> högst 0,35
+inputRms: number;   // INGÅNGENS NIVÅ UTAN AGC (11-29): fönstrets rms före förstärkningen, RÅ per hopp (ingen utjämning: analysatorn ger information, effekten formar)
+subShare: number; midHiShare: number;   // SPEKTRUMETS ANDELAR (11-29): sub (20-60 Hz) resp. 250 Hz-16 kHz av de åtta bandens absoluta magnitud
+private pendFlags = 0; private pendHintMs = 0; private pendVclock = 0; private recPost = 0; private recPerf = 0;   // fast: recordet som åker med i hoppets post (kedjan steg 11N)
+/** Ett record per 100 Hz-steg: det åker med i hoppets post (kedjan steg 11N), med tiden från steget. */
+/** Halsa for /api/live. Posterna: skrivna, lästa av högerspalten och efter (kedjan steg 11N); lagMs = 100 Hz-delens eftersläp. */
+/** Workern, HÖGERSPALTEN (kedjan steg 11N): posterna en i taget. Klockan först: före varje post tar den alla nya poster (bigYield).
+this.bands.bigRingPushAt(pcm, slot * POST_PCM, hn);   // ur postens plats, utan en ny vy per post (allokeringen 12-01)
+/** Svarets fyllning, en gång (allokeringen 12-01: förr en ny closure per drain/record). Storbiten efter de nya posterna; sektionsbiten per record (slowLagMs = recordets eftersläp). */
+/** OMSTART (12-24): förra workern dog mitt i formdelen. Första skrivningen fyller då båda bitarna, för de delar seqlock; till dess är ordet udda. */
+/** 100 Hz-delen av en post (förr recordet): tappade kommandon ur räknarna, kommandona, sektionens steg och tillståndsblocket, före postens stenar som förr. */
+/** POSTEN (kedjan steg 11N): EN väg in. En post per hopp, direkt efter de snabba banden: ljudet, stammens IN-fält, klockans del och
+*  100 Hz-delen när tickStep slagit. Inline tar klockan och sedan högerspalten posten här. Svaret läses direkt efter (svar, kedjan steg 13). */
+if (this.hopLane) this.hopLane.write(r, o, seq, kk.beatAnchorMs, kk.kickAt, this.f.spectrum.fbOn, this.bands.fbAbs, this);   // klockans del (förr taktringen)
+/** V1 SVARET (kedjan steg 13): ETT läsställe, direkt efter posten. I lås-läget väntar det på båda delarna för hoppets post (formdelen här, klockdelen i feed).
+/** Spektrumringens platser som vyer, en gång (allokeringen 12-01: förr en ny vy per levererat spektrum). Byggs i konstruktorn i delat läge. */
+if (sections && this.f.hop.role !== 'fast') this.sections?.carry();   // huvudtråden bär ingen egen kopia (kedjan steg 13): sektionen kommer ur svaret
+/** LÅTGRÄNSEN UR LJUDET (ritningen steg 12, 2026-11-30, ordagrant ur motorns koppling hopp.ts): gränsdetektorn (boundaryDetector.ts)
+private readonly boundsArg = { level: 0, bpm: 0, bpmConfidence: 0, silent: true };   // fylls per hopp (skrapjakten 10-01)
+/** DEN HÅLLNA SEKTIONSENERGIN (ritningen steg 11a, 2026-12-01, ordagrant ur DMX-dirigentens tierEma): analysen av sektionens hållna
+// LÅTGRÄNSEN UR LJUDET (ritningen steg 12): gränsdetektorn på vägguret som förr i kopplingen, matad från stora FFT:n - ingen extra transform.
+if (big) { h.breaking = breaking; this.post(samples); this.svar(); }   // S5 POSTEN (kedjan steg 11N) och V1 SVARET (kedjan steg 13), direkt efter de snabba banden
+this.bass?.bassEnergyStep(this.bands.fbAbs[0], this.bands.fbAbs[1]);   // V2 (kedjan steg 13): basen läser klockan och sektionen ur hoppets svar
+this.bass?.noteStep(this.f.spectrum.fbOn[2], now);   // BASNOTERNA (11-29, förr i DMX-motorn)
+if (this.bounds) this.latgrans(f);   // LÅTGRÄNSEN sist i hoppet (ritningen steg 12), där kopplingen gjorde den
+if (h.role !== 'slow') this.intensityHoldStep(f, h.dt);   // DEN HÅLLNA SEKTIONSENERGIN (ritningen steg 11a)
+if (!this.hopLane) { f.bpm = ck.bpm; f.bpmConfidence = ck.conf; }   // delat: svaret har skrivit tempot i ramen (kedjan steg 13)
+if (this.clock) this.clock.update(f, this.clockOut, this, h.nowWall);   // EN KLOCKA: odelat räknar klockan här; delat läser klockdelen i svaret (V1, kedjan steg 13)
+```

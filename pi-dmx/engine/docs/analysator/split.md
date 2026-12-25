@@ -564,3 +564,31 @@ Klockan (`BeatFeed`), fasen (`publishPhase`), tilliten och låtgränsen läser n
 ljuset är bitexakt lika. Lotus har ljudklockan på, så där försvinner leveransens jitter ur klockan. I bänken lägger analysatorn själv till 1,7e12:
 skicka tiden från start till `setVirtualClock`, aldrig epok + tid (MÄTFÄLLA 48). 40 verktyg gjorde fel och är rättade; deras gamla siffror
 jämförs inte rakt mot nya.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/** DELAD ANALYSATOR (2026-09-21): transporten mellan den SNABBA tråden (ljudvägen: FFT, band, onset, kick, nivå, drop — måste svara inom en hop) och den LÅNGSAMMA (tempo, gridfas, sektioner, upprepning — sekunder är ok). Anteckningar (kommentarerna som stod i koden): docs/analysator/split.md */
+export const C_WRITE = 0;   // Kontrollord: antal skrivna poster (kedjan steg 11N)
+export const C_FORM_SEQ = 2;   // seqlock för svarets formdel (kedjan steg 12; förr tillståndsblocket på ord 2 och storblocket på ord 10)
+export interface SplitBuffers { ctrl: SharedArrayBuffer; svar: SharedArrayBuffer;   // SVARET (kedjan steg 12): ett block, klockdelen och formdelen (svarDelar)
+post: SharedArrayBuffer; postPcm: SharedArrayBuffer; spec: SharedArrayBuffer }   // POSTRINGEN (kedjan steg 11N), spektra
+/** Buffertarna: EN postring in (kedjan steg 11N; förr recordringen, storringen och taktringen), ETT svarsblock ut (kedjan steg 12; förr tillståndsblocket, storblocket och klockans block) och spektra. */
+/** Skriv en del av svaret under seqlock. Udda ord från start = förra workern dog mitt i en skrivning (12-24): ordet förblir udda tills fyllningen
+export const POST_N = 4096, POST_PCM = 128;   // POSTEN (kedjan steg 11N): EN väg in, en post per hopp (4096 poster = 10,9 s), högst 128 sampel ljud per post
+P_REC = 4, P_PERF = 5, P_FLAGS = 6, P_HINT_MS = 7, P_VCLOCK = 8, P_FLAGCNT = 9,   // 100 Hz-delen (förr recordet): recordets nummer (0 = inget), tiden, kommandona, flaggräknarna
+P_TS = 10, P_ANCHOR = 11, P_KICKAT = 12, P_ON_KICK = 13, P_ON_HIMID = 14, P_ON_TREBLE = 15,   // klockans del (förr taktringen, HopLaneFast.write)
+P_BOUND = 23, P_QUIET = 24, P_SURE = 25;   // låtgränsen (trackBoundaries, förr H_BOUND), tystnaden, Sonos-gränsen säker
+// FACKENS PLATSER (steg 18) ur taggarna (analyserFack.ts TRAD): IN följer postens kärna (kedjan steg 11N), UT svarets formdel: storbiten BS och sektionsbiten S (klockans platser i S står tomma, tempot går i klockdelen).
+/** SVARET (kedjan steg 12): ett block i två delar. Klockdelen (FS_*, seqlock C_FEED_SEQ) och formdelen: sektionsbiten S och storbiten BS under ett seqlock (C_FORM_SEQ). Platserna i varje bit är som förr. */
+/** Workerns analysator sedd av taktvägen: klockan skriver tempot (Analyser.setClock, spärren bpm > 40) och läser baskroppen (droppets bodyUnderDb, kedjan steg 5). */
+/** Klockans del av hoppets post (kedjan steg 11N, förr taktringen): skrivs i Analyser.post. on = onset per band, sa = absolut magnitud per band. */
+/** Lås-läget: klockdelen för hoppets post är skriven. En gång, inte en closure per hopp (allokeringen 12-01). */
+/** Taktvägen, långsamma sidan: klockan i workern, läser posterna (kedjan steg 11N). */
+private an: LaneReader | null = null;   // workerns analysator (EN TEMPOKÄLLA, kedjan steg 4)
+this.target.bodyUnderDb = this.an ? this.an.bodyUnderDb : 0;   // baskroppen ur workerns drop (kedjan steg 5)
+this.feed.update(fr, this.cfg, this.target, r[o + B.hop.nowWall]);   // MUSIKENS TID (12-24): analysatorns väggklocka, samma som kickAtMs
+/** Klockdelens fyllning, en gång (allokeringen 12-01: förr en ny closure per drain). lagMs = senaste postens eftersläp. */
+```

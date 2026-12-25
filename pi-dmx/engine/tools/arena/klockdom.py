@@ -44,7 +44,7 @@ Måtten, vikterna, golven och mängderna ändras inte under körningen. Bara ANA
 UPPGIFTEN (tools/natt/todo.md, <körning>/uppgift.md): klockan i den delade analysatorn ska hålla EN tempotolkning genom en låt:
   (1) färre växlingar mellan syskontempon (4:3, 3:4, 3:2, 2:3, dubbla, halva) inom en låt, (2) rätt tolkning oftare,
   (3) utan att låsningen efter låtbyte eller vid svaga låtstarter blir långsammare.
-  TILLÅTNA FILER i <mapp>/src: analyserClock.ts, analyser.ts (tempodelen), split.ts, slowWorker.ts. Annat ändrat = DISK. tools/ ändras inte.
+  TILLÅTNA FILER i <mapp>/src: analyserClock*.ts, analyser.ts (tempodelen), split.ts, slowWorker.ts. Annat ändrat = DISK. tools/ ändras inte.
 
 KOMMANDON (från engine/, PYTHONIOENCODING=utf-8)
   python tools/arena/bygg.py .arena/klocka2/<mapp>                 bygg <mapp>/src -> <mapp>/dist (krävs före --mat)
@@ -180,7 +180,7 @@ def kontroll2():
         if hashlib.md5(open(os.path.join(ENGINE, k['wav']), 'rb').read()).hexdigest() != k['md5']: sys.exit('kontroll2: klippet har ändrats sedan urvalet: ' + k['wav'])
     return K
 def hold_fn(run_dir, hold): return ('klockdom-k2' if dmx_v(run_dir) >= 2 else 'klockdom-holdout') if hold else 'klockdom'
-TILLATNA = {'analyserClock.ts', 'analyser.ts', 'split.ts', 'slowWorker.ts'}
+TILLATNA = {'analyserClock.ts', 'analyserClockTempo.ts', 'analyserClockPhase.ts', 'analyserClockBar.ts', 'analyserClockTrust.ts', 'analyser.ts', 'split.ts', 'slowWorker.ts'}
 SYSKON = [4 / 3, 3 / 4, 3 / 2, 2 / 3, 2.0, 0.5]; TOL = 0.04
 SYSKONKLASSER = ['4/3', '3/2', 'dubbla', 'halva', '3/4', '2/3']
 SPANN_KVOT = 4 / 3 * (1 - TOL)     # spannet rymmer ett syskontempo: övre/nedre >= 1,28

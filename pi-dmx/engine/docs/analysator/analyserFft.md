@@ -51,3 +51,11 @@ FFT:n räknar magnitud bara så långt någon läser. Växer `fft.size` över 51
 
 Grenen `enhancedOnset` (`onset.enhancements`, `ONSET_PEAK_FLOOR`, `onsetPeakReady`) var alltid av, och gav anslaget 1,0 om den slogs på. Lotus prov
 2026-09-19 med den på: tempoträffen 30/64 -> 12/64 på samma korpus. `maxGain` lästes aldrig (taket 20 står i analyserLevel.ts) och är borta ur konfigurationen.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  LILLA FFT:N (utbruten ur analyser.ts 2026-11-22). Anteckningar: docs/analysator/analyserFft.md */
+```

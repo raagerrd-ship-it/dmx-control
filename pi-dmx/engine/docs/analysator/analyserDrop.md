@@ -583,3 +583,13 @@ ljusdomaren v3 övning +0,0, kontroll +5,2.
 ## calmHold borta (2026-12-24)
 
 `DROP_CALM_LAND_MS` var 0, så den hållna landningen (`calmHoldStart`, `calmHoldRise`, loggens HALLS/SLAPPT/CALMLAND) kunde aldrig köra.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  DROP-DETEKTORN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserDrop.md */
+const NEAR_HOLD_N = 20;   // NÄSTAN-DROPEN ÄR EN HÄNDELSE (11-28): dippen ska hålla ~1 slag (20 prov à ~25 ms): golvet = lägsta av toppen över 500 ms, inte dalen mellan två kickar
+section:  Ser<'L', 'section', 'section' | 'levelVsHighDb'>;   // sektionen direkt i workern (kedjan steg 6, knut 1)
+```

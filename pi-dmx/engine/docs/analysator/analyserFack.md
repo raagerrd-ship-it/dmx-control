@@ -412,3 +412,27 @@ Ankarets absoluta tal betyder inget utöver fasen (klockan flyttar det), så fra
 Bort (död, en källa): `clock.phaseMs`/`phaseConf` (`UT`, tillståndsblocket `S`) och `ClockOut.resetPhase()`. De skrevs inte sedan klockan flyttade
 ut (alltid 0). Ramens `beatPhaseMs`/`beatPhaseConf` skrivs av `publishPhase` (lotus, egen klocka); i DMX står de på 0 som förut (motorn läser
 klockan ur `cfg.beat`). Sektionens felsökningskrok (`dbgSecBlock`) tappade `beatPhaseMs` (alltid 0). `flyttkarta.json`: `beatPhaseMs`/`beatPhaseConf` borta.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/** FACKEN (flytten 2026-11-21): rattarna, de delade konstanterna och typerna; varje sten får sitt fack här. Anteckningar: docs/analysator/analyserFack.md */
+// TRÅDARNA (steg 18): en tagg per fält = var fältet skrivs när analysatorn är delad. Anteckningar: docs/analysator/analyserFack.md
+/** LILLA FFT:N (steg 26): fönstrets rms, 512-FFT:ns flöde/kickflöde/energi, utjämnad energi och centroid, snabba bandens magnitud (spektrumet läser). */
+rms = 0.5; energy = 0.5; engSmooth = 0; flux = 0.5; kickFlux = 0.5; centSmooth = 0.5;   // rms..centSmooth förr hop.*, engSmooth förr på Analyser
+fbMag = new Float32Array(256); fbPrevMag = new Float32Array(256);   // förr spektrumets
+/** NIVÅN. intensity = förr hIntensity, inZone = förr levels.inZoneState, level/lvlSmooth = förr hop.level/hop.lvlSmooth (steg 22). */
+/** SPEKTRUMET. Banden förblir Float32Array. sink = förr specSink. */
+bigN = 0;   // räknare: stor-FFT:er (förr flaggan secSpecDirty)
+hatHit = 0; snareHit = 0;   // trumkittet: hi-hat och virvel (förr på Analyser)
+bodyDb = 0.5;   // baskroppen: medel av de tre lägsta bandens råa dB (förr hop.body)
+/** KICKEN. kick = förr hKick, kickAt = förr hKickAt. */
+/** KLOCKAN sedd av analysatorn: bpm/conf = förr localBpm/localBpmConfidence, src = förr beatSrc (samma objekt).
+*  bpm/conf UT (kedjan steg 4, EN tempokälla): klockan i workern skriver dem i workerns analysator (taktvägens setClock), huvudtråden
+/** SEKTIONEN: de 17 publicerade fälten (förr på Analyser). */
+/** BASEN. bassline/onsetsPerBeat = förr profBassline/bassOnsetsPerBeat. noteIdx/noteAtMs/notePrev = basnoterna (förr i DMX-motorn, 11-29). */
+/** UPPBYGGNADEN. inRiser = förr hInRiser. */
+/** KARAKTÄREN. profile = förr character.outProfile, ramens profile pekar hit. */
+```

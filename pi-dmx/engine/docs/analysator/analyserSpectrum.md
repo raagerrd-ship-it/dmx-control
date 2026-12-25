@@ -317,3 +317,12 @@ treble (3,5–10 kHz) och air (10–16 kHz) och ta den starkaste transienten.
 `spectrum.bodyDb` = medel av de tre lägsta bandens råa dB (`bandDbRaw[0..2]`, 20–250 Hz), räknad sist i `bigTick()` varje hopp (förr `h.body`
 i kärnans `slowPart`, samma uttryck, samma hopp: inget mellan `bigTick` och `slowPart` skriver `bandDbRaw`). Taggen `UT`: workern räknar,
 storblocket bär den (`BS.spectrum.bodyDb`) till huvudtråden, ramens `bodyDb` läser facket. Drop läser den (`DropReads.spectrum`).
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  SPEKTRUM (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserSpectrum.md */
+/** Samma ur src[off .. off+hop) (workern: postens plats), utan vyer (allokeringen 12-01: förr två subarray vid varvet och en per post). */
+```

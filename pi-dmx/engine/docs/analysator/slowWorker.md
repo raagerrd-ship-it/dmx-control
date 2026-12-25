@@ -54,3 +54,11 @@ andrar ordet och wait returnerar direkt. Varje tråd har egen väntflagga (lane:
 väcker alla väntare på C_WAKE med ett anrop.
 ```
 
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+lane?.connect(an);   // EN TEMPOKÄLLA (kedjan steg 4): klockan skriver tempot i workerns analysator
+const idleLane = (): boolean => !lane || seqLow(lane.readSeq()) === Atomics.load(ctrl, C_WRITE);   // EN POSTRING (kedjan steg 11N): klockan och högerspalten läser samma poster
+```

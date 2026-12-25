@@ -461,3 +461,14 @@ ljus -0,6 / +1,2, high/inte high och lastHighDb identiska i alla 6250 block.
 ## Rester borta (2026-12-24)
 
 `secBlkFeat`, `secBlkHi` och `bndRef` nollställdes och bars över låtgränsen men skrevs aldrig. `secTerms` har en plats, för bara en term används.
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  SEKTIONSFÖLJAREN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserSection.md */
+private readonly agg = { n: 0, int: 0, kicks: 0, breaking: 0, rms2: 0, cent: 0, dt: 0, wall: 0, spec: new Float64Array(8) };   // insamlarens summor (förr Analyser.secAgg)
+/** slow + stora vägen: sektionens hopaggregat (förr Analyser.bigAgg); hoppets värden ur facken (hopprecordet). */
+/** Workern: ett record stänger blocket ur hoppens summor (förr sist i slowStep). */
+```

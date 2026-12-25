@@ -193,3 +193,10 @@ Vid `this.a.hKickAt = kickAtMs;`:
 (EN ETTA, klocka r0: analysatorns kick-taktfas (barAcc) är borta - frame.barShift = klockans taktmodell, se analyserClock publishPhase.)
 ```
 
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  KICKDETEKTORN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserKick.md */
+```

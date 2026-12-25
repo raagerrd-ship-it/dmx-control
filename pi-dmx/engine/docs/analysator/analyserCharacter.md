@@ -74,3 +74,12 @@ via referenser som sparas i konstruktorn (`h`, `sp`, `bo`), och skriver bara sit
 `rates(dtHop)` sätter utjämningens takt (förr `this.character.aProf = …` i Analysers konstruktor). `pack(s)`/`unpack(s)` är profilens
 transport i `BS_`-blocket (förr raderna i `drainBig` resp. `pushBig`), anropade på samma ställen. Satserna i `profileStep` är ordagranna
 (`this.a.f.spectrum.` → `this.sp.`, `this.a.f.hop.` → `this.h.`, `this.a.f.character.` → `this.o.`, `this.a.f.bass.` → `this.bo.`).
+
+## Kommentarer före rensningen 12-25
+
+Raderna som de stod, med stegnummer, datum och gamla namn.
+
+```ts
+/**  KARAKTÄRSPROFILEN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserCharacter.md */
+clock:    Ser<'L', 'clock', 'conf'>;   // workerns egen klocka (kedjan steg 4)
+```
