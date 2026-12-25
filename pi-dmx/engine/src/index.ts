@@ -93,8 +93,8 @@ try {
 } catch { /* /proc saknas (ej Linux) → behåll det persisterade värdet */ }
 
 // Re-apply the chosen codec input routing (the boot service restores the aux
-// default; this honors a persisted mic choice).
-applyInputRouting(cfg.audioInput === "mic" ? "mic" : "aux");
+// default; this honors a persisted mic choice). Inspelningen startar när den är klar (capture.start längre ner).
+const ingangKlar = applyInputRouting(cfg.audioInput === "mic" ? "mic" : "aux");
 // DELAD ANALYSATOR (analyser.ts/split.ts): tempo/gridfas/sektion gar alltid i en egen trad pa en egen karna —
 // motivet ar matningen 15,6 % av hoppen over budget (0,99 ms snitt, toppar 235 ms mot 2,67 ms).
 const analyser = createAnalyser(BeatFeed.analyserCfg(cfg));   // EN KÄLLA (r0): analysatorns rutnät sätts av dess klocka (setBeatGrid), aldrig i motorns cfg.beat
@@ -343,8 +343,9 @@ capture.on("recovered", () => logHealth("info", "audio", "ljudinfångningen till
 // 1 Hz-sampling av hälsomåtten (event-loop-lag mäts som schemats egen försening).
 setInterval(() => { if (isLogOn()) health.sample(); }, 1000);   // diagnostik bara vid felsokning
 
-
-capture.start();
+// FÖRST INGÅNGEN, SEDAN INSPELNINGEN (2026-12-26): alsactl och amixer ställde om kodeken medan arecord just hade öppnat den, och
+// arecord dog med Input/output error vid varje start. Väntar högst 2 s (server.ts ROUTING_MAX_MS).
+void ingangKlar.then(() => capture.start());
 
 
 // Shared mode cycler — used by both the physical button and the WS "cycleMode" message,

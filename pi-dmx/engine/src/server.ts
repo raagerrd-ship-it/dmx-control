@@ -47,7 +47,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // The card-level jack switches (Onboard MIC / MIC Jack / AUX Jack) are NOT
 // captured by alsactl and reset to defaults (room mic ON) on every restore —
 // they must be set explicitly after each state load.
-export function applyInputRouting(input: "aux" | "mic") {
+// KLAR när kommandona är körda, och senast efter ROUTING_MAX_MS: motorn väntar på det före första inspelningen (index.ts), och en
+// hängd amixer får aldrig hålla kvar en tyst rigg.
+const ROUTING_MAX_MS = 2000;
+export function applyInputRouting(input: "aux" | "mic"): Promise<void> {
   // Hela analoga kedjan sätts explicit — restore tappar även Aux-amp/mixins.
   const sw = input === "aux"
     ? "amixer -c Zero -q set 'AUX Jack' on; amixer -c Zero -q set 'Onboard MIC' off; amixer -c Zero -q set 'MIC Jack' off; " +
@@ -58,8 +61,14 @@ export function applyInputRouting(input: "aux" | "mic") {
       "amixer -c Zero -q set 'Aux' 41 on; amixer -c Zero -q set 'Mixin PGA' 3; amixer -c Zero -q set 'Mixin Left Aux Left' on; amixer -c Zero -q set 'Mixin Right Aux Right' on"
     : "amixer -c Zero -q set 'Onboard MIC' on; amixer -c Zero -q set 'AUX Jack' off; amixer -c Zero -q set 'MIC Jack' off; " +
       "amixer -c Zero -q set 'Aux' 0 off; amixer -c Zero -q set 'Mixin Left Aux Left' off; amixer -c Zero -q set 'Mixin Right Aux Right' off";
-  spawn("sh", ["-c", `alsactl restore Zero -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
-    .on("error", (e) => console.error("[audioInput] spawn:", (e as Error).message));   // annars kraschar ett spawn-fel hela root-processen
+  return new Promise((klar) => {
+    const t0 = performance.now();
+    const slut = (hur: string): void => { clearTimeout(tak); console.error(`[audioInput] ${hur} ${Math.round(performance.now() - t0)} ms`); klar(); };
+    const tak = setTimeout(() => slut("svarar inte, går vidare efter"), ROUTING_MAX_MS);
+    spawn("sh", ["-c", `alsactl restore Zero -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
+      .on("error", (e) => slut(`spawn: ${(e as Error).message}`))   // annars kraschar ett spawn-fel hela root-processen
+      .on("exit", () => slut("inställd på"));
+  });
 }
 
 export interface ServerDeps {

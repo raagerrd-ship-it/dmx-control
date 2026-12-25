@@ -93,7 +93,7 @@ export class AudioCapture extends EventEmitter {
 
   start() {
     this.stopped = false;
-    this.spawnArecord();
+    if (!this.proc) this.spawnArecord();   // recover() kan ha hunnit före
     if (!this.stallTimer) {
       this.stallTimer = setInterval(() => this.checkStall(), 100);   // se STALL_MS (snabb aterhamtning)
       this.stallTimer.unref?.();
