@@ -15,6 +15,7 @@ export const drift: EffectDef = {
     // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 32 kulörhopp/min i en lugn effekt - klangbruset flyttade sektorn ändå (en hel sektor
     // räckte en ruta) och läget hoppade med centroiden. Nu måste den nya sektorn ligga kvar 4 s, och läget glider (1,5 s).
     if (c.lamp === 0) {   // en gång per ruta, före alla lampor (idx växlar ordning)
+      if (c.now - driftAt > 1000) { driftPos = -1; driftSec = -1; driftCand = -1; }   // ny gång på scenen: börja där klangen är nu
       const dt = Math.max(0, Math.min(0.2, (c.now - driftAt) / 1000)); driftAt = c.now;
       const target = c.frame.centroid * (c.count - 1);
       driftPos = driftPos < 0 ? target : driftPos + (target - driftPos) * Math.min(1, dt / 1.5);

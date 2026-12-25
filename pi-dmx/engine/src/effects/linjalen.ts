@@ -24,6 +24,7 @@ export const linjalen: EffectDef = {
   desc: "Vers: alla lampor andas med basen i en kulör, en löpare i ren kontrastfärg - eller en släckt lampa - går ett steg per slag.",
   render(c) {
     if (c.now !== st.at) {                                              // en gång per ruta: hela raden räknas här
+      if (c.now - st.at > 1000) { st.eSm = 0; st.eHi = 0; st.eLo = 1; st.runK = -1; st.runPeak = 0; st.runLv.fill(0); }   // ny gång på scenen: inget kvar från förra
       const dt = st.at > 0 ? Math.min(0.2, Math.max(0, (c.now - st.at) / 1000)) : 0.025; st.at = c.now;
       const n = Math.max(1, Math.min(64, c.count)); st.n = n; st.out.fill(0, 0, n * 3);
       const presence = Math.min(1, c.frame.levelLong / VOL_REF), kick = c.drum.kick, body = c.bassBody;
