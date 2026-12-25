@@ -517,6 +517,7 @@ export async function startServer(
       beatErr: deps.cfg.beatErr ?? 0,
       mode: deps.getActiveMode(),
       activeIntensity: r3(deps.cfg.activeIntensity),   // vred/slider-position (0..1)
+      mainDb: ljudprogram.mainNu(),   // Main på mixern i dB, null = okänt (ljudprogram.ts, 12-25)
       activeMoment: deps.cfg.moment ?? "fest",   // bröllopsläget: aktiv stund, så alla klienter visar samma
 
       fog: deps.getFogStatus(),     // null när maskinen inte är ansluten

@@ -4,7 +4,7 @@
  * musikens nivå ur analysatorn. Allt det ligger här: tillståndet, de två anropen i den heta vägen och de två rutterna.
  *
  * TA BORT: radera filen, byt `ljudprogram.efter(hopp.analys(ljudprogram.fore(samples)))` mot `hopp.analys(samples)` i index.ts,
- * ta bort `ljudprogram.rutter(app, deps.cfg)` och de två `ljudprogram.stundGar(...)` i server.ts, den i index.ts (fysiska knappar), och importraderna. På sidan (public/index.html): kortet `ljudCard`
+ * ta bort `ljudprogram.rutter(app, deps.cfg)`, fältet `mainDb` i sidans ram och de två `ljudprogram.stundGar(...)` i server.ts, den i index.ts (fysiska knappar), och importraderna. På sidan (public/index.html): kortet `ljudCard`
  * och `kollaLjud`.
  *
  * Heta vägen (fore, efter): en jämförelse och två additioner per hopp, inget skräp.
@@ -16,6 +16,7 @@
  *   pi-dmx-karaoke@pa/av körs en gång när kvällens stund blir eller slutar vara karaoke (mikrofonernas effekt i mixern).
  *   pi-dmx-diskant       diskanten sänks av sig själv. Av som standard, slås på och av från /setup och minns det över omstart.
  *   pi-dmx-monitor       mixerns Monitor (boxens ingång) ställs av sig själv mot den låsta ingångsnivån (12-22, monitorvakt.mjs). Som diskanten.
+ *   pi-dmx-main          Main på mixern avläses ur ljudet (12-25, main.mjs). En mätning per start, startas medan sidan är öppen (mainNu, fältet mainDb i sidans ram).
  * Om de går syns på mapparna systemd skapar åt dem under /run (ingen process startas för att fråga).
  * KRÄVER MIXERN (ägaren 12-14: "karaoke skall ju bara fungera om den har kontakt med Flow 8", "även diskantautomatiken"): utan mixer
  * i USB går stunden karaoke inte att välja (stundGar) och diskanten inte att slå på. Försvinner mixern medan karaoke gäller ändras
@@ -52,9 +53,32 @@ const lasNiva = () => {
   return { db, tyst: senaste ? senaste.silent : true };
 };
 
+// MAIN PÅ MIXERN (12-25, ägaren: "veta vad main output står på just nu", "på vänster sidan på högtalarna också"): modulen main.mjs
+// (kalibrering/) mäter en gång per start och skriver { db, skal, at } i /run/pi-dmx-main/main.json. Här hålls bara det senaste svaret.
+// mainNu() anropas när sidans ram byggs (bara medan någon har sidan öppen): en jämförelse per anrop, och varannan sekund läses filen
+// och en ny mätning startas om svaret är äldre än 4 s. Ingen sida öppen = ingenting läses och ingenting startas.
+// db = Main i dB, null = okänt (mainSkal: "ingen mixer", "monitorvakten av", "tyst", "ingången klipper", "ingen signal på USB",
+// "upptagen", "motorn svarar inte"). Ett svar äldre än 20 s lämnas som okänt, så att sidan aldrig visar en gammal siffra som ny.
+const MAIN_FIL = "/run/pi-dmx-main/main.json", MAIN_FRAGA = 2000, MAIN_NY = 4000, MAIN_GAMMAL = 20000;
+let mainDb: number | null = null, mainSkal: string | null = "mäter", mainAt = 0, mainFragad = 0;
+async function mainHamta(): Promise<void> {
+  if (!(await mixerFinns())) { mainDb = null; mainSkal = "ingen mixer"; mainAt = Date.now(); return; }
+  try {
+    const m = JSON.parse(await readFile(MAIN_FIL, "utf8")) as { db?: unknown; skal?: unknown; at?: unknown };
+    if (typeof m.at === "number") { mainDb = typeof m.db === "number" ? m.db : null; mainSkal = typeof m.skal === "string" ? m.skal : null; mainAt = m.at; }
+  } catch { /* ingen mätning än */ }
+  if (Date.now() - mainAt > MAIN_NY) systemctl("start", "--no-block", "pi-dmx-main");
+}
+
 export const ljudprogram = {
   /** Går stunden att välja nu? Karaoke kräver mixern i USB. Att lämna karaoke (tryck på aktiv stund = fest) går alltid. */
   stundGar(cfg: { moment?: string }, m: unknown): boolean { return m !== "karaoke" || cfg.moment === "karaoke" || mixerNu(); },
+  /** Main på mixern i dB till sidans ram, null = okänt (se MAIN PÅ MIXERN ovan). Håller avläsningen igång medan någon frågar. */
+  mainNu(): number | null {
+    const nu = Date.now();
+    if (nu - mainFragad > MAIN_FRAGA) { mainFragad = nu; void mainHamta(); }
+    return nu - mainAt <= MAIN_GAMMAL ? mainDb : null;
+  },
   /** Före analysatorn: hoppet nollas medan mätsvepet gäller (se tyst). Lämnar samma buffert tillbaka. */
   fore(hopp: Float32Array): Float32Array {
     if (tystTill !== 0) { if (Date.now() < tystTill) hopp.fill(0); else tystTill = 0; }   // mätsvepet (se tyst)
@@ -77,6 +101,8 @@ export const ljudprogram = {
     app.get("/api/ljud", async () => ({ mixer: await mixerFinns(), kalibrering: await finns("/run/pi-dmx-ljud"), diskant: await finns("/run/pi-dmx-diskant"), monitor: await finns("/run/pi-dmx-monitor") }));
     app.post("/api/ljud/kalibrering", async () => { systemctl("start", "--no-block", "pi-dmx-ljud"); return { ok: true }; });
     app.post("/api/ljud/diskant", async (req, reply) => { const pa = (req.body as Record<string, unknown> | null)?.pa === true; if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "diskanten kräver mixern (Flow 8) i USB" }); systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-diskant"); return { ok: true, diskant: pa }; });
+    // MAIN PÅ MIXERN (12-25, se mainNu): samma svar som sidan får i sin ram, med skälet när värdet är okänt. För prov och felsökning.
+    app.get("/api/ljud/main", async () => { const db = ljudprogram.mainNu(); return { db, skal: db === null ? (Date.now() - mainAt > MAIN_GAMMAL ? "mäter" : mainSkal) : null, alder: mainAt ? Math.round((Date.now() - mainAt) / 100) / 10 : null }; });
     app.post("/api/ljud/monitor", async (req, reply) => { const pa = (req.body as Record<string, unknown> | null)?.pa === true; if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "monitorn kräver mixern (Flow 8) i USB" }); systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-monitor"); return { ok: true, monitor: pa }; });
     // KARAOKE: en gång i sekunden ses om stunden blivit eller slutat vara karaoke (en jämförelse, inget skräp), och då körs
     // karaokemodulen en gång. Vid start är stunden alltid fest (index.ts), så inget körs då.

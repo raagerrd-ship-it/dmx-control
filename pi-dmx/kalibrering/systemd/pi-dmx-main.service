@@ -1,0 +1,24 @@
+[Unit]
+Description=Main pa Flow 8 avlases ur ljudet, en matning per start (main.mjs)
+# PA BEGARAN (2026-12-25, agaren: "veta vad main output star pa just nu"): motorn startar den nar boxens sida fragar
+# (GET /api/ljud/main), aldrig annars. En matning tar cirka 4 s och programmet slutar sedan. Ingen [Install].
+After=audio-dmx-engine.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pi-dmx-ljud
+ExecStart=/opt/node24/bin/node --max-old-space-size=24 main.mjs
+TimeoutStartSec=15
+MemoryMax=64M
+# Svaret ligger kvar i /run/pi-dmx-main/main.json mellan matningarna (motorn laser det dar).
+RuntimeDirectory=pi-dmx-main
+RuntimeDirectoryPreserve=yes
+# Start och slut var femte sekund medan sidan ar oppen ska inte fylla journalen.
+LogLevelMax=warning
+
+# KARNA 0 och lag prioritet, som kalibreringen (pi-dmx-ljud.service): aldrig pa motorns karnor.
+CPUAffinity=0
+Nice=10
+IOSchedulingClass=idle
+
+User=root
