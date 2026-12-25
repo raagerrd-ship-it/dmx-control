@@ -198,7 +198,6 @@ export async function startServer(
   app.get("/api/pin", async (req) => pin.status(req.headers.cookie));
   const pinSvar = (reply: any, r: { kaka: string } | { fel: string }) => "fel" in r ? reply.code(400).send({ ok: false, error: r.fel }) : reply.header("set-cookie", r.kaka).send({ ok: true });
   app.post("/api/pin", async (req, reply) => pinSvar(reply, pin.oppna((req.body as Record<string, unknown> | null)?.kod, req.socket.remoteAddress ?? "")));
-  app.post("/api/pin/ny", async (req, reply) => pinSvar(reply, pin.satt((req.body as Record<string, unknown> | null)?.kod)));   // byt kod, bara ägaren
   await app.register(fastifyStatic, {
     root: join(__dirname, "..", "public"),
     prefix: "/",
@@ -206,7 +205,7 @@ export async function startServer(
   // Ägar-/setup-sida: samma app, men fixture-/system-/wifi-sektionerna avslöjas
   // bara här (klienten kollar /setup i URL:en). Hyresgäster använder "/". Utan ägarens kod visas sidan som frågar efter den.
   app.get("/setup", (req, reply) => pin.agare(req.headers.cookie, req.socket.remoteAddress) ? reply.header("cache-control", "no-store").sendFile("index.html")
-    : reply.header("cache-control", "no-store").type("text/html; charset=utf-8").send(pinSida(pin.status(undefined).satt)));
+    : reply.header("cache-control", "no-store").type("text/html; charset=utf-8").send(pinSida));
 
   // CAPTIVE PORTAL: när en telefon/laptop ansluter till Pi-AP:n gör OS:et en
   // "internet-koll" mot en känd URL. DNS på AP:n (dnsmasq-shared.d) pekar ALLA

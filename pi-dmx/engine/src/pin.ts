@@ -9,11 +9,14 @@
  *
  * KODEN LIGGER BARA PÅ BOXEN, i pin.json bredvid config.json: aldrig i repot, i configen, i exporten eller i det som skickas till sidan.
  * Filen håller en slumpad hemlighet och kodens avtryck. Kakan är tiden den går ut, signerad med hemligheten, så den klarar en omstart.
- * GLÖMD KOD: radera filen över ssh (sudo rm /var/lib/audio-dmx-engine/pin.json) och öppna /setup, som då ber om en ny. Ingen omstart.
+ * KODEN GÅR INTE ATT ÄNDRA FRÅN SIDAN (ägaren 12-25: "ingen skall ju ändra den?"). Den sätts på boxen över ssh, utan omstart:
+ *   sudo /opt/node24/bin/node /opt/audio-dmx-engine/dist/pin.js <4 till 8 siffror>
+ * Saknas filen är ägarens del låst för alla tills det är gjort.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const FIL = join(dirname(process.env.CONFIG_PATH ?? "/var/lib/audio-dmx-engine/config.json"), "pin.json");
 const KAKA = "agare", GALLER_S = 12 * 3600;
@@ -58,32 +61,33 @@ export const pin = {
   },
   /** GET /api/pin. Bara kakan räknas här: ljudprogrammet frågar åt en telefon, från 127.0.0.1. */
   status: (cookie: string | undefined) => ({ satt: las() !== null, agare: kakaGiltig(cookie) }),
-  /** Skriv koden. Finns ingen än blir den här boxens kod. Svar: kakan, eller felet. */
+  /** Skriv koden. Svar: kakan, eller felet. */
   oppna(kod: unknown, ip: string): { kaka: string } | { fel: string } {
     const nu = Date.now(), f = fel.get(ip);
     if (f && f.till > nu) return { fel: `För många försök. Vänta ${Math.ceil((f.till - nu) / 60_000)} min.` };
-    const l = las(); if (!l) return pin.satt(kod);
+    const l = las(); if (!l) return { fel: "Ingen kod är satt på boxen" };
     if (typeof kod === "string" && lika(hmac(l.hemlighet, "pin " + kod), l.pin)) { fel.delete(ip); return { kaka: nyKaka(l) }; }
     const n = (f?.n ?? 0) + 1;
     if (fel.size > 500) fel.clear();
     fel.set(ip, n >= FORSOK ? { n: 0, till: nu + VILA_MS } : { n, till: 0 });
     return { fel: "Fel kod" };
   },
-  /** Ny kod. Hemligheten byts också, så alla andra telefoner måste skriva den nya. */
-  satt(kod: unknown): { kaka: string } | { fel: string } {
-    if (typeof kod !== "string" || !/^\d{4,8}$/.test(kod)) return { fel: "Koden ska vara 4 till 8 siffror" };
+  /** Sätt boxens kod (kommandot sist i filen). Hemligheten byts också, så alla telefoner måste skriva koden igen. */
+  satt(kod: string): void {
+    if (!/^\d{4,8}$/.test(kod)) throw new Error("koden ska vara 4 till 8 siffror");
     const hemlighet = randomBytes(32).toString("hex"), l: Las = { hemlighet, pin: hmac(hemlighet, "pin " + kod) };
     mkdirSync(dirname(FIL), { recursive: true });
     writeFileSync(FIL + ".tmp", JSON.stringify(l), { mode: 0o600 }); renameSync(FIL + ".tmp", FIL);
-    return { kaka: nyKaka(l) };
   },
 };
 
 /** Sidan som visas på /setup tills koden är skriven. Ligger här och inte i public/: utläggningen skickar bara index.html därifrån. */
-export const pinSida = (satt: boolean): string => `<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0f"><title>Ägarens kod</title><style>
+export const pinSida = `<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0f"><title>Ägarens kod</title><style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0a0f;color:#e8e8f0;font:16px -apple-system,system-ui,sans-serif}form{max-width:20rem;margin:0 auto;padding:22vh 20px 0;display:grid;gap:12px;text-align:center}
 h1{margin:0;font-size:20px}p{margin:0;color:#9090a8;font-size:14px;line-height:1.4}#fel{color:#ffb020;min-height:20px}input{height:60px;border:0;border-radius:16px;background:rgba(255,255,255,.07);color:inherit;font:600 28px system-ui;text-align:center;letter-spacing:.3em;min-width:0;width:100%}
 button{height:52px;border:0;border-radius:16px;background:#40e0a0;color:#0a0a0f;font:600 16px system-ui}a{color:#9090a8;padding:12px}:focus-visible{outline:2px solid #40e0a0;outline-offset:2px}</style></head><body>
-<form id="f"><h1>${satt ? "Ägarens kod" : "Välj en kod"}</h1><p id="hjalp">${satt ? "Gäller i 12 timmar på den här telefonen." : "4 till 8 siffror. Koden låser inställningarna, gästsidan är öppen som förut."}</p>
-<input id="kod" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Kod" aria-describedby="hjalp fel" autofocus><p id="fel" role="alert"></p><button>${satt ? "Öppna" : "Spara koden"}</button><a href="/">Till gästsidan</a></form>
+<form id="f"><h1>Ägarens kod</h1><p id="hjalp">Gäller i 12 timmar på den här telefonen.</p>
+<input id="kod" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Kod" aria-describedby="hjalp fel" autofocus><p id="fel" role="alert"></p><button>Öppna</button><a href="/">Till gästsidan</a></form>
 <script>document.getElementById("f").onsubmit=async(e)=>{e.preventDefault();const k=document.getElementById("kod"),f=document.getElementById("fel");f.textContent="";try{const r=await(await fetch("/api/pin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kod:k.value})})).json();if(r.ok)return location.reload();f.textContent=r.error}catch{f.textContent="Ingen kontakt med boxen"}k.value="";k.focus()}</script></body></html>`;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) { pin.satt(process.argv[2] ?? ""); process.stdout.write("koden är satt\n"); }

@@ -242,7 +242,6 @@
       <div data-p="box" data-f="System">
         <div class="rad"><span>Lamporna</span><em id="boxDmx"></em></div>
         <div class="rad"><span>Version</span><em id="engVer">–</em></div>
-        <div class="rad"><span>Ägarens kod<small>Gäller i 12 timmar per telefon</small></span></div><div class="kn"><button id="btnPin">Byt kod</button></div>
         <div class="kn"><button id="btnCfgExport">Exportera</button><button id="btnCfgImport">Importera</button><input type="file" id="cfgImportFile" accept="application/json,.json" hidden></div>
         <details><summary>Systemlogg</summary><div class="kn"><button id="btnHealthRefresh">Uppdatera</button><button id="btnHealthDownload">Ladda ner</button></div><div id="healthLogList">Laddar</div></details>
         <div class="kn"><button id="btnFactory" class="fara">Fabriksåterställning</button></div>
@@ -1042,11 +1041,6 @@ wifiForgetBtn.onclick = async () => {
 };
 
 // ---- Ägarens kod + fabriks-reset ------------------------------------------
-document.getElementById("btnPin").onclick = async () => {
-  const kod = prompt("Ny kod, 4 till 8 siffror. Alla andra telefoner måste sedan skriva den nya."); if (kod === null) return;
-  const r = await fetch("/api/pin/ny", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kod }) }).then((r) => r.json()).catch(() => ({ error: "Ingen kontakt med boxen" }));
-  rigg.sag(r.ok ? "Koden är bytt" : r.error);
-};
 // Koden kan ha gått ut medan telefonen låg i fickan: fråga när sidan tas fram igen.
 if (OWNER_MODE) document.addEventListener("visibilitychange", () => { if (!document.hidden) fetch("/api/pin").then((r) => r.json()).then((p) => { if (!p.agare && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.reload(); }).catch(() => {}); });
 
