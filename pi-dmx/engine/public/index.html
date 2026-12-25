@@ -207,6 +207,7 @@
       <div data-p="ljud" data-f="Nivå">
         <div class="mat" id="levelBarWrap"><div class="zon" id="calZone"></div><div class="fyll" id="levelBar" style="width:0"></div><div class="last" id="calMark" hidden></div><div class="strack" id="calPeak" hidden></div></div>
         <div class="cal-hint" id="calHint"></div>
+        <div class="rad" id="mainRad" hidden><span>Mixerns huvudvolym</span><em id="mainVal"></em></div>
         <div class="rad"><span>Topp</span><em id="levelVal">–</em></div>
         <div class="rad"><span>Takt</span><em id="bpmVal">–</em></div>
       </div>
@@ -642,9 +643,15 @@ function syncRingUi(r) {
   bind("ringFade",  "ringFadeV",  " ms",(v) => Math.round(Number(v)));
 })();
 
+let mainTxt = "";   // mixerns huvudvolym som text, tom när boxen inte vet den
+function visaMain(db) {
+  mainTxt = db == null ? "" : (db > 0 ? "+" : "") + String(db).replace("-", "\u2212").replace(".", ",") + " dB";
+  document.getElementById("mainRad").hidden = !mainTxt; document.getElementById("mainVal").textContent = mainTxt;
+}
 let ljudRad = "";   // det statusraden överst säger när allt fungerar
 function applyFrame(f) {
   if (f.activeMoment && f.activeMoment !== curMoment) setMomentUi(f.activeMoment);
+  visaMain(f.mainDb);
   // LJUDNIVÅ = INGÅNGENS TOPPNIVÅ, samma mätare och skala som Ingångsnivå-kortet (ägaren 11-13: "mätarna visar olika ... lika släpande
   // som nedre så det är enkelt för gästerna att justera"). Stapeln = senaste kvartssekundens topp, ljusa strecket = högsta toppen de
   // senaste 3 s, gröna zonen = ±3 dB runt den LÅSTA nivån (gula strecket). Utan låsning: den allmänna zonen -14..-3 dBFS.
@@ -1273,7 +1280,7 @@ const mitten = () => ["x", "z"].map((k) => { const v = objs.map((o) => o[k]); re
 /** Kameran i vinkeln v, riktad mot mitten av alla saker och så nära att alla får plats under knapparna. */
 function helVy(v) {
   const spara = cam, [mx, mz] = mitten(), m = cam = { a: v.a, p: v.p, d: 600, t: [mx, 110, mz] }, kant = 26, topp = 100, botten = 34;
-  const pts = objs.flatMap((o) => o.typ === "st" ? [[-60, o.h], [60, o.h], [-60, 0], [60, 0]].map(([d, y]) => [o.x + d * Math.cos(o.rot), y, o.z + d * Math.sin(o.rot)]) : [-1, 1].flatMap((s) => [0, o.typ === "ht" ? BAS[1] + TOPP[1] : planH(o) + 33].map((y) => [o.x + s * (o.typ === "ht" ? 28 : 22), y, o.z])));
+  const pts = objs.flatMap((o) => o.typ === "st" ? [[-60, o.h], [60, o.h], [-60, 0], [60, 0]].map(([d, y]) => [o.x + d * Math.cos(o.rot), y, o.z + d * Math.sin(o.rot)]) : [-1, 1].flatMap((s) => [0, o.typ === "ht" ? BAS[1] + TOPP[1] : planH(o) + 33].map((y) => [o.x + s * (o.typ !== "ht" ? 22 : s < 0 && o.id === "HV" ? 88 : 28), y, o.z])));
   for (let n = 0; n < 12; n++) {   // skjut bilden till mitten och ändra avståndet tills de yttersta punkterna precis får plats
     stallKamera(); const q = pts.map(kam), x = q.map((c) => c[0] / c[2]), y = q.map((c) => c[1] / c[2]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y);
     const sx = (x0 + x1) / 2 * m.d, sy = ((y0 + y1) / 2 - (botten - topp) / 2 / F) * m.d; for (const i of [0, 1, 2]) m.t[i] += R[i] * sx + U[i] * sy;
@@ -1384,6 +1391,13 @@ function ritaRok(t) {
     const p = pr([o.x + Math.sin(w) * 90 * sp, 14 + 95 * sp * (.4 + .6 * (i % 5) / 4), o.z - 12 - 190 * sp * (.5 + .5 * (i % 3) / 2)]); if (!p) continue;
     const r = F * (12 + 62 * sp) / p[2], a = .12 * Math.max(0, 1 - u / 4.6), gr = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); gr.addColorStop(0, `rgba(215,215,235,${a})`); gr.addColorStop(1, "rgba(215,215,235,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
   }
+}
+/** Mixerns huvudvolym, till vänster om den högtalare som står längst till vänster i bilden. */
+function ritaMain() {
+  if (!mainTxt || placerar) return; const kanter = ["HV", "HH"].flatMap((id) => { const o = obj(id); return [-28, 28].flatMap((x) => [-BAS[2] / 2, BAS[2] / 2].map((z) => pr([o.x + x, BAS[1] + 60, o.z + z]))); }).filter(Boolean);
+  if (!kanter.length) return; const k = kanter.reduce((v, p) => p[0] < v[0] ? p : v);
+  ctx.font = "600 15px system-ui"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "#0a0a0f"; ctx.fillStyle = "#e8e8f0";
+  const x = Math.max(ctx.measureText(mainTxt).width + 6, k[0] - 8); ctx.strokeText(mainTxt, x, k[1]); ctx.fillText(mainTxt, x, k[1]);
 }
 /** SKYLTARNA: namnen på det som går att öppna. */
 function ritaSkyltar() {
@@ -1509,6 +1523,7 @@ function rita(nu) {
   if (placerar && OWNER_MODE) ritaNummer(nummer);   // igen, så att ett tal som inte får plats aldrig täcker ett lampnummer
   if (h.vrid) { knopp(h.vrid, "vrid"); if (vald.rot) etikett(h.vrid[0], h.vrid[1] + 26, Math.round(vald.rot * 180 / Math.PI) + "°"); }
   if (h.hojd) { knopp(h.hojd, "hojd"); etikett(h.hojd[0], h.hojd[1] - 27, vald.h + " cm"); }
+  if (!panel || panel.typ === "guide" || panel.typ === "ljud") ritaMain();
   if (!placerar && !mal && (!panel || panel.typ === "guide")) ritaSkyltar();
   if (rorSig || puffT.length) om();
 }
