@@ -89,9 +89,21 @@ export class DmxInput implements InputBlock<DmxInfo> {
     const satt = i.ord.every((f) => fxs[f].lage), mitt = satt ? 0 : (cm[0] + cm[n - 1]) / 2, hv = cfg.rum?.HV ?? { x: -200, z: 0 }, hh = cfg.rum?.HH ?? { x: 200, z: 0 };
     const d = cm.map((x, p) => { const z = satt ? fxs[i.ord[p]].lage!.z : -40; return Math.min(Math.hypot(x - mitt - hv.x, z - hv.z), Math.hypot(x - mitt - hh.x, z - hh.z)); });
     const nara = Math.min(...d), bort = Math.max(...d) - nara; i.hog = Float64Array.from(d, (v) => bort > 0 ? (v - nara) / bort : 0);
-    // GRANNARNA: ett mellanrum tydligt bredare än det smalaste skiljer två grupper. Jämna avstånd = par.
-    let smal = Infinity; for (let p = 1; p < n; p++) smal = Math.min(smal, l[p] - l[p - 1]);
-    const g = new Float64Array(n); let k = 0; for (let p = 1; p < n; p++) { if (l[p] - l[p - 1] > smal * 1.3) k++; g[p] = k; }
+    // GRANNARNA, på verkliga avstånd i cm (i rummet när alla är placerade, så att två lampor över varandra inte blir noll isär):
+    // ett mellanrum tydligt bredare än det smalaste, eller över LUCKA_CM, skiljer två grupper. Jämna avstånd = par.
+    const mellan = (p: number): number => {
+      if (!satt) return cm[p] - cm[p - 1];
+      const a = fxs[i.ord[p - 1]].lage!, b = fxs[i.ord[p]].lage!;
+      return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+    };
+    let smal = Infinity;
+    for (let p = 1; p < n; p++) if (mellan(p) > 0) smal = Math.min(smal, mellan(p));
+    const g = new Float64Array(n);
+    let k = 0;
+    for (let p = 1; p < n; p++) {
+      if (mellan(p) > Math.min(LUCKA_CM, smal * 1.3)) k++;
+      g[p] = k;
+    }
     if (k === 0) for (let p = 0; p < n; p++) g[p] = p >> 1;
     i.granne = g; i.grannar = n > 0 ? g[n - 1] + 1 : 1;
   }
