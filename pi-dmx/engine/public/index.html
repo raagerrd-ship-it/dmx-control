@@ -1197,6 +1197,7 @@ const RING = 75, OK = "#40e0a0", STILLA = matchMedia("(prefers-reduced-motion: r
 const HEM = { a: -0.24, p: 0.3, d: 610, t: [0, 138, 0] }, VYUPP = { a: 0, p: 1.555, d: 640, t: [0, 95, 0] };
 const RUM = { HV: [-200, 0], HH: [200, 0], R: [0, 110], BOX: [0, -40] };   // tills ägaren har placerat dem
 const cv = $("cv"), ctx = cv.getContext("2d");
+const flyttbar = (o) => OWNER_MODE || o.typ === "st" || o.typ === "ht";   // gästen flyttar ställningar och högtalare, ägaren allt
 let objs = [], cam = { ...HEM, t: [...HEM.t] }, sel = null, placerar = false, panel = null;   // panel = { typ, o: sakens id, flik }
 let plats = null, skrivet = "", fore = 0;   // plats = enheten vars ID ställs { f: i lamplistan, -1 = rökmaskinen }, skrivet = siffrorna hittills, fore = ID:t när enheten valdes
 let W = 0, H = 0, F = 0, C, R, U, Fw, guider = [], skyltar = [], rorSig = false, malCam = null, forraT = 0;
@@ -1235,10 +1236,10 @@ function skrivLage() {
   const a = obj("HV"), b = obj("HH"), mx = Math.round((a.x + b.x) / 2), mz = Math.round((a.z + b.z) / 2);
   for (const o of objs) { o.x -= mx; o.z -= mz; } cam.t[0] -= mx; cam.t[2] -= mz; if (malCam) { malCam.t[0] -= mx; malCam.t[2] -= mz; }
   skrivLampor();
-  rum = Object.fromEntries(objs.filter((o) => RUM[o.id]).map((o) => [o.id, { x: o.x, z: -o.z }])); send({ type: "setRum", rum });
+  rum = { ...rum, ...Object.fromEntries(objs.filter((o) => RUM[o.id]).map((o) => [o.id, { x: o.x, z: -o.z }])) }; send({ type: "setRum", rum });
   const st = objs.filter((o) => o.typ === "st"), v = st.length === 2 && st[1].x !== st[0].x ? (st[1].x < st[0].x ? "B" : "A") : vanster;
   if (v !== vanster) { vanster = v; send({ type: "setStallningVanster", value: v }); }   // ljusets ordning följer var ställningarna står
-  markDirty();
+  if (OWNER_MODE) markDirty(); else { send({ type: "setLage", lage: fxDraft.map((fx) => fx.lage ?? null) }); rigg.config(); }
 }
 function skrivLampor() { for (const o of objs) o.f?.forEach((f, i) => { const P = o.typ === "st" ? lampPos(o, i) : [o.x, o.h, o.z]; fxDraft[f].lage = { x: Math.round(P[0]), y: Math.round(P[1]), z: Math.round(-P[2]) }; }); }
 
@@ -1482,7 +1483,7 @@ function rita(nu) {
     const [dx, dy] = prov.find(([x, y]) => upptaget.every((u) => Math.abs(u[0] - p[0] - x) > u[2] + b || Math.abs(u[1] - p[1] - y) > u[3] + 7)) ?? prov[0];
     ctx.fillText(txt, p[0] + dx, p[1] + dy); upptaget.push([p[0] + dx, p[1] + dy, b, 7]);
   }
-  if (placerar) ritaNummer(nummer);   // igen, så att ett tal som inte får plats aldrig täcker ett lampnummer
+  if (placerar && OWNER_MODE) ritaNummer(nummer);   // igen, så att ett tal som inte får plats aldrig täcker ett lampnummer
   if (h.vrid) { knopp(h.vrid, "vrid"); if (vald.rot) etikett(h.vrid[0], h.vrid[1] + 26, Math.round(vald.rot * 180 / Math.PI) + "°"); }
   if (h.hojd) { knopp(h.hojd, "hojd"); etikett(h.hojd[0], h.hojd[1] - 27, vald.h + " cm"); }
   if (!placerar && !mal && (!panel || panel.typ === "guide")) ritaSkyltar();
@@ -1495,6 +1496,7 @@ const lage = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - 
 function traff(sx, sy) {
   let bast = null, bd = 40;
   for (const o of objs) {
+    if (placerar && !flyttbar(o)) continue;
     const pts = o.typ === "st" ? [[o.x, o.h, o.z], [o.x, o.h / 2, o.z], [o.x, 0, o.z], ...o.f.map((_, i) => lampPos(o, i))] : [[o.x, planH(o), o.z]];
     for (const P of pts) { const p = pr(P); if (!p) continue; const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; bast = o; } }
   }
@@ -1605,7 +1607,7 @@ $("innehall").addEventListener("click", (e) => {
 });
 function menyn(pa) { $("meny").classList.toggle("oppen", pa); $("oppna").setAttribute("aria-expanded", pa); if (!pa && plats) valjEnhet(null); visa(); }
 $("oppna").onclick = () => { menyn(!$("meny").classList.contains("oppen")); om(); };
-function placera(pa, id) { if (panel) stang(); placerar = pa; sel = pa ? id ?? objs[0].id : null; menyn(pa && !rad().length); visaAllt(); }
+function placera(pa, id) { if (panel) stang(); placerar = pa; sel = pa ? id ?? objs[0].id : null; menyn(pa && OWNER_MODE && !rad().length); visaAllt(); }
 
 // ---------- PANELERNA: delarna står färdiga i sidan (data-p, data-f), här väljs vilken som syns ----------
 const FLIKAR = { lampa: () => arLampa(fxDraft[valdLampa]) ? ["Ljus", "Enhet", "Kanaltest"] : ["Enhet"], show: () => ["Färger", "Nivå", "Tider", "Effekter"], ljud: () => OWNER_MODE ? ["Nivå", "Ingången", "Rummet", "Mixern"] : ["Nivå", "Rummet"], box: () => ["System", "WiFi", "Inspelning", ...($("ringCard").hidden ? [] : ["Vredet"])] };
@@ -1632,8 +1634,8 @@ function oppna(typ, mer = {}) {
 function stang() { lamna(); panel = null; visaAllt(); }
 function visaAllt() {
   const start = !panel && !placerar, guide = panel?.typ === "guide";
-  $("dock").hidden = !start && !guide; $("panel").hidden = !panel; $("meny").hidden = !placerar;
-  for (const [id, syns] of [["logga", start], ["lage", start], ["allt", OWNER_MODE && !placerar && panel?.typ !== "allt"], ["flytta", OWNER_MODE && start], ["hjalp", !OWNER_MODE && start], ["klar", placerar], ["vy", !panel]]) $(id).hidden = !syns;
+  $("dock").hidden = !start && !guide; $("panel").hidden = !panel; $("meny").hidden = !placerar || !OWNER_MODE;
+  for (const [id, syns] of [["logga", start], ["lage", start], ["allt", OWNER_MODE && !placerar && panel?.typ !== "allt"], ["flytta", start], ["hjalp", !OWNER_MODE && start], ["klar", placerar], ["vy", !panel]]) $(id).hidden = !syns;
   $("titel").textContent = ""; panelen(); visa(); flygTill(kameraFor()); visaVy(false);
 }
 $("pStang").onclick = () => { if (panel.typ === "guide") guidad(); stang(); };

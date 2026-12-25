@@ -620,6 +620,10 @@ export async function startServer(
           } else if (msg.type === "setFixtures" && Array.isArray(msg.fixtures)) {
             const cleaned = sanitizeFixtures(msg.fixtures);
             if (cleaned) { deps.cfg.fixtures = lamporForst(cleaned); stopIdentify(); }
+          } else if (msg.type === "setLage" && Array.isArray(msg.lage) && msg.lage.length === deps.cfg.fixtures.length) {
+            // Gästens flytt i 3D-bilden (ägaren 12-25): bara lägena. ID, namn, typ och kalibrering tas ur boxens egen lista.
+            const cleaned = sanitizeFixtures(deps.cfg.fixtures.map((fx, i) => ({ ...fx, lage: msg.lage[i] ?? fx.lage })));
+            if (cleaned) deps.cfg.fixtures = cleaned;
           } else if (msg.type === "setRum" && msg.rum && typeof msg.rum === "object") {
             const rum: NonNullable<EngineConfig["rum"]> = {};   // 3D-bildens saker på golvet (config.ts rum), hela cm inom 50 m
             for (const k of RUM_SAKER) { const p = msg.rum[k]; if (p && [p.x, p.z].every((v) => typeof v === "number" && Math.abs(v) <= 5000)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) }; }
