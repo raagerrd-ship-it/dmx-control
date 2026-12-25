@@ -534,11 +534,11 @@ function renderCategories() {
   curPlaying = "";   // tvinga om-markering av körande rad efter ombygge
 }
 
-let rum = {}, vanster = "A";   // sakernas platser (config.ts rum) och ställningen till vänster
+let rum = {}, vanster = "A", vinkel = {};   // sakernas platser (config.ts rum), ställningen till vänster och lampornas vinkel per ställning
 function applyConfig(cfg) {
   curFixtures = Array.isArray(cfg.fixtures) ? cfg.fixtures : [];
   curRotation = cfg.rotation || {};
-  curMode = cfg.mode || "smart"; rum = cfg.rum || {}; vanster = cfg.stallningVanster === "B" ? "B" : "A";
+  curMode = cfg.mode || "smart"; rum = cfg.rum || {}; vinkel = cfg.vinkel || {}; vanster = cfg.stallningVanster === "B" ? "B" : "A";
   renderCategories();
   // Reglaget speglar motorns activeIntensity (vredet eller en annan telefon kan ha ändrat den).
   ljusStopp = Math.max(3, Math.min(10, Math.round(10 * Math.sqrt(cfg.utTak ?? 1))));
@@ -1228,6 +1228,11 @@ const spann = (o) => o.typ === "st" ? HOJD : [0, 300];   // höjden som går att
 const off = (p) => { const m = lampMatt?.platsCm ?? [0, 30, 80, 110]; return (m[p - 1] ?? m[3] + 30 * (p - 4)) - m[3] / 2; };
 const lampPos = (o, i) => { const d = off(o.p[i]); return [o.x + d * Math.cos(o.rot), o.h - LAMP_UNDER, o.z + d * Math.sin(o.rot)]; };
 const uppifran = () => cam.p > 1.2;
+/** Lampornas vinkel i grader, 0 = rakt ner, 90 = rakt fram. Tills den ställts lyser de 140 cm framför ställningen. */
+const lutning = (o) => o.v ?? Math.atan2(140, o.h - LAMP_UNDER) * 180 / Math.PI;
+/** Punkten k cm bort längs strålen från P. */
+const langs = (o, P, k, v = lutning(o)) => { const w = v * Math.PI / 180, u = k * Math.sin(w); return [P[0] + u * Math.sin(o.rot), P[1] - k * Math.cos(w), P[2] - u * Math.cos(o.rot)]; };
+const vinkelGrepp = (o, v) => pr(langs(o, [o.x, o.h - LAMP_UNDER, o.z], 110, v));
 
 // ---------- SAKERNA: ur lamplistan (plats, lage) och rummet (rum) ----------
 /** Ställningens läge ur lampornas: första och sista lampan ger vridningen, medel ger mitten. Utan lägen: bredvid varandra. */
@@ -1244,7 +1249,7 @@ function bygg(behall) {
   for (const s of ["A", "B"]) {
     const f = lampor.filter((n) => platsAv(fxDraft, n).stallning === s).sort((a, b) => platsAv(fxDraft, a).plats - platsAv(fxDraft, b).plats || a - b), p = f.map((n) => platsAv(fxDraft, n).plats);
     if (!f.length) continue; const g = behall && gamla.find((o) => o.id === s);
-    objs.push({ id: s, typ: "st", namn: "Ställning " + s, f, p, ...(g ? { x: g.x, z: g.z, h: g.h, rot: g.rot } : stallLage(s, f, p)) });
+    objs.push({ id: s, typ: "st", namn: "Ställning " + s, f, p, v: vinkel[s], ...(g ? { x: g.x, z: g.z, h: g.h, rot: g.rot } : stallLage(s, f, p)) });
   }
   const sak = (id, typ, namn) => { const r = rum[id]; objs.push({ id, typ, namn, x: r ? r.x : RUM[id][0], z: r ? -r.z : RUM[id][1] }); };
   sak("HV", "ht", "Vänster högtalare"); sak("HH", "ht", "Höger högtalare"); if (fogEnabled.checked) sak("R", "rok", "Rökmaskin"); sak("BOX", "box", "Boxen");
@@ -1258,6 +1263,7 @@ function skrivLage() {
   rum = { ...rum, ...Object.fromEntries(objs.filter((o) => RUM[o.id]).map((o) => [o.id, { x: o.x, z: -o.z }])) }; send({ type: "setRum", rum });
   const st = objs.filter((o) => o.typ === "st"), v = st.length === 2 && st[1].x !== st[0].x ? (st[1].x < st[0].x ? "B" : "A") : vanster;
   if (v !== vanster) { vanster = v; send({ type: "setStallningVanster", value: v }); }   // ljusets ordning följer var ställningarna står
+  if (st.some((o) => o.v !== vinkel[o.id])) { vinkel = Object.fromEntries(st.map((o) => [o.id, o.v])); send({ type: "setVinkel", vinkel }); }
   if (OWNER_MODE) markDirty(); else { send({ type: "setLage", lage: fxDraft.map((fx) => fx.lage ?? null) }); rigg.config(); }
 }
 function skrivLampor() { for (const o of objs) o.f?.forEach((f, i) => { const P = o.typ === "st" ? lampPos(o, i) : [o.x, o.h, o.z]; fxDraft[f].lage = { x: Math.round(P[0]), y: Math.round(P[1]), z: Math.round(-P[2]) }; }); }
@@ -1416,16 +1422,17 @@ function ritaSkyltar() {
   }
 }
 const valdSyns = () => placerar && !plats;   // medan ett ID väljs i menyn syns inga handtag och mått
-/** HANDTAGEN på den valda ställningen, i skärmpunkter: höjd ovanför stången, vridning på ringen dit lamporna lyser. */
+/** HANDTAGEN på den valda ställningen, i skärmpunkter: höjd ovanför stången, vridning på ringen framför, vinkeln på strålen. */
 function handtag() {
   const o = obj(sel); if (!o || !valdSyns() || (o.typ !== "st" && o.typ !== "spec")) return {};
   const t = pr([o.x, o.typ === "st" ? o.h : o.h + 18, o.z]), v = o.typ !== "st" ? null : pr([o.x + RING * Math.sin(o.rot), 0, o.z - RING * Math.cos(o.rot)]);
-  return { hojd: uppifran() || !t ? null : [t[0], Math.max(20, t[1] - 40)], vrid: v };
+  return { hojd: uppifran() || !t ? null : [t[0], Math.max(20, t[1] - 40)], vrid: v, vinkel: uppifran() || !v ? null : vinkelGrepp(o) };
 }
 function knopp(p, tag) {
   ctx.beginPath(); ctx.arc(p[0], p[1], 13, 0, 7); ctx.fillStyle = OK; ctx.fill();
   ctx.strokeStyle = "#0a0a0f"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
   if (tag === "hojd") { ctx.moveTo(p[0] - 4, p[1] - 2.5); ctx.lineTo(p[0], p[1] - 6.5); ctx.lineTo(p[0] + 4, p[1] - 2.5); ctx.moveTo(p[0] - 4, p[1] + 2.5); ctx.lineTo(p[0], p[1] + 6.5); ctx.lineTo(p[0] + 4, p[1] + 2.5); }
+  else if (tag === "vinkel") { ctx.moveTo(p[0] + 6, p[1] - 3); ctx.lineTo(p[0] - 5, p[1] - 5); ctx.lineTo(p[0] - 3, p[1] + 6); ctx.moveTo(p[0] + 4, p[1] - 3); ctx.arc(p[0] - 5, p[1] - 5, 9, 0.2, 1.35); }
   else { ctx.arc(p[0], p[1], 5.5, -0.6, 4); ctx.moveTo(p[0] + 7.5, p[1] - 6); ctx.lineTo(p[0] + 4.8, p[1] - 2.8); ctx.lineTo(p[0] + 1, p[1] - 4.6); }
   ctx.stroke();
 }
@@ -1496,13 +1503,14 @@ function rita(nu) {
       }
       sak.push({ z: djup([a, b]), rita: () => linje(a, b, "#b4b4c8", 3.5) });
       o.f.forEach((n, i) => {
-        const P = lampPos(o, i), L = lampLjus(n), hsl = L.hsl, G = [P[0] + s * 140, 0, P[2] - c * 140];
+        const P = lampPos(o, i), L = lampLjus(n), hsl = L.hsl, w = lutning(o) * Math.PI / 180, golv = P[1] / Math.cos(w), k = Math.min(300, golv), G = langs(o, P, k), r0 = k / 7;   // når strålen inte golvet inom 3 m tonar den ut i luften
         if (L.v > .02) stralar.push(() => {
-          const p = pr(P), g = ring(G[0], 0, G[2], 34).map(pr); if (!p || g.some((q) => !q)) return;
+          const p = pr(P), g = (golv <= 300 ? ring(G[0], 0, G[2], r0) : ring(0, 0, 0, r0).map((q) => [G[0] + q[0] * c + q[2] * s * Math.cos(w), G[1] + q[2] * Math.sin(w), G[2] + q[0] * s - q[2] * c * Math.cos(w)])).map(pr); if (!p || g.some((q) => !q)) return;
           const m = pr(G), dx = m[0] - p[0], dy = m[1] - p[1], len = Math.hypot(dx, dy) || 1, sida = (q) => ((q[0] - p[0]) * dy - (q[1] - p[1]) * dx) / len;
           const l = g.reduce((x, q) => sida(q) < sida(x) ? q : x), r = g.reduce((x, q) => sida(q) > sida(x) ? q : x);
-          const gr = ctx.createLinearGradient(p[0], p[1], m[0], m[1]); gr.addColorStop(0, `hsl(${hsl} / ${.6 * L.v})`); gr.addColorStop(1, `hsl(${hsl} / ${.05 * L.v})`);
+          const gr = ctx.createLinearGradient(p[0], p[1], m[0], m[1]); gr.addColorStop(0, `hsl(${hsl} / ${.6 * L.v})`); gr.addColorStop(1, `hsl(${hsl} / ${golv <= 300 ? .05 * L.v : 0})`);
           ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(l[0], l[1]); ctx.lineTo(r[0], r[1]); ctx.closePath(); ctx.fill();
+          if (golv > 300) return;
           ctx.fillStyle = `hsl(${hsl} / ${.24 * L.v})`; ctx.beginPath(); g.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.fill();
         });
         nummer.push({ nr: nr(n), vald: plats?.f === n || panel?.typ === "lampa" && valdLampa === n, hsl, v: L.v, p: pr(P) });
@@ -1515,6 +1523,7 @@ function rita(nu) {
   if (!OWNER_MODE) ritaGlod(nummer);
   const h = handtag(), upptaget = (OWNER_MODE ? ritaNummer(nummer) : []).map((q) => [q.x, q.y, 11, 11]);
   if (h.vrid) upptaget.push([h.vrid[0], h.vrid[1] + (vald.rot ? 12 : 0), 15, vald.rot ? 28 : 15]);
+  if (h.vinkel) upptaget.push([h.vinkel[0], h.vinkel[1] + 12, 17, 28]);
   if (h.hojd) upptaget.push([h.hojd[0], h.hojd[1] - 13, 32, 28]);
   mattTal(linjer, upptaget);
   ctx.font = "500 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#b4b4c8";
@@ -1525,6 +1534,7 @@ function rita(nu) {
   }
   if (placerar && OWNER_MODE) ritaNummer(nummer);   // igen, så att ett tal som inte får plats aldrig täcker ett lampnummer
   if (h.vrid) { knopp(h.vrid, "vrid"); if (vald.rot) etikett(h.vrid[0], h.vrid[1] + 26, Math.round(vald.rot * 180 / Math.PI) + "°"); }
+  if (h.vinkel) { knopp(h.vinkel, "vinkel"); etikett(h.vinkel[0], h.vinkel[1] + 26, Math.round(lutning(vald)) + "°"); }
   if (h.hojd) { knopp(h.hojd, "hojd"); etikett(h.hojd[0], h.hojd[1] - 27, vald.h + " cm"); }
   if (!panel || panel.typ === "guide" || panel.typ === "ljud") ritaMain();
   if (!placerar && !mal && (!panel || panel.typ === "guide")) ritaSkyltar();
@@ -1555,9 +1565,10 @@ cv.addEventListener("pointerdown", (e) => {
   if (!objs.length) return; cv.setPointerCapture(e.pointerId); const p = lage(e); pek.set(e.pointerId, p); rorSig = false;
   if (pek.size === 2) { drag = null; guider = []; const [a, b] = [...pek.values()]; nyp = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
   if (!placerar) { drag = { vy: p, p }; return; }
-  const h = handtag(), nara = (q) => q ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 99, dh = nara(h.hojd), dv = nara(h.vrid);
-  if (Math.min(dh, dv) < 26) {
+  const h = handtag(), nara = (q) => q ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 99, dh = nara(h.hojd), dv = nara(h.vrid), dl = nara(h.vinkel);
+  if (Math.min(dh, dv, dl) < 26) {
     const o = obj(sel);
+    if (dl < Math.min(dh, dv)) { drag = { vinkel: o, dx: h.vinkel[0] - p[0], dy: h.vinkel[1] - p[1] }; return; }
     if (dh < dv) { const a = pr([o.x, o.h, o.z]), b = pr([o.x, o.h - 10, o.z]); drag = { hojd: o, y: p[1], h: o.h, px: Math.max(0.3, (b[1] - a[1]) / 10) }; }
     else drag = { vrid: o, dx: h.vrid[0] - p[0], dy: h.vrid[1] - p[1] };
     return;
@@ -1571,6 +1582,11 @@ cv.addEventListener("pointermove", (e) => {
   if (pek.size === 2) { const [a, b] = [...pek.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); hel = null; if (nyp) cam.d = Math.min(1400, Math.max(300, cam.d * nyp / n)); nyp = n; om(); return; }
   if (!drag) return;
   if (drag.hojd) { drag.andrad = true; drag.hojd.h = Math.min(spann(drag.hojd)[1], Math.max(spann(drag.hojd)[0], Math.round(drag.h + (drag.y - p[1]) / drag.px))); om(); return; }
+  if (drag.vinkel) {   // vinkeln vars grepp ligger närmast fingret, i steg om 5 grader
+    const o = drag.vinkel, x = p[0] + drag.dx, y = p[1] + drag.dy; let bd = Infinity; drag.andrad = true;
+    for (let v = 0; v <= 90; v += 5) { const q = vinkelGrepp(o, v), d = q ? Math.hypot(q[0] - x, q[1] - y) : Infinity; if (d < bd) { bd = d; o.v = v; } }
+    om(); return;
+  }
   if (drag.vrid) {   // högst ett kvarts varv: vänds stativet bak och fram byter lamporna ordning, och det görs med Vänd ordningen
     const g = tillGolv(p[0] + drag.dx, p[1] + drag.dy), o = drag.vrid; if (!g) return; drag.andrad = true;
     let v = Math.round(Math.atan2(g[0] - o.x, o.z - g[1]) * 36 / Math.PI) * 5; if (Math.abs(v) < 8) v = 0;
@@ -1705,7 +1721,7 @@ function visaStall() {
 }
 $("stLampor").onclick = (e) => { const f = e.target.dataset.f; if (f) oppna("lampa", { f: Number(f) }); };
 $("stMatt").onclick = () => placera(true, panel.o);
-$("stByt").onclick = () => { const [a, b] = objs.filter((o) => o.typ === "st"), t = [a.x, a.z, a.rot]; [a.x, a.z, a.rot] = [b.x, b.z, b.rot]; [b.x, b.z, b.rot] = t; skrivLage(); flygTill(kameraFor()); };
+$("stByt").onclick = () => { const [a, b] = objs.filter((o) => o.typ === "st"), t = [a.x, a.z, a.rot, a.v]; [a.x, a.z, a.rot, a.v] = [b.x, b.z, b.rot, b.v]; [b.x, b.z, b.rot, b.v] = t; skrivLage(); flygTill(kameraFor()); };
 $("stVand").onclick = () => { vandStallning(panel.o); sag("Från vänster: " + obj(panel.o).f.map(nr).join(", ")); };
 
 /** VAR ALLT FINNS: [grupp, funktioner, panel, flik]. Samma lista är genvägen och kartan över vad sidan kan. */
@@ -1713,7 +1729,7 @@ const ALLT = [
   ["Startsidan", "Ljusstyrka, släck|Förfest|Middag / Tal|Fest|Karaoke|Första dansen|Tårtan|Rökpuff"],
   ["Lampan, tryck på en lampa", "Tändpunkt per färg|Max ljus|Kurva|Tak", "lampa", "Ljus"], ["", "Blinka lampan|ID|Namn|Plats i ställningen|Typ och kanaler|Ta bort lampa", "lampa", "Enhet"], ["", "Kanaltest", "lampa", "Kanaltest"],
   ["Ställningen, tryck på stativet", "Lampornas ordning|Byt plats|Vänd ordningen", "stall"],
-  ["Flytta, i menyn längst upp", "Flytta saker|Höjd och vridning|Avstånd till högtalarna|ID för alla enheter|ID i följd|Blinka alla|Lägg till lampa|UV, blinder, hazer, laser, CO2, strobe", "placera"],
+  ["Flytta, i menyn längst upp", "Flytta saker|Höjd, vridning och vinkel|Avstånd till högtalarna|ID för alla enheter|ID i följd|Blinka alla|Lägg till lampa|UV, blinder, hazer, laser, CO2, strobe", "placera"],
   ["Showen, tryck på dansgolvet", "Parets färger", "show", "Färger"], ["", "Golv och tak|Drop och minidrop|Tak i vers|Lägsta nivå|Mittlamporna står still", "show", "Nivå"], ["", "Tyst under|Släck efter|Uttoning|Minsta på-tid|På-tid per färg|Övertoning", "show", "Tider"], ["", "Effekter av och på|Kör bara en effekt", "show", "Effekter"],
   ["Röken, tryck på maskinen", "Rök nu|Värme och status|Rök på drop|Rökmaskin ansluten|Rökmaskinens ID|Underhåll", "rok"],
   ["Ljudet, tryck på en högtalare", "Ljudnivå och topp|Takt", "ljud", "Nivå"], ["", "Mät ingången|Lyssna på ingången|Lås ingångsnivån", "ljud", "Ingången"], ["", "Mät rummet|Mixerns band|Utnivå och begränsare|Festnivå|Karaokens mikrofoner", "ljud", "Rummet"], ["", "Ingångsnivån av sig själv|Lugnare diskant av sig själv", "ljud", "Mixern"],

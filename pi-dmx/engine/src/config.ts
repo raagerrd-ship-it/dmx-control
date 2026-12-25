@@ -71,6 +71,8 @@ export interface EngineConfig {
   fixtures: FixtureConfig[];
   /** RUMMET (12-24, 3D-bilden på sidan): var högtalarna, rökmaskinen och boxen står på golvet, i cm som lage. Ljuset läser det inte. */
   rum?: Partial<Record<(typeof RUM_SAKER)[number], { x: number; z: number }>>;
+  /** Lampornas vinkel per ställning i 3D-bilden, grader från rakt ner (12-25). Ljuset läser det inte. */
+  vinkel?: { A?: number; B?: number };
   mode: Mode;
   /** Vredets/sliderns läge 0..1 = ljustaket (moods.ts applyIntensity; stämningarna borttagna 2026-10-11). */
   activeIntensity?: number;

@@ -629,6 +629,10 @@ export async function startServer(
             const rum: NonNullable<EngineConfig["rum"]> = {};   // 3D-bildens saker på golvet (config.ts rum), hela cm inom 50 m
             for (const k of RUM_SAKER) { const p = msg.rum[k]; if (p && [p.x, p.z].every((v) => typeof v === "number" && Math.abs(v) <= 5000)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) }; }
             deps.cfg.rum = rum;
+          } else if (msg.type === "setVinkel" && msg.vinkel && typeof msg.vinkel === "object") {
+            const vinkel: NonNullable<EngineConfig["vinkel"]> = {};   // lampornas vinkel i 3D-bilden (config.ts vinkel)
+            for (const k of ["A", "B"] as const) { const v = msg.vinkel[k]; if (typeof v === "number" && v >= 0 && v <= 90) vinkel[k] = Math.round(v); }
+            deps.cfg.vinkel = vinkel;
           } else if (msg.type === "identifyAll") {
             startIdentifyAll(typeof msg.stepMs === "number" ? msg.stepMs : 700);
             return; // broadcast already handled
