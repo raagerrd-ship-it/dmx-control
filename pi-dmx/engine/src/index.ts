@@ -25,7 +25,7 @@ import { warmUpInBackground } from "./warmup.js";
 import { fileURLToPath } from "node:url";
 import { DmxSender } from "./dmx.js";
 import { startServer, applyInputRouting, type Server } from "./server.js";
-import { loadConfig, scheduleSave } from "./persist.js";
+import { flushSave, loadConfig, scheduleSave } from "./persist.js";
 import { Button } from "./button.js";
 import { IntensityKnob } from "./intensityKnob.js";
 import { isMoment, pressMoment } from "./moment.js";
@@ -539,12 +539,13 @@ setInterval(() => {
 }, 300000);
 
 
-process.on("SIGTERM", () => {
+process.on("SIGTERM", async () => {
   capture.stop();
   button?.stop();
   knob?.stop();
   knobSw?.stop();
   for (const b of momentButtons) b.stop();
   dmx.close();
+  await flushSave();
   process.exit(0);
 });

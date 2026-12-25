@@ -51,12 +51,14 @@ export async function loadConfig(path = DEFAULT_PATH): Promise<EngineConfig> {
 }
 
 let saveTimer: NodeJS.Timeout | null = null;
+let saveNow: (() => void) | null = null;   // den väntande sparningen
 let saveSeq = 0;
 let inFlight: Promise<void> = Promise.resolve();
 
 export function scheduleSave(cfg: EngineConfig, path = DEFAULT_PATH, delayMs = 500) {
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
+  saveNow = () => {
+    saveNow = null;
     // Serialize saves: clearTimeout only cancels a PENDING timer, not a save
     // callback already awaiting slow flash I/O. Without chaining, a new save
     // could run concurrently with the in-flight one and both rename over the
@@ -76,5 +78,13 @@ export function scheduleSave(cfg: EngineConfig, path = DEFAULT_PATH, delayMs = 5
         console.error("[persist] save failed:", e);
       }
     });
-  }, delayMs);
+  };
+  saveTimer = setTimeout(saveNow, delayMs);
+}
+
+/** Vid stopp (SIGTERM): skriv en väntande ändring nu, så en omstart strax efter en flytt i 3D-bilden inte tappar den. */
+export function flushSave(): Promise<void> {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveNow?.();
+  return inFlight;
 }
