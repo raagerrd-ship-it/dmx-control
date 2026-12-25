@@ -1,0 +1,23 @@
+{
+ "antal": {
+  "drop": 25,
+  "minidrop": 45
+ },
+ "medel": {
+  "drop tagna": 14,
+  "drop falska": 3,
+  "minidrop som blev drop": 2,
+  "minidrop tagna": 28,
+  "på slaget %": 82.64,
+  "rätt tempo %": 91.93,
+  "rutnätets läge ms": -5.96,
+  "dropens tid s": 0.05
+ },
+ "slaget": {
+  "151659": 88.1,
+  "171840": 90.7,
+  "172432": 75.7,
+  "193040": 77.8,
+  "200719": 80.8
+ }
+}

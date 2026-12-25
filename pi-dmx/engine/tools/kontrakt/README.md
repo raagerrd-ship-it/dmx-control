@@ -10,6 +10,8 @@ Sista raden är `ALLT GRÖNT` (slutkod 0) eller `RÖTT: lägg inte ut` (slutkod 
 | Fil | Provar |
 |---|---|
 | `effekter.mjs` | Varje effekt i registret genom den riktiga effektmotorn: 1, 2, 4, 8 och 12 lampor, fyra ordningar, takt på och av, 0, 85 och 140 BPM, negativ och hög slagräknare. Larmar för kast, NaN, färg utanför 0..1, lampor som ser olika tillstånd i samma ruta, lampor som aldrig tänds eller fastnar på fullt, och figurer som bara når en del av åtta lampor. |
+| `minne.mjs` | Varje effekt börjar likadant om den spelade ett starkt parti för 20 min sedan som om den aldrig spelat. Rött: effekten har variabler utanför `render` som inte nollas i dess `nolla()`. Vilken lampa som står på tur får skilja i Virvel, Sångaren, Sökljuset och Minnet (`TUR`). |
+| `../analysatorprov/` | Takten och droppen i ägarens inspelningar, mot den analysator som senast godkändes. Tar drygt 3 min när analysatorn ändrats, annars 0 s. |
 | `rok.mjs` | Hela kedjan från dirigent till output, och reservticken i `index.js`. Rökkanalen är 0 i blackout, testlägen och reservticken, stunderna röker inte av sig själva, och riggen blir aldrig mer än 12 DMX-steg ljusare efter ett släpp än utan mörkret. |
 | `hjalpare.mjs` | Den riktiga `dmx-helper/main.c`, byggd med MSVC: 512 nollor när motorn dödas, hänger sig eller stoppas, och när hjälparen stoppas. UART:en, realtiden och ARM provas inte. |
 

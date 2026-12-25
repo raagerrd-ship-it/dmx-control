@@ -8,7 +8,7 @@ alla dist-filer som skiljer sig (md5-diff, node --check, backup, sudo cp), skriv
   python tools\\ladan.py --env DMX_X=1  lagger till/andrar en rad i show-env:en
   python tools\\ladan.py --fran <mapp> --backa   gar tillbaka till ett aldre bygge UTAN kontraktstesterna
 
-KONTRAKTSTESTERNA (12-25, tools/kontrakt/, cirka 45 s) kors alltid innan nagot kopieras eller laggs ut. Rott = inget laggs ut.
+KONTRAKTSTESTERNA (12-25, tools/kontrakt/, cirka 45 s, och drygt 3 min till om analysatorn ar andrad) kors alltid innan nagot kopieras eller laggs ut. Rott = inget laggs ut.
 
 Pi:n nas antingen via sitt eget AP (anslut till WiFi 'pi-dmx' -> 192.168.4.1) eller pa hemnatet/hotspot. Skriptet provar
 adresserna i ordning och anvander den som svarar. Losenordet las ur PI_PASS eller %USERPROFILE%\\.lotus-secrets\\pi-dmx.pass
@@ -158,7 +158,7 @@ def kontrakt(mapp):
     # rott = stopp har, innan nagot kopieras till dist/ eller skickas till Pi:n
     if DRY or BACKA:
         print('kontraktstesterna hoppas over (' + ('--dry' if DRY else '--backa') + ')'); return
-    print(f'kontraktstesterna pa {mapp}, cirka 45 s', flush=True)
+    print(f'kontraktstesterna pa {mapp}, cirka 45 s (4 min om analysatorn ar andrad)', flush=True)
     if subprocess.run(['node', os.path.join(HERE, 'kontrakt', 'alla.mjs'), os.path.abspath(mapp)], cwd=ENGINE).returncode:
         sys.exit('RODA KONTRAKTSTESTER - inget ar utlagt. Tillbaka till ett aldre bygge: --fran <mapp> --backa')
 
