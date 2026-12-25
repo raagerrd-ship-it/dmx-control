@@ -794,6 +794,19 @@ tydligt mönster OCH tempogrammet är inte säkert på regenten
  Slaget barIdx är färdigmätt: bokför det på sin plats och döm de fyra hypoteserna (vinnaren med marginal blir ettan).
 ```
 
+### STILL_MS, STILL_CLEAR, STILL_TEMPO, stillClear()
+
+```text
+ STILLA RUTNÄT (12-25, Richard: "Ja, lägg in stilla i 5 s"): har rutnätet legat stilla i 5 s räknas tempots tydlighet som minst 0,6.
+ Varför: när hållningen (tgR) bär låtens tempo mäts bv bara kring tgR medan sv söker över hela tgAcc, så en tillfällig sidotopp drar
+ tydligheten till 0 fast rutnätet ligger rätt, och under breakets paus (brkArm) står det värdet fryst.
+ Stilla = tempot inom 2 % av vad det var när timern startade och inget fashopp på 0,12 slag (JUMP_FRAC) mellan två hopp. Timern börjar om
+ vid låtgräns (relock), 10 s tystnad och nytt rutnät (stillB = 0). Golvet ligger på tydligheten, inte på konfidensen: slutar kickarna stämma
+ faller repeatRate och takten släpps som förr.
+ Bänken (ladan 107 min mot Beat This, tre starter): rätta slag 78,3-79,1 -> 82,7-83,3 %, 523 rätta och 37 fel till, drop lika.
+ Prov: tools/refaktor/stilla.mjs.
+```
+
 ### relock()
 
 ```text
@@ -895,7 +908,7 @@ Vid `if (pllConf >= GRID_ON_CONF) { this.gridWeakSince = 0; this.gridCoasting = 
 ```text
 COAST på fasträffarna: svaga -> rutnätet rullar vidare GRID_COAST_MS med tilliten golvad, sedan släpps golvet.
 ```
-Vid `const live = this.repeatRate * this.tgClear;`:
+Vid `const live = this.repeatRate * this.stillClear(cfg.beat, now);`:
 
 ```text
 EN TILLIT SOM MÅTT (t1f): andelen kickar rutnätet förutsäger (repeatRate) x tempots tydlighet (tgClear). Förr bara
