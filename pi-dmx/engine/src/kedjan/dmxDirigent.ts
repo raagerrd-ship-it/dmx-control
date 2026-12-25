@@ -373,7 +373,13 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     v.takt = beatLocked(frame) && nowWall - this.taktSedan >= TAKT_SAKER.ms;
     if (this.cfg.mode === "blackout" || testlage(this.cfg) !== 0) { this.foljRaknarna(frame); return v; }   // blackout/testläge: effekten visar mörkt/testläget (som förr)
     this.beatTrust = frame.beatTrust ?? 0;
-    let dropHit = this.stepDrop(frame);
+    // DROP OCH MINIDROP AV (12-07, cfg.drop / cfg.miniDrop, reglage i /setup som kvällens knappar skriver, moment.ts; ägaren: "drop borde
+    // vara en toggle som vi kan ställa in på olika presets, samt minidrop"): pågående fönster stängs här, nya öppnas inte (stepDrop,
+    // fireMini). Räknarna följs som vanligt, så inget gammalt drop fyrar när reglaget slås på igen.
+    const utanMini = this.cfg.miniDrop === false;
+    if (this.cfg.drop === false) { this.dropBangUntil = 0; this.dropLiftUntil = 0; }
+    if (utanMini) { this.miniBangUntil = 0; this.miniLiftUntil = 0; }
+    const dropHit = this.stepDrop(frame);
     const dropActive = nowWall < this.dropBangUntil;
     if (frame.dropMiniBack !== this.lastMiniBack) {   // MINIDROP EFTER ENERGIN: analysatorns baskropp föll tillbaka -> släpp stöten och lyftet
       this.lastMiniBack = frame.dropMiniBack;
@@ -382,12 +388,6 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     }
     v.miniFore = this.miniBangUntil;   // stötens mål (effekten) räknas på fönstret före lyften, som förr
     this.stepLifts(frame, dropActive);
-    // DROP OCH MINIDROP AV (12-07, cfg.drop / cfg.miniDrop, reglage i /setup som kvällens knappar skriver, moment.ts; ägaren: "drop borde
-    // vara en toggle som vi kan ställa in på olika presets, samt minidrop"): dropen (det vita, lyftet, lookbytet) respektive minidropen
-    // (stöten, lyftet) tänds inte. Räknarna följs som vanligt ovan, så inget gammalt drop fyrar när reglaget slås på igen.
-    const utanDrop = this.cfg.drop === false, utanMini = this.cfg.miniDrop === false;
-    if (utanDrop) { dropHit = false; this.dropBangUntil = 0; this.dropLiftUntil = 0; }
-    if (utanMini) { this.miniBangUntil = 0; this.miniLiftUntil = 0; }
     const hasBeat = v.takt;
     if (this.cfg.mode === "smart") v.effekt = this.stepDirigent(info, frame, dropHit, hasBeat);
     else { v.effekt = this.cfg.mode; this.foljSektionsraknarna(frame); }
@@ -446,6 +446,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private fireMini(nowWall: number, setLiftAt: boolean, lift: boolean): void {
     if (setLiftAt) this.liftAt = nowWall;
     this.lastMiniWall = nowWall; this.liftCount++;
+    if (this.cfg.miniDrop === false) return;   // minidropen av: spärrarna räknas, inget tänds
     this.miniBangUntil = nowWall + MINI_BANG_MS; if (lift) this.miniLiftUntil = nowWall + MINI_LIFT_MS;
   }
   /** SPÄRRAD DROP = MINIDROP (10-12): drop inom SHOW_DROP_GAP_MS från förra -> minidrop-looken + lyftet i stället. */
@@ -849,7 +850,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   /** DROPEN: flanken, spärrarna, efterkontrollen, drop-fönstret och svärtan (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
   private stepDrop(frame: Frame): boolean {
     const nowWall = this.rNowWall;
-    const dropHitRaw = frame.dropCount !== this.lastDropCount;
+    const dropHit = frame.dropCount !== this.lastDropCount && this.cfg.drop !== false;   // dropen av: den spärrar inte heller minidropen (förfest)
     this.lastDropCount = frame.dropCount;
     // EN DROPDETEKTOR (a3, 11-09): analysatorn klassar - full drop på flanken (dropCount), slam utan flank (dropDemoted) och flank inom
     // spärren (dropSpaced) är minidrops. Här bara reaktionen: minidrop-looken + lyftet (gapMini).
@@ -863,12 +864,11 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     // EN SPÄRR FÖR ALLA DROPS (ladan 10-12 12:45 'fel drop': lyft+språng-dropen 12:45:41, sedan analysatorns drop 14 s senare - analysatorns
     // 20 s-spärr (DROP_LONG_MS) räknar bara sina egna). Konsertläget: ingen drop inom SHOW_DROP_GAP_MS från förra, oavsett källa.
     // (spärren ligger i analysatorn sedan 11-09: frame.dropSpaced ovan)   // spärrad drop -> minidrop (ägaren 10-12: 'tidsspärren skall gälla riktiga bara, så kör den annars som minidrop')
-    let dropHit = dropHitRaw;
     if (dropHit) this.dropLiftUntil = nowWall + DROP_LIFT_MS;   // DROPEN BÄR IN I REFRÄNGEN
     if (nowWall <= this.dropLiftUntil && frame.section === 'high' && this.dropLiftUntil < nowWall + 1000) this.dropLiftUntil = nowWall + 1000;   // LYFTET HÅLLER I REFRÄNGEN
     // (EFTERKONTROLLEN - 600 ms efter dropen dömdes den falsk om volymen inte stigit 15 % - borttagen 11-22, ägaren: analysatorn avgör, effekten ritar;
     //  den underkände 3 av ägarens 17 riktiga drop, .arena/dropdod/RAPPORT.md)
-    if (dropHitRaw) { this.liftAt = nowWall; this.nearAt = nowWall; }   // liftAt/nearAt: dropens eget energihopp blir inte en minidrop eller nästan-drop 0,7 s senare (granskningen 11-01: minilyftet låste energin på 1 och tog bort DROP_LIFT_FLOOR i 3 av 4 drops)
+    if (dropHit) { this.liftAt = nowWall; this.nearAt = nowWall; }   // liftAt/nearAt: dropens eget energihopp blir inte en minidrop eller nästan-drop 0,7 s senare (granskningen 11-01: minilyftet låste energin på 1 och tog bort DROP_LIFT_FLOOR i 3 av 4 drops)
     // (drop-snapp till takten forkastad 09-12: taktlaset resettas vid drops, slog aldrig till / gjorde drops sena.)
     // (analysatorns minidrop-räknare frame.miniDropCount läses inte: V123 10-11 kväll - 17/min, ingen minidrop i konsertläget; bara
     //  energilyftet, sektionslyftet, stopp-minin och spärrad drop ger looken, alla via fireMini)
@@ -884,7 +884,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     // mitten. Har ar anvandarens oga ratt matinstrument: hur lange en drop ska
     // halla ar en upplevelseparameter, inte en troskel att mata fram.
     if (dropHit) this.dropBangUntil = nowWall + 700;   // 1300 -> 700 (ladan 10-11 22:0x, ägaren: 'huvuddrop, vi kan nog minska tiden den är på'); uttoningen 1 s orörd
-    return dropHitRaw;
+    return dropHit;
   }
 
   /** PALETTEN: låtens kulörfamilj / frasbyte (utbrutet ur render 10-16, GC-jakten: ordagrant flyttat, samma ordning). */
