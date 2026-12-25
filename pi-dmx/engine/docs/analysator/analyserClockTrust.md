@@ -54,6 +54,11 @@ DMX_TRUST_REPEAT=0 = gamla måttet (bit-identiskt).
 
 ### TRUST_UP, TRUST_LEAK_MS
 
+**LÄMNAS SOM DEN ÄR (Richard 12-24).** Läckan är ett riktigt fel: avdraget görs om varje hopp på ett värde som redan är nerdraget, så tilliten
+faller mycket fortare än TRUST_LEAK_MS säger. Rättad på bänken 12-24 hölls tilliten cirka 1,7 s längre i de långa kickluckorna, men ljuset var
+detsamma (medelljus 1433 mot 1437, lotus lika). Laga den inte igen utan en ny mätning som visar att den syns.
+
+
 ```text
  PROVRATTAR 2026-11-07 (dagkörningen; ladan 11-06: 'efter drop tog det 2-3 s innan den tydligt visade takten igen'): bara för bänken,
  osatt = dagens värden (json-identiskt). DMX_TRUST_UP = tillitens steg per kick UPPÅT (0,12 = som i dag, ned alltid 0,12);

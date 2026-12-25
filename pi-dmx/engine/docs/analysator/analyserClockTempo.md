@@ -4,6 +4,87 @@ Flyttade ordagrant ur `analyserClock.md` när klockan delades i fyra (12-25). Ö
 
 Anslagsringen (`OnsetRing`) ligger också här. `RISE_HOPS` hette `FEED_RISE_HOPS`.
 
+## Namnen före 12-25
+
+Anteckningarna nedan använder de gamla namnen. Konstanterna heter som förr.
+
+| förr | nu |
+|---|---|
+| `onT` | `time` |
+| `onV` | `bass` |
+| `hiV` | `high` |
+| `onPos` | `pos` |
+| `onN` | `count` |
+| `phV` | `bands` |
+| `onHalf` | `halfDone` |
+| `onPrev` | `bassPrevious` |
+| `hiPrev` | `highPrevious` |
+| `phA` | `bandHistory` |
+| `phP` | `bandPrevious` |
+| `riseDb` | `bassDbHistory` |
+| `risePos` | `historyPos` |
+| `fullS` | `foldBass` |
+| `fullN` | `foldCount` |
+| `tgH` | `foldHigh` |
+| `tgK` | `lapStep` |
+| `tgN` | `foldSize` |
+| `tgHalfR` | `foldHalfRatio` |
+| `tgAcc` | `memSlow` |
+| `tgAccF` | `memFast` |
+| `tgAccL` | `memSong` |
+| `tgLN` | `songLaps` |
+| `tgSw` | `switchLaps` |
+| `tgF` | `lapScore` |
+| `tgW` | `lapNearTop` |
+| `tgQ` | `lapLogScore` |
+| `tgD` | `holdEvidence` |
+| `tgR` | `holdStep` |
+| `tgHl` | `holdLead` |
+| `tgLk` | `lockLaps` |
+| `tgLkK` | `lockStep` |
+| `brkAt` | `breakAt` |
+| `brkArm` | `breakArmed` |
+| `brkFrom` | `breakFrom` |
+| `hvRun` | `voteRun` |
+| `hvAge` | `voteAge` |
+| `hvVoted` | `voteGiven` |
+| `hvKeep` | `voteKept` |
+| `hvEver` | `voteEver` |
+| `hvT0` | `voteFrom` |
+| `hvBest` | `voteFor` |
+| `hvSwitches` | `voteSwitches` |
+| `octN` | `octaveLaps` |
+| `octHi` | `octaveHigh` |
+| `octLoN` | `octaveLowLaps` |
+| `octR` | `octaveRatio` |
+| `pwE` | `simBass` |
+| `pwH` | `simHigh` |
+| `pwT` | `simTime` |
+| `pwPos` | `simPos` |
+| `pwN` | `simCount` |
+| `pwWn` | `simWindow` |
+| `pwDt` | `simHopMs` |
+| `pwCand` | `simCandidate` |
+| `pwRun` | `simRun` |
+| `pwQuietAt` | `simMutedTo` |
+| `pwVetos` | `simVetos` |
+| `pwFixes` | `simFixes` |
+| `tgClear` | `clarity` |
+| `tgSwitches` | `tempoSwitches` |
+| `sure` | `boundarySure` |
+| `first` | `firstPick` |
+| `tgScore` | `foldScore` |
+| `tgStep` | `searchStep` |
+| `peakVote` | `voteTempo` |
+| `peakScore` | `voteScore` |
+| `pwSib` | `isSibling` |
+| `pwCorr` | `simCorr` |
+| `pwAt` | `slowAt` |
+| `pwSim` | `simScore` |
+| `pwJudge` | `simJudge` |
+| `pwReal` | `simRepeats` |
+| `tgReset` | `reset` |
+
 ### FEED_RISE_HOPS
 
 ```text

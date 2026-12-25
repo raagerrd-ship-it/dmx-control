@@ -200,3 +200,9 @@ Raderna som de stod, med stegnummer, datum och gamla namn.
 ```ts
 /**  KICKDETEKTORN (utbruten ur analyser.ts 2026-11-14). Anteckningar (kommentarerna som stod i koden): docs/analysator/analyserKick.md */
 ```
+
+## Tröskeln ligger nära noll - lämnas som den är (Richard 12-24)
+
+Över hälften av hoppen har kickflöde noll, så median + K x MAD blir nästan noll, och det är spärrtiden som styr kickarna. Provat 12-24 på sju
+ladaninspelningar (95 min) och lotus: annan källa (FFT-bin 1, band 1) och KICK_K 3-10 ligger inom baslinjens eget brus. En tröskel på 35 % av
+toppen gav fler rätta kickar men många fler luckor och ingen bättre klocka. Laga den inte igen utan en ny mätning mot brus (startskift 0/43/86).

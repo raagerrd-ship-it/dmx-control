@@ -1,8 +1,11 @@
 // KLOCKANS FÄLT FÖR BÄNKEN (12-25): klockan är delad i ring, tempo, phase, bar och trust. Här nås ett fält på namnet, vilken del det än ligger i.
 // Samma verktyg går då också på bygg från före delningen.   const F = klockfalt(feed); F.tgClear; F.onsetStep = ...
 const DELAR = ["ring", "tempo", "phase", "bar", "trust"];
+// Verktygen använder namnen från före 12-25 (loggarnas kolumner heter så); här står vad de heter nu.
+const NU = { ring: {onT: "time", onV: "bass", hiV: "high", onPos: "pos", onN: "count", phV: "bands", onHalf: "halfDone", onPrev: "bassPrevious", hiPrev: "highPrevious", phA: "bandHistory", phP: "bandPrevious", riseDb: "bassDbHistory", risePos: "historyPos"},
+  tempo: {fullS: "foldBass", fullN: "foldCount", tgH: "foldHigh", tgK: "lapStep", tgN: "foldSize", tgHalfR: "foldHalfRatio", tgAcc: "memSlow", tgAccF: "memFast", tgAccL: "memSong", tgLN: "songLaps", tgSw: "switchLaps", tgF: "lapScore", tgW: "lapNearTop", tgQ: "lapLogScore", tgD: "holdEvidence", tgR: "holdStep", tgHl: "holdLead", tgLk: "lockLaps", tgLkK: "lockStep", brkAt: "breakAt", brkArm: "breakArmed", brkFrom: "breakFrom", hvRun: "voteRun", hvAge: "voteAge", hvVoted: "voteGiven", hvKeep: "voteKept", hvEver: "voteEver", hvT0: "voteFrom", hvBest: "voteFor", hvSwitches: "voteSwitches", octN: "octaveLaps", octHi: "octaveHigh", octLoN: "octaveLowLaps", octR: "octaveRatio", pwE: "simBass", pwH: "simHigh", pwT: "simTime", pwPos: "simPos", pwN: "simCount", pwWn: "simWindow", pwDt: "simHopMs", pwCand: "simCandidate", pwRun: "simRun", pwQuietAt: "simMutedTo", pwVetos: "simVetos", pwFixes: "simFixes", tgClear: "clarity", tgSwitches: "tempoSwitches", sure: "boundarySure", first: "firstPick", tgScore: "foldScore", tgStep: "searchStep", peakVote: "voteTempo", peakScore: "voteScore", pwSib: "isSibling", pwCorr: "simCorr", pwAt: "slowAt", pwSim: "simScore", pwJudge: "simJudge", pwReal: "simRepeats", tgReset: "reset"} };
 export function klockfalt(feed) {
-  const ager = (k) => { if (k in feed) return feed; for (const d of DELAR) if (feed[d] && k in feed[d]) return feed[d]; return feed; };
-  return new Proxy(feed, { get: (_, k) => ager(k)[k], set: (_, k, v) => { ager(k)[k] = v; return true; } });
+  const plats = (k) => { if (k in feed) return [feed, k]; for (const d of DELAR) { const o = feed[d], n = NU[d]?.[k]; if (o && k in o) return [o, k]; if (o && n && n in o) return [o, n]; } return [feed, k]; };
+  return new Proxy(feed, { get: (_, k) => { const [o, n] = plats(k); return o[n]; }, set: (_, k, v) => { const [o, n] = plats(k); o[n] = v; return true; } });
 }
 export const arKlocka = (x) => !!x && typeof x.update === "function" && typeof x.updateInner === "function";
