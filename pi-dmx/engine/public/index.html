@@ -26,7 +26,12 @@
     .ikon svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
     .rubrik { flex:1; display:grid; justify-items:center; gap:4px; padding:0 10px; }
     .rubrik img { height:58px; margin-top:-6px; display:block; } #titel { font-weight:600; min-height:20px; margin-top:12px; } #titel:empty { display:none; }
-    .hoger { display:grid; gap:10px; }
+    .hoger { min-width:44px; }
+    /* MENYN bakom knappen längst upp. Finns bara ett val just nu (.en) står det valet som egen knapp i stället. Ytan runt menyn (::before) stänger den. */
+    #lista { position:absolute; top:52px; left:0; z-index:5; min-width:210px; padding:6px; border-radius:18px; background:#20202c; box-shadow:0 8px 30px rgba(0,0,0,.5); pointer-events:auto; } #lista::before { content:""; position:fixed; inset:0; z-index:-1; }
+    #lista button { display:flex; align-items:center; gap:14px; width:100%; height:50px; padding:0 14px; border:0; border-radius:12px; background:#20202c; color:var(--fg); font:500 16px system-ui; cursor:pointer; } #lista button:active { background:#30303f; }
+    #lista svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    #lista.en { position:static; min-width:0; padding:0; background:none; box-shadow:none; } #lista.en::before, #lista.en span { display:none; } #lista.en button { width:44px; height:44px; padding:0; justify-content:center; border-radius:50%; background:var(--lager); }
     .klar { height:44px; padding:0 18px; border:0; border-radius:22px; background:var(--ok); color:var(--bg); font:600 15px system-ui; cursor:pointer; }
     #lage { display:flex; align-items:center; gap:8px; min-height:32px; padding:4px 14px; border:0; border-radius:16px; background:var(--lager); color:var(--fg); font:13px system-ui; font-variant-numeric:tabular-nums; cursor:pointer; text-align:left; }
     #lage i { width:8px; height:8px; border-radius:50%; background:var(--ok); flex:none; opacity:.35; } #lage i.slag { opacity:1; }
@@ -106,12 +111,15 @@
   <div class="scen">
     <canvas id="cv" aria-label="Riggen i 3D"></canvas>
     <div class="topp">
-      <button class="ikon" id="vy" aria-label="Byt mellan 3D och uppifrån"></button>
+      <button class="ikon" id="mer" aria-label="Meny" aria-expanded="false" aria-controls="lista"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      <div id="lista" hidden>
+        <button id="vy"></button>
+        <button id="flytta" aria-label="Flytta"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Flytta</span></button>
+        <button id="allt" aria-label="Sök"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span>Sök</span></button>
+        <button id="hjalp" aria-label="Så fungerar det"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1"/></svg><span>Så fungerar det</span></button>
+      </div>
       <div class="rubrik"><img id="logga" src="/logo.png" alt="Dahlsjö Pulse" draggable="false"><div id="titel" aria-live="polite"></div><button id="lage"><i id="bpmDot"></i><span id="lageTxt" role="status">Ansluter</span></button></div>
       <div class="hoger">
-        <button class="ikon" id="allt" aria-label="Alla funktioner"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
-        <button class="ikon" id="flytta" aria-label="Placera sakerna"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
-        <button class="ikon" id="hjalp" aria-label="Så fungerar det"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1"/></svg></button>
         <button class="klar" id="klar">Klar</button>
       </div>
     </div>
@@ -1651,6 +1659,7 @@ function visaAllt() {
   const start = !panel && !placerar, guide = panel?.typ === "guide";
   $("dock").hidden = !start && !guide; $("panel").hidden = !panel; $("meny").hidden = !placerar || !OWNER_MODE;
   for (const [id, syns] of [["logga", start], ["lage", start], ["allt", OWNER_MODE && !placerar && panel?.typ !== "allt"], ["flytta", start], ["hjalp", !OWNER_MODE && start], ["klar", placerar], ["vy", !panel]]) $(id).hidden = !syns;
+  const val = $("lista").querySelectorAll("button:not([hidden])").length; $("lista").classList.toggle("en", val === 1); $("mer").hidden = val < 2; lista(false);
   $("titel").textContent = ""; panelen(); visa(); flygTill(kameraFor()); visaVy(false);
 }
 $("pStang").onclick = () => { if (panel.typ === "guide") guidad(); stang(); };
@@ -1660,8 +1669,12 @@ const bytLampa = (d) => { const l = [...rad(), ...objs.filter((o) => o.typ === "
 $("pForra").onclick = () => bytLampa(-1); $("pNasta").onclick = () => bytLampa(1);
 $("allt").onclick = () => { sokt = $("sok").value = ""; oppna("allt"); }; $("flytta").onclick = () => placera(true); $("klar").onclick = () => placera(false);
 $("lage").onclick = () => oppna(OWNER_MODE && (!wsOk || !dmxOk) ? "box" : "ljud");
+/** Menyn bakom knappen längst upp. Finns bara ett val syns det alltid. */
+function lista(pa) { $("lista").hidden = !pa && !$("lista").classList.contains("en"); $("mer").setAttribute("aria-expanded", pa); }
+$("mer").onclick = () => lista(true); $("lista").onclick = () => lista(false);
 function visaVy(upp = uppifran()) {   // knappen visar vyn man kommer till
-  $("vy").innerHTML = upp ? '<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>';
+  $("vy").innerHTML = upp ? '<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Visa i 3D</span>' : '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg><span>Visa uppifrån</span>';
+  $("vy").setAttribute("aria-label", upp ? "Visa i 3D" : "Visa uppifrån");
 }
 $("vy").onclick = () => { const ny = uppifran() ? kameraFor() : VYUPP; flygTill(ny); visaVy(ny === VYUPP); };
 
@@ -1682,7 +1695,7 @@ const ALLT = [
   ["Startsidan", "Ljusstyrka, släck|Förfest|Middag / Tal|Fest|Karaoke|Första dansen|Tårtan|Rökpuff"],
   ["Lampan, tryck på en lampa", "Tändpunkt per färg|Max ljus|Kurva|Tak", "lampa", "Ljus"], ["", "Blinka lampan|ID|Namn|Plats i ställningen|Typ och kanaler|Ta bort lampa", "lampa", "Enhet"], ["", "Kanaltest", "lampa", "Kanaltest"],
   ["Ställningen, tryck på stativet", "Lampornas ordning|Byt plats|Vänd ordningen", "stall"],
-  ["Placera, knappen med pilar", "Flytta saker|Höjd och vridning|Avstånd till högtalarna|ID för alla enheter|ID i följd|Blinka alla|Lägg till lampa|UV, blinder, hazer, laser, CO2, strobe", "placera"],
+  ["Flytta, i menyn längst upp", "Flytta saker|Höjd och vridning|Avstånd till högtalarna|ID för alla enheter|ID i följd|Blinka alla|Lägg till lampa|UV, blinder, hazer, laser, CO2, strobe", "placera"],
   ["Showen, tryck på dansgolvet", "Parets färger", "show", "Färger"], ["", "Golv och tak|Drop och minidrop|Tak i vers|Lägsta nivå|Mittlamporna står still", "show", "Nivå"], ["", "Tyst under|Släck efter|Uttoning|Minsta på-tid|På-tid per färg|Övertoning", "show", "Tider"], ["", "Effekter av och på|Kör bara en effekt", "show", "Effekter"],
   ["Röken, tryck på maskinen", "Rök nu|Värme och status|Rök på drop|Rökmaskin ansluten|Rökmaskinens ID|Underhåll", "rok"],
   ["Ljudet, tryck på en högtalare", "Ljudnivå och topp|Takt", "ljud", "Nivå"], ["", "Mät ingången|Lyssna på ingången|Lås ingångsnivån", "ljud", "Ingången"], ["", "Mät rummet|Mixerns band|Utnivå och begränsare|Festnivå|Karaokens mikrofoner", "ljud", "Rummet"], ["", "Ingångsnivån av sig själv|Lugnare diskant av sig själv", "ljud", "Mixern"],
@@ -1700,7 +1713,7 @@ function visaTraffar() {
 $("sok").oninput = (e) => { sokt = e.target.value; visaTraffar(); };
 $("traffar").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.till) oppna(b.dataset.till, { flik: b.dataset.flik }); else stang(); };
 
-/** GUIDEN för gästen: visas en gång per telefon, sedan bakom frågetecknet. */
+/** GUIDEN för gästen: visas en gång per telefon, sedan i menyn längst upp. */
 function visaGuide() {
   $("guideTxt").textContent = ["Dra reglaget så blir ljuset starkare eller svagare. Längst ner är det släckt.", "Lamporna följer musiken av sig själva, och utan musik är det mörkt. Välj en stund så ändras stämningen.", "Högtalarna i bilden visar hur starkt ljudet är. Tryck på dem om något låter fel."][guideN];
   [...$("guideNr").children].forEach((p, i) => { p.className = i < guideN ? "gjord" : i === guideN ? "nu" : ""; }); $("guideNasta").textContent = guideN < 2 ? "Nästa" : "Klart";
