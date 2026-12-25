@@ -172,6 +172,7 @@ static void *tx_thread(void *arg) {
             if (slots < DMX_MIN_SLOTS) slots = DMX_MIN_SLOTS;
             if (slots > DMX_MAX_SLOTS) slots = DMX_MAX_SLOTS;
             memcpy(frame + 1, g_universe[idx], slots);
+            atomic_thread_fence(memory_order_acquire);   /* the copy is done before seq is read again */
             s2 = atomic_load_explicit(&g_seq, memory_order_acquire);
         } while ((s1 & 1u) || s1 != s2);
 
@@ -232,6 +233,7 @@ static void handle_frame(const uint8_t *buf, int slots) {
      * Ramma in med seqlock (udda under skrivning) så en samtidig tx-läsare
      * gör om sin kopia om vi hann röra bufferten den läste. */
     atomic_fetch_add_explicit(&g_seq, 1u, memory_order_release);   /* → udda */
+    atomic_thread_fence(memory_order_release);   /* odd is visible before the buffer changes */
     int inactive = atomic_load(&g_active_idx) ^ 1;
     memcpy(g_universe[inactive], buf, slots);
     atomic_store(&g_slots[inactive], slots);
