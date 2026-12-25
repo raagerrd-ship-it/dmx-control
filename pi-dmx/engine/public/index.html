@@ -16,7 +16,7 @@
     [hidden] { display:none !important; }
     html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font:15px -apple-system, system-ui, sans-serif; user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
     main { height:100vh; height:100dvh; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); }
-    button { touch-action:manipulation; } button:focus-visible, .stort:focus-within { outline:2px solid var(--ok); outline-offset:2px; }
+    button { touch-action:manipulation; } button:focus-visible, .linje:focus-within:has(:focus-visible) { outline:2px solid var(--ok); outline-offset:2px; }
     em { font-style:normal; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--dim); } em.krock { color:var(--warn); }
     /* BILDEN och knapparna ovanpå den */
     .scen { flex:1; min-height:0; position:relative; }
@@ -35,13 +35,18 @@
     .meny { background:var(--panel); border-radius:22px 22px 0 0; width:100%; max-width:34rem; margin:0 auto; }
     /* STARTSIDAN: stunderna, röken och ljusreglaget */
     #dock { padding:16px 14px calc(16px + env(safe-area-inset-bottom)); display:grid; gap:8px; }
-    #momentCard { display:grid; gap:8px; } .stunder { display:grid; gap:8px; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
-    .stunder button { height:52px; padding:0 2px; border:0; border-radius:16px; background:var(--lager); color:var(--fg); font:600 14px/1.15 system-ui; cursor:pointer; font-variant-numeric:tabular-nums; }
-    .stunder.sma button { height:44px; font-weight:500; } .stunder button.on { background:var(--ok); color:var(--bg); } #fogGuest:not(.on) { background:none; box-shadow:inset 0 0 0 1.5px #55556c; }
-    .stort { position:relative; height:56px; border-radius:18px; overflow:hidden; background:linear-gradient(90deg,#f8c05a var(--v),var(--lager) var(--v)); }
-    .stort input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; touch-action:pan-y; }
-    .stort span, .stort b { position:absolute; line-height:56px; pointer-events:none; font-weight:600; } .stort span { left:18px; color:#1a1206; } .stort b { right:18px; color:var(--dim); }
-    .stort.hog b { color:#1a1206; } .stort.lag span { color:var(--fg); }
+    /* LINJEN: fasta punkter som knoppen knäpper mot. --pad är avståndet från kanten till första punkten, --v knoppens läge, --f färgen. */
+    .linje { position:relative; height:62px; border-radius:14px; --f:var(--ok); --pad:14px; }
+    .linje input { position:absolute; inset:0 calc(var(--pad) - 14px); width:calc(100% - 2*var(--pad) + 28px); height:100%; margin:0; opacity:0; cursor:pointer; touch-action:none; }
+    .linje input::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:62px; } .linje input::-moz-range-thumb { width:28px; height:62px; border:0; }
+    .spar { position:absolute; top:18px; left:var(--pad); right:var(--pad); height:4px; border-radius:2px; background:linear-gradient(90deg,var(--fyll,#3a3a4c) var(--v),#3a3a4c var(--v)); }
+    .spar i { position:absolute; top:50%; width:8px; height:8px; border-radius:50%; background:#6a6a80; transform:translate(-50%,-50%); } .spar i.fylld { background:var(--f); }
+    .spar b { position:absolute; top:50%; left:var(--v); width:28px; height:28px; border-radius:50%; background:var(--f); box-shadow:0 0 0 5px var(--panel); transform:translate(-50%,-50%); transition:left .16s cubic-bezier(.3,1.4,.6,1); } .linje:active .spar b { width:32px; height:32px; }
+    .namn { position:absolute; top:40px; left:0; right:0; display:flex; pointer-events:none; color:var(--dim); font-size:13px; line-height:1.15; text-align:center; } .namn span.on { color:var(--fg); font-weight:600; }
+    #momentCard { --pad:calc(50% / var(--n)); height:72px; } #momentCard .namn span { flex:1 1 0; min-width:0; }
+    #ljusrad { display:flex; gap:14px; align-items:center; } #ljusrad .linje { flex:1; --f:#f8c05a; --fyll:#f8c05a; } #ljusrad .namn { justify-content:space-between; }
+    #fogGuest { flex:0 0 80px; height:52px; padding:0 6px; border:0; border-radius:16px; background:var(--lager); color:var(--fg); font:600 14px/1.2 system-ui; font-variant-numeric:tabular-nums; cursor:pointer; } #fogGuest.on { background:var(--ok); color:var(--bg); }
+    @media (prefers-reduced-motion:reduce) { .spar b { transition:none; } }
     /* PANELEN som kommer upp när en sak öppnas */
     #panel { height:54vh; height:54dvh; display:flex; flex-direction:column; min-height:0; } #panel.hogt { height:74dvh; } #panel.lagt { height:auto; }
     .huvud { display:flex; align-items:center; gap:4px; padding:10px 10px 4px 18px; } .huvud h2 { flex:1; min-width:0; margin:0; font-size:18px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .huvud .ikon { background:none; } .huvud #pStang { background:var(--lager); }
@@ -112,13 +117,10 @@
   </div>
 
   <section class="meny" id="dock">
-    <!-- KVÄLLENS STUNDER (11-02, moment.ts): samma väg som de fysiska knapparna, tryck på aktiv = Fest. Karaoke syns bara med mixern i USB (12-13). -->
-    <div id="momentCard" aria-label="Kvällens stunder">
-      <div class="stunder"><button type="button" data-m="forfest">Förfest</button><button type="button" data-m="middag">Middag / Tal</button><button type="button" data-m="fest">Fest</button><button type="button" data-m="karaoke" id="momKaraoke" hidden>Karaoke</button></div>
-      <!-- RÖKPUFF FÖR GÄSTEN (12-06, ägaren: "Om rökmaskinen syns, så måste ju hyrestagaren kunna köra puffar") -->
-      <div class="stunder sma"><button type="button" data-m="forstadans">Första dansen</button><button type="button" data-m="tartan">Tårtan</button><button type="button" id="fogGuest" hidden>Rök</button></div>
-    </div>
-    <div class="stort" id="moodSliderCard"><input type="range" id="moodSlider" min="0" max="10" step="1" value="5" aria-label="Ljusstyrka från Av till Max"><span>Ljus</span><b id="moodTxt"></b></div>
+    <!-- KVÄLLENS STUNDER (11-02, moment.ts): samma väg som de fysiska knapparna, i kvällens ordning. Karaoke syns bara med mixern i USB (12-13). -->
+    <div class="linje" id="momentCard"><div class="spar"></div><div class="namn"><span data-m="forfest">Förfest</span><span data-m="middag">Middag / Tal</span><span data-m="tartan">Tårtan</span><span data-m="forstadans">Första dansen</span><span data-m="fest">Fest</span><span data-m="karaoke" id="momKaraoke" hidden>Karaoke</span></div><input type="range" id="stund" min="0" step="1" aria-label="Kvällens stund"></div>
+    <!-- RÖKPUFF FÖR GÄSTEN (12-06, ägaren: "Om rökmaskinen syns, så måste ju hyrestagaren kunna köra puffar") -->
+    <div id="ljusrad"><div class="linje" id="moodSliderCard"><div class="spar"></div><div class="namn"><span>Släckt</span><span class="on">Ljus</span><span>Max</span></div><input type="range" id="moodSlider" min="0" max="10" step="1" value="5" aria-label="Ljusstyrka från Av till Max"></div><button type="button" id="fogGuest" hidden>Rök</button></div>
   </section>
 
   <section class="meny" id="panel" hidden>
@@ -292,12 +294,16 @@ document.addEventListener("input", (e) => { if (e.target.type === "range") fyll(
 
 // LJUSET: reglaget 0..10 speglar det fysiska KY-040-vredet. 0 = släckt (blackout), 1..10 = ljustaket.
 // Skickar setIntensity (0..1) till motorn. Hyraren ser inga värden (ägaren 11-22).
-const moodSlider = document.getElementById("moodSlider"), moodCard = document.getElementById("moodSliderCard"), moodTxt = document.getElementById("moodTxt");
+const moodSlider = document.getElementById("moodSlider"), moodCard = document.getElementById("moodSliderCard");
+/** En linje med n fasta punkter och knoppen på punkt v. */
+function ritaLinje(el, n, v) {
+  const spar = el.querySelector(".spar"); el.style.setProperty("--v", v / (n - 1) * 100 + "%");
+  if (spar.children.length !== n + 1) spar.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${i / (n - 1) * 100}%"></i>`).join("") + "<b></b>";
+  if (el === moodCard) [...spar.children].forEach((p, i) => p.classList.toggle("fylld", i < v));
+}
 function updateMoodUi(v01, off) {
   const v = off ? 0 : Math.max(1, Math.min(10, Math.round(v01 * 9) + 1));
-  moodSlider.value = String(v); moodCard.style.setProperty("--v", v * 10 + "%");
-  moodCard.classList.toggle("hog", v === 10); moodCard.classList.toggle("lag", v < 2);
-  moodTxt.textContent = v === 0 ? "Släckt" : v === 10 ? "Max" : "";
+  moodSlider.value = String(v); ritaLinje(moodCard, 11, v);
   moodSlider.setAttribute("aria-valuetext", v === 0 ? "Släckt" : v === 10 ? "Max" : v + " av 10");
 }
 moodSlider.addEventListener("input", () => {
@@ -325,18 +331,22 @@ function connect() {
 /** Skicka till motorn. Falskt (och ett besked) om boxen inte är ansluten: då ändrades inget. */
 function send(obj) { if (ws?.readyState === 1) { ws.send(JSON.stringify(obj)); return true; } rigg?.sag("Inte ansluten, inget ändrades"); return false; }
 // KVÄLLENS STUNDER (motorn: moment.ts). Aktiv stund kommer i framen (activeMoment) så alla telefoner visar samma.
-const momentCard = document.getElementById("momentCard");
 let curMoment = "fest";
-function setMomentUi(m) {
-  curMoment = m || "fest";
-  momentCard.querySelectorAll("button[data-m]").forEach((b) => { b.classList.toggle("on", b.dataset.m === curMoment); b.setAttribute("aria-pressed", b.dataset.m === curMoment); });
+const momentCard = document.getElementById("momentCard"), stund = document.getElementById("stund"), stundNamn = [...momentCard.querySelectorAll(".namn span")];
+let stundDras = false, stundVald = 0;   // knoppen hålls just nu; när den senaste stunden valdes här
+const stunder = () => stundNamn.filter((s) => !s.hidden || s.dataset.m === curMoment);
+function ritaStund(m) {
+  const l = stunder(), v = l.findIndex((s) => s.dataset.m === m); momentCard.style.setProperty("--n", l.length); stund.max = l.length - 1; stund.value = v;
+  stundNamn.forEach((s) => s.classList.toggle("on", s.dataset.m === m)); stund.setAttribute("aria-valuetext", l[v].textContent); ritaLinje(momentCard, l.length, v);
 }
+/** Stunden enligt motorn. Medan någon drar, och strax efter ett val (ramar på väg har den gamla stunden), står knoppen kvar. */
+function setMomentUi(m) { if (!stundDras && Date.now() - stundVald > 700) ritaStund(curMoment = m || "fest"); }
 // LJUDPROGRAMMET (ljudprogram.ts, GET /api/ljud): Karaoke-knappen visas när mixern sitter i USB, och panelen Ljudet visar om
 // mätningen går och om boxen ställer nivån och diskanten av sig själv.
 const ljudKal = document.getElementById("ljudKal"), ljudVaxlar = [["tLjudDiskant", "diskant"], ["tLjudMonitor", "monitor"]];
 function kollaLjud() {
   fetch("/api/ljud").then((r) => r.json()).then((l) => {
-    document.getElementById("momKaraoke").hidden = !l.mixer;
+    document.getElementById("momKaraoke").hidden = !l.mixer; if (!stundDras) ritaStund(curMoment);
     ljudKal.disabled = false; ljudKal.dataset.gar = l.kalibrering ? "1" : ""; ljudKal.textContent = l.kalibrering ? "Öppna" : "Starta";
     for (const [id, namn] of ljudVaxlar) { const el = document.getElementById(id); el.checked = !!l[namn]; el.disabled = !l.mixer && !l[namn]; }   // slås bara på med mixern i USB
     document.getElementById("ljudStatus").textContent = (l.mixer ? "Mixern sitter i USB. " : "Ingen mixer i USB, så ljudet kan mätas men inte ändras. ") + (l.kalibrering ? "Mätningen är igång och stänger sig själv efter tio minuter utan besök." : "");
@@ -351,11 +361,12 @@ ljudKal.onclick = () => {
   fetch("/api/ljud/kalibrering", { method: "POST" }).then(() => setTimeout(kollaLjud, 4000)).catch(kollaLjud);
 };
 for (const [id, namn] of ljudVaxlar) document.getElementById(id).onchange = (e) => fetch("/api/ljud/" + namn, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pa: e.target.checked }) }).then(() => setTimeout(kollaLjud, 3000)).catch(kollaLjud);
-momentCard.addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-m]"); if (!b) return;
-  const m = b.dataset.m;
-  setMomentUi(m !== "fest" && m === curMoment ? "fest" : m);   // samma regel som motorn: tryck på aktiv = Fest
-  send({ type: "setMoment", value: m });
+// Stunden väljs när knoppen släpps, så att stunderna man drar förbi aldrig slår på. Samma stund en gång till skickas inte: motorn tar det som Fest.
+stund.addEventListener("input", () => { stundDras = true; ritaStund(stunder()[stund.value].dataset.m); });
+stund.addEventListener("change", () => {
+  const m = stunder()[stund.value].dataset.m; stundDras = false;
+  if (m !== curMoment && send({ type: "setMoment", value: m })) { curMoment = m; stundVald = Date.now(); }
+  ritaStund(curMoment);
 });
 setMomentUi("fest");
 const fogGuest = document.getElementById("fogGuest");
