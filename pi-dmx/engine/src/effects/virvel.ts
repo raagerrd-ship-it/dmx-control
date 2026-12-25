@@ -10,7 +10,7 @@ export const virvel: EffectDef = {
   desc: "Uppbyggnad: varje virvelslag flyttar ljuset till nästa lampa - rullen snurrar runt riggen.",
   render(c) {
     const g = slotSize(c.count), n = Math.max(1, Math.ceil(c.count / g));   // hyrkitet: platser om g lampor
-    if (c.idx === 0) {                                                // en gång per ruta (lampa 0 renderas först)
+    if (c.lamp === 0) {                                               // en gång per ruta, före alla lampor (idx växlar ordning)
       const s = c.drum.snare;
       if (armed && s > 0.5 && c.beatIdx !== stepBeat) { pos = (pos + 1) % n; armed = false; stepBeat = c.beatIdx; }   // högst ett steg per slag (ägaren 10-12: 'inte kännas som en strobe')
       else if (s < 0.25) armed = true;
