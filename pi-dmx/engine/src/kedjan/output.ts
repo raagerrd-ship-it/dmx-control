@@ -309,10 +309,11 @@ const VARME_ATER = 0.15;    // vila dränerar 15 % av realtid
  *  rok.ts Rok.step; nycklarna och knippornas ordning är desamma, så puffarna och loggraderna blir desamma. */
 export class RokMaskin {
   /** Rutans klocka och steg (ms) via fält, inte argument (decimaltal som argument packas in varje ruta, se calMaster). */
-  now = 0.5; dt = 0.5;
+  now = 0.5; dt = 0.5;          // now = performance.now(): gränserna får inte flytta sig när väggklockan ställs om (ingen RTC på boxen)
+  vagg = 0.5;                   // väggklockan (Date.now()), bara för fog.warmStartMs som sparas på disk
   private until = 0;            // pågående puff till (ms)
   private last = -1e9;          // senaste puffens start
-  private start = Date.now();   // motorstart: hungern räknas tidigast härifrån
+  private start = performance.now();   // motorstart: hungern räknas tidigast härifrån
   private heat = 0;             // värmekonto (ms)
   private on = false;           // maskinen var påslagen förra rutan
   private nej = -1;             // senast loggade nekande (en loggrad per ändring)
@@ -324,7 +325,7 @@ export class RokMaskin {
       if (this.on) { this.on = false; fog.warmStartMs = 0; this.until = 0; }   // avstängd: glöm uppvärmningen och släpp pågående puff, annars fastnar rök-kanalen tänd
       return false;
     }
-    if (!this.on) { this.on = true; if (!fog.warmStartMs) fog.warmStartMs = now; }   // påslagen: uppvärmningsklockan startar (bara om den saknas, så en omstart ärver den riktiga påslagstiden)
+    if (!this.on) { this.on = true; if (!fog.warmStartMs) fog.warmStartMs = this.vagg; }   // påslagen: uppvärmningsklockan startar (bara om den saknas, så en omstart ärver den riktiga påslagstiden)
     const spraying = now < this.until;
     if (spraying) { this.heat += dt; fog.sprayMs = (fog.sprayMs ?? 0) + dt; }   // drifträknare (vätska + värmearbete)
     else this.heat = Math.max(0, this.heat - dt * VARME_ATER);
@@ -443,7 +444,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       // RÖKEN: beslutet kom i ljuset (rok.ts), maskinens gränser här, sist i universumet (vinner över en lampa på samma adress).
       const fog = cfg.fog;
       if (fog) {
-        const r = this.rok; r.now = ljus.vagg; r.dt = ljus.dtT * 1000;
+        const r = this.rok; r.now = ljus.nu; r.vagg = ljus.vagg; r.dt = ljus.dtT * 1000;
         const spraying = r.step(fog, ljus.rokVill, ljus.rokNara);
         if (fog.enabled) fix.writeFog(u, fog.address, spraying ? fog.level : 0);
       }
@@ -519,7 +520,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     const fog = this.cfg.fog;
     if (!fog?.enabled) return null;
     const now = Date.now();
-    const warmLeftMs = fog.warmStartMs ? Math.max(0, (fog.warmupMs ?? 600000) - (now - fog.warmStartMs)) : 0, rs = this.rok.state(now);
+    const warmLeftMs = fog.warmStartMs ? Math.max(0, (fog.warmupMs ?? 600000) - (now - fog.warmStartMs)) : 0, rs = this.rok.state(performance.now());
     // ADRESSKROCK. Rök-kanalen skrivs SIST i universumet (efter ballistiken, för
     // att få instant på/av) → den VINNER över en armatur som delar adressen, och
     // lampan slocknar utan förklaring. Vi flyttar den INTE automatiskt: ett tyst
