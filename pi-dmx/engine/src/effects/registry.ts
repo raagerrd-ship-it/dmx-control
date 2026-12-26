@@ -62,7 +62,6 @@ import { tryckvag } from "./tryckvag.js";
 import { ljudvag } from "./ljudvag.js";
 import { mote } from "./mote.js";
 import { grannar } from "./grannar.js";
-import { mellanslag } from "./mellanslag.js";
 import { pump } from "./pump.js";
 import { hiss } from "./hiss.js";
 import { morkerslag } from "./morkerslag.js";
@@ -98,7 +97,7 @@ export const EFFECTS: EffectDef[] = [
   // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
   flod, famn, startskott, siren,
   // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
-  stjarnor, kaskad, droppar, uppvarmning, dunk, glesna, dyning, blixtnedslag, mellanslag, pump, hiss, morkerslag, urladdning,
+  stjarnor, kaskad, droppar, uppvarmning, dunk, glesna, dyning, blixtnedslag, pump, hiss, morkerslag, urladdning,
   // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
   // med passform bas >= 0,6, punch >= 0,75, beat >= 0,8 (se bassStrong i effects.ts).
   slagga, tryckvag,
