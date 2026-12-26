@@ -72,6 +72,7 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   staplaren:  { punch: 0.85, bass: 0.65, bright: 0.40, beat: 0.90 },   // en bit per slag, full på åtta
   samtalet:   { punch: 0.80, bass: 0.65, bright: 0.45, beat: 0.90 },   // anrop och svar
   synkopen:   { punch: 0.85, bass: 0.65, bright: 0.50, beat: 0.90 },   // tre-tre-två
+  planeterna: { punch: 0.70, bass: 0.45, bright: 0.45, beat: 0.85 },   // två farter, möten
   // ägarens favoriter
   sangare:    { punch: 0.20, bass: 0.20, bright: 0.55, beat: 0.30 },   // lugnt, rösten, lite takt
   sokljus:    { punch: 0.45, bass: 0.35, bright: 0.45, beat: 0.65 },   // lugnt med takt, virveln
@@ -109,6 +110,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   staplaren: 1.0,
   samtalet: 1.0,
   synkopen: 0.8,
+  planeterna: 1.0,
   sangare: 0.9, sokljus: 1.0, dansparet: 1.0, minnet: 1.0, linjalen: 1.0,
 };
 /** Hur mycket den spatiala preferensen väger vid full punch (0 = av). */

@@ -66,7 +66,7 @@ const INPUT_OFF_MS = 2000;   // tyst så länge = ingången är av. Kortare: ett
 
 const EFFECT_HEART = 1.4;   // djupet i effekternas egen puls, c.heart (ägaren i ladan: "mycket battre knyck")
 // looks med egen rumslig figur: basen sprids inte (heartbeat SPREAD_D)
-const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'synkopen', 'samtalet', 'staplaren', 'studsboll', 'karusell', 'smitta', 'gallop', 'varannan', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);
+const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'planeterna', 'synkopen', 'samtalet', 'staplaren', 'studsboll', 'karusell', 'smitta', 'gallop', 'varannan', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);
 const MINI_DROP_ENV = 0.9;   // minidropen lyfter de tända lamporna så långt mot fullt
 const HUE_GLIDE_MS = 400;   // en tänd lampa glider till sin nya kulör (ägaren i ladan: "känns mer polerat nu")
 const LEVEL_RAMP = 2, LEVEL_RAMP_FALL_S = 2;   // fullt ljus vid 2 x släckgränsen, nivån sjunker på 2 s
