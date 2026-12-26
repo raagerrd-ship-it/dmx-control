@@ -14,7 +14,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { analysera, svep, svepSek, wav } from "./analys.mjs";
-import { forslag, MAL_STANDARD } from "./forslag.mjs";
+import { forslag, LYFT_MAX, MAL_STANDARD } from "./forslag.mjs";
 import { hittaMixer, stallBand, stallNiva, stallBegransare, stallKaraoke } from "./mixer.mjs";
 import { total, jamna, STEG, RAKT } from "./diskant.mjs";
 import { lasMinne, sparaMinne, lasVakt, svepLas, nioTal, godaMikar } from "./minne.mjs";
@@ -176,6 +176,8 @@ async function svara(req, res) {
       if (url === "/api/forslag") return json(res, 200, { ...(await lage()), ...forslag(inn.band, lasMal() || MAL_STANDARD, minne.rum || undefined) });
       if (url === "/api/band") {
         if (!nioTal(inn.db)) return json(res, 400, { ok: false, fel: "nio tal krävs" });
+        // En gäst får inte lyfta mer än förslaget självt gör: ett fel här hörs i högtalarna på full effekt.
+        if (Math.max(...inn.db) > LYFT_MAX && !(await agare(req))) return json(res, 400, { ok: false, fel: `Högst +${LYFT_MAX} dB per band utan ägarens kod.` });
         await stallAllt(inn.db); minne.rum = inn.db; spara(); return json(res, 200, await lage());
       }
       if (url === "/api/diskant") {   // hyrarens ratt. Har banden aldrig ställts härifrån utgår vi från raka.
