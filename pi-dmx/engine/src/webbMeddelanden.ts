@@ -18,7 +18,6 @@ type Gor = (msg: Falt, deps: ServerDeps, telefon: Telefon) => void | "klar";
 const klam = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const objekt = (v: unknown): Falt | null => v && typeof v === "object" ? v as Falt : null;
 const byte = (v: unknown): number => klam(Math.floor(Number(v)) || 0, 0, 255);
-const clamp01 = (x: unknown) => typeof x === "number" && x >= 0 && x <= 1 ? x : 0;
 function isMode(m: unknown): m is Mode {
   return typeof m === "string" &&
     (m === "smart" || m === "blackout" || EFFECT_MAP.has(m as Mode));
@@ -26,6 +25,7 @@ function isMode(m: unknown): m is Mode {
 
 /** RATTARNA: meddelandet, inställningen och området. Vad varje ratt gör står i config.ts. */
 const RATTAR = {
+  setMaster: ["master", 0, 1],                 // hela riggens ljus
   setSilenceHold: ["silenceHoldS", 0, 5],      // "Släcktid": sekunder under släckgränsen innan riggen släcks
   setSilenceLevel: ["silenceLevel", 0.01, 0.20],   // "Släckgräns": frame.level under vilken riggen tonas ut
   setLookFade: ["lookFadeMs", 0, 3000],        // "Övertoning": dirigentens effektbyte tonas över så många ms (0 = direkt)
@@ -45,7 +45,6 @@ const MEDDELANDEN: Record<string, Gor> = {
   // ── Ljuset och kvällen ──
   /** Vred/slider 0..1 = ljustaket (stämningarna borttagna 10-11) - samma kontrakt för KY-040 och UI. */
   setIntensity(msg, { cfg }) { if (typeof msg.value === "number") applyIntensity(cfg, msg.value); },
-  setMaster(msg, { cfg }) { cfg.master = clamp01(msg.value); },
   /** BRÖLLOPSLÄGET (moment.ts): samma väg som POST /api/moment och de fysiska knapparna; tryck på aktiv stund = fest. */
   setMoment(msg, { cfg }) { if (isMoment(msg.value) && ljudprogram.stundGar(cfg, msg.value)) pressMoment(cfg, msg.value); },
   setThemeColors(msg, { cfg }) { cfg.themeColors = cleanTheme(msg.value); },   // parets färger (1-3 av de sex rena), tom = standard
@@ -164,8 +163,8 @@ const MEDDELANDEN: Record<string, Gor> = {
   },
 };
 
-/** Utför meddelandet. Sant = inställningarna ska sparas och skickas till alla telefoner. */
+/** Utför meddelandet. Sant = inställningarna ska sparas och skickas till alla telefoner. Ett okänt namn gör inget. */
 export function utfor(msg: Falt, deps: ServerDeps, telefon: Telefon): boolean {
   const typ = String(msg.type);
-  return !Object.hasOwn(MEDDELANDEN, typ) || MEDDELANDEN[typ](msg, deps, telefon) !== "klar";
+  return Object.hasOwn(MEDDELANDEN, typ) && MEDDELANDEN[typ](msg, deps, telefon) !== "klar";
 }

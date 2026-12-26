@@ -13,9 +13,9 @@ ny telefon
 ägare säger {"type":"setMaster","value":0.4}
     fick config, den andra porten config; ändrat: master=0.4; sparas 1
 ägare säger {"type":"setMaster","value":1000000000}
-    fick config, den andra porten config; ändrat: master=0; sparas 1
+    fick config, den andra porten config; ändrat: master=1; sparas 1
 ägare säger {"type":"setMaster","value":-1}
-    fick config, den andra porten config; ändrat: inget; sparas 1
+    fick config, den andra porten config; ändrat: master=0; sparas 1
 ägare säger {"type":"setMaster","value":"x"}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"setMaster","value":null}
@@ -261,7 +261,7 @@ ny telefon
 ägare säger {"type":"fogService"}
     fick config, den andra porten config; ändrat: inget; sparas 1; kör: resetFogService
 ägare säger {"type":"finnsinte"}
-    fick config, den andra porten config; ändrat: inget; sparas 1
+    fick inget, den andra porten inget; ändrat: inget; sparas 0
 ägare säger {trasig
     fick inget, den andra porten inget; ändrat: inget; sparas 0
 ägare säger null

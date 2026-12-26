@@ -2,7 +2,7 @@
 // ihopkopplade: ljus av ljud, mörkt utan ljud, ljus igen, knapp, vred och sidans reglage, och att stoppet sparar och släcker.
 //   node tools/kontrakt/helmotor.mjs <bygge>
 import cp from "node:child_process"; import fs from "node:fs"; import net from "node:net"; import { EventEmitter } from "node:events"; import { createRequire, syncBuiltinESMExports } from "node:module"; import { tmpdir } from "node:os"; import { dirname, join, resolve } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
-const ENGINE = join(dirname(fileURLToPath(import.meta.url)), "../.."), dist = resolve(process.argv[2]), t0 = performance.now(), skriv = (s) => process.stdout.write(s + "\n"), vanta = (ms) => new Promise((r) => setTimeout(r, ms));
+const ENGINE = join(dirname(fileURLToPath(import.meta.url)), "../.."), dist = resolve(process.argv[2]), t0 = performance.now(), skriv = (s) => fs.writeSync(1, s + "\n"), vanta = (ms) => new Promise((r) => setTimeout(r, ms));
 const WebSocket = createRequire(import.meta.url)("ws");
 let roda = 0, antal = 0; const prov = (namn, ok, sa) => { antal++; if (!ok) { roda++; skriv(`FEL   ${namn}: ${sa}`); } };
 
