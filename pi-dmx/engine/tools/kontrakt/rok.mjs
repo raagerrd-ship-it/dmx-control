@@ -1,7 +1,6 @@
 // KONTRAKTET FÖR RÖK OCH BLACKOUT: hela kedjan (DmxDirigent, EffectEngine, DmxHeartbeat, DmxOutput) och reservticken i index.js, med en påhittad låt.
 //   node tools/kontrakt/rok.mjs <dist>       TAL=1 skriver ljuset efter varje släpp
 import { bygge, klocka, stallKlockan, EPOCH, tomRam, lampor } from "./gemensamt.mjs";
-import { readFileSync } from "node:fs"; import { resolve } from "node:path";
 const dist = process.argv[2], imp = bygge(dist), skriv = (s) => process.stdout.write(s + "\n"), start = process.hrtime.bigint(); console.log = console.warn = () => {};
 stallKlockan(); klocka.nu = 1e6;
 const { defaultConfig } = await imp("config.js"), { EffectEngine } = await imp("effects.js"), { DmxInput } = await imp("kedjan/input.js");
@@ -73,20 +72,15 @@ for (const stund of ["forfest", "middag", "tartan", "show", "forstadans"]) {
 // 4. RÖKEN STÄNGS AV mitt i en puff
 { const r = rigg(); r.cfg.fogTrigger = true; r.kor(0.2); const fore = rok(r.ruta()); r.cfg.fog.enabled = false; const m = hogst(r, 2); r.cfg.fog.enabled = true; const igen = hogst(r, 2); prov("röken avstängd mitt i en puff", fore !== 255 ? "provet startade ingen puff" : m || igen ? "röken fortsätter" : ""); }
 
-// 5. RESERVTICKEN (ljudet dör): koden ligger i index.js, som inte går att importera på datorn. Blocket klipps ut och körs som det står.
+// 5. RESERVTICKEN (ljudet dör): ramloop.ts med en låtsad sändare. Sista ramen är 200 på alla kanaler och 255 på röken.
 {
-  const js = readFileSync(resolve(dist, "index.js"), "utf8"), a = js.indexOf("const FALLBACK_AFTER_MS"), s = js.indexOf("setInterval(", a), b = js.indexOf("\n}, 20);", s);
-  if (a < 0 || s < 0 || b < 0) prov("reservticken", "hittar inte blocket i index.js, provet måste rättas");
-  else {
-    const cfg = { fog: { enabled: true, address: ROK } }, fran = klocka.nu, sant = []; let tick = null;
-    const last = new Uint8Array(512).fill(200); last[ROK - 1] = 255;
-    new Function("setInterval", "cfg", "dmx", "probeSample", "curSlots", "lastUniverse", "fadeUniverse", "lastRenderMs", "lastChunkAt", js.slice(a, b + 9))(
-      (f) => { tick = f; }, cfg, { send: (u) => { sant.push({ ms: klocka.nu - fran, rok: u[ROK - 1], lampa: u[0] }); } }, () => {}, 512, last, new Uint8Array(512), klocka.nu, Date.now());
-    for (let i = 0; i < 100; i++) { klocka.nu += 20; tick(); }
-    const r = sant.find((x) => x.rok); prov("reservticken: röken", !sant.length ? "ingen ram skickas" : r ? `rökkanalen ${r.rok} ${r.ms} ms efter sista ljudet` : "");
-    prov("reservticken: lamporna", sant.length && sant.at(-1).lampa === 0 ? "" : "lamporna slocknar inte");
-    prov("reservticken: uttoningen", sant.some((x, i) => i && x.lampa > sant[i - 1].lampa) ? "ljuset stiger under uttoningen" : "");
-  }
+  const { Ramloop } = await imp("ramloop.js"), sant = [], r = new Ramloop({ fog: { enabled: true, address: ROK } }, { send: (u) => { sant.push({ ms: klocka.nu - fran, rok: u[ROK - 1], lampa: u[0] }); } }, { sample() {} }, () => {}, () => 0), fran = klocka.nu;
+  const last = new Uint8Array(512).fill(200); last[ROK - 1] = 255; r.slots = 512; r.ljud(structuredClone(bas)); r.kick(); r.efter(last);
+  for (let i = 0; i < 100; i++) { klocka.nu += 20; r.reserv(); }
+  const x = sant.find((x) => x.rok); prov("reservticken: röken", !sant.length ? "ingen ram skickas" : x ? `rökkanalen ${x.rok} ${x.ms} ms efter sista ljudet` : "");
+  prov("reservticken: ramen hålls först", sant.some((x) => x.ms <= 240 && x.lampa !== 200) ? "ramen tonas innan ljudet varit borta 250 ms" : "");
+  prov("reservticken: lamporna", sant.length && sant.at(-1).lampa === 0 ? "" : "lamporna slocknar inte");
+  prov("reservticken: uttoningen", sant.some((x, i) => i && x.lampa > sant[i - 1].lampa) ? "ljuset stiger under uttoningen" : sant.find((x) => x.lampa < 100)?.ms < 400 ? "uttoningen är för snabb" : "");
 }
 
 // 6. INGEN BLIXT VID SLÄPP: samma låt med och utan mörker. Riggen får aldrig vara tydligt ljusare efter släppet än den hade varit utan mörkret.
