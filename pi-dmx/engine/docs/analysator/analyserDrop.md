@@ -634,6 +634,10 @@ ljusdomaren v3 övning +0,0, kontroll +5,2.
   det sjunkna taket. INLAGT: LANDNING kräver också högst 4 dB till sega toppen (`LAND_PEAK_DB`). Saknas bara TOPP när basen når sega toppen väntar
   knippan på ett andra basslag 250 till 700 ms senare, minst 2,5 dB över sega toppen (`AGAIN_*`). Minidropen tänds som förr på första slaget.
   Att bara släppa TOPP gav fyra falska drop till i 151659, och AGAIN_DB 1,5 gav ett.
+- 12-26, ägaren: falska minidrop är okej, falska drop inte, riktiga drop ska sitta. Ett kort stopp (under 2 s) i en bas som nyss var full är ingen ny
+  början: SPARR är då 20 s i stället för 3 s, och stoppet blir minidrop. Full = taket under 1,2 dB från sega toppen. De tre dropen efter kort break
+  och uppbyggnad: falska 0,5 dB (193040 278,96) och 0,6 dB (UFO 241,68), ägarens drop 1,8 dB (172432 868,51). Utan villkoret om full bas blev
+  också 868,51 minidrop. Underlaget är bara de tre.
 - Steg 47 INLAGT (ögonprovet 11-23 varv 2, tvärstoppet): LJUD räknar tystnaden bara de sista 8 s av breaket (`LJUD_MAX_S`). Förr fällde en
   tystnad var som helst i breaket droppen: 160345 282 är en låtgräns (131 bpm slutar, tyst 262,8-264,8, ny låt 120 bpm) följd av 17 s intro utan bas;
   breaket (27 s) innehöll låtluckan och ägarens drop vetades. Nu: drop +70..+80 ms (knapptrycksfil, filens övriga drop +70..+150). Ägarens regel

@@ -38,6 +38,7 @@ const FLANK_SILENT_LV = 0.005, SVACKA_DB = 6, SVACKA_S = 2;   // SVACKAN: toppen
 const BUILD_SPACING_MS = 3000;   // UPPBYGGNADEN börjar när basen dras ur (kick-luckan), högst en gång per 3 s
 const TOPP_DB = 5;   // taket (0,15 dB/s) högst så här under sega toppen (0,04 dB/s)
 const SHOW_DROP_GAP_MS = 3000;   // spärr mellan full drops
+const STOP_DROP_GAP_MS = 20000, STOP_FULL_DB = 1.2;   // ett kort stopp (under SVACKA_S) i en bas som nyss var full (taket så nära sega toppen) blir minidrop så länge efter förra dropen
 const UPPB_BUILD = 0.25;   // UPPBYGGNAD-nyckeln: uppbyggnadens förlopp (buildUp) minst så här
 const UPPB_HI_DB = 5, UPPB_RISE_DB = 2, UPPB_MID_S = 6, UPPB_GROOVE_MS = 5000;   // UPPBYGGNADEN: diskanten >= 5 dB över 30 s-medlet OCH stiger (2 s >= 2 dB över 6 s), basen obruten >= 5 s
 const MINI_BACK_MIN_MS = 250, MINI_BACK_MAX_MS = 2000;   // MINIDROP EFTER ENERGIN: tidigast/senast efter lyftet
@@ -60,7 +61,7 @@ const HOLD_MS = [
   0,                     // STIGNING  >= FLANK_RISE_DB över 0,5 s-minimum (i ramen, inte i knippan)
   0,                     // LJUD      breaket inte helt tyst (låtlucka) de sista LJUD_MAX_S
   0,                     // DISKANT   diskanten (2 s) >= HI_VETO_DB mot sitt 30 s-medel
-  0,                     // SPARR     >= SHOW_DROP_GAP_MS sedan förra drop
+  0,                     // SPARR     >= SHOW_DROP_GAP_MS sedan förra drop, efter ett kort stopp i full bas STOP_DROP_GAP_MS
   0,                     // TOPP      taket högst TOPP_DB under sega toppen (basen har nyss varit full, inte ett lugnt parti)
   3000,                  // UPPBYGGNAD uppbyggnadens förlopp >= UPPB_BUILD (~0,9 s i knippan; hålls 3 s som SVACKA: luckan före landningen)
   4000,                  // LUCKA_MINI minidropens kick-lucka: flankens topp >= MINI_GAP_DB under taket i >= MINI_TOPGONE_MS
@@ -342,6 +343,7 @@ export class DropDetector {
     const spanS = this.breakS > 0 ? this.breakS : this.breakSpanS;
     const raw = Math.max(bodyFast, this.spectrum.bodyDb);
     this.landRunMs = raw > Math.max(ceil - LAND_RAW_DB, peak - LAND_PEAK_DB) ? this.landRunMs + this.hop.dtHop * 1000 : 0;
+    const shortStop = spanS < SVACKA_S && peak - ceil < STOP_FULL_DB;
     const held = this.key(K.LUCKA, this.gapMs >= MINI_TOPGONE_MS, now)
       | this.key(K.LYFT, fast - riseFloor > MINI_RISE_DB, now)
       | this.key(K.HOGT, fast > peak - MINI_PEAK_DB, now)
@@ -353,7 +355,7 @@ export class DropDetector {
       | this.key(K.STIGNING, bodyFast - this.flankLow >= FLANK_RISE_DB, now)
       | this.key(K.LJUD, now - this.breakQuietAt >= Math.min(spanS, LJUD_MAX_S) * 1000 + 500, now)
       | this.key(K.DISKANT, this.highFast - this.highNorm >= HI_VETO_DB, now)
-      | this.key(K.SPARR, now - this.dropAt >= SHOW_DROP_GAP_MS, now)
+      | this.key(K.SPARR, now - this.dropAt >= (shortStop ? STOP_DROP_GAP_MS : SHOW_DROP_GAP_MS), now)
       | this.key(K.TOPP, peak - ceil <= TOPP_DB, now)
       | this.key(K.UPPBYGGNAD, this.riser.buildUp >= UPPB_BUILD, now)
       | this.key(K.LUCKA_MINI, this.miniGapMs >= MINI_TOPGONE_MS, now);
