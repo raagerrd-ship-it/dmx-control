@@ -24,6 +24,7 @@ import { EffectEngine } from "./effects.js";
 import { Hopp } from "./hopp.js";
 import { applyInputRouting, valdIngang, vaktaInspelningen } from "./ingang.js";
 import { InputMeter } from "./inputMeter.js";
+import { logHealth } from "./healthLog.js";
 import { DmxInput } from "./kedjan/input.js";
 import { DmxOutput } from "./kedjan/output.js";
 import { byggMotor } from "./kedjan/skal.js";
@@ -156,7 +157,17 @@ const serverDeps = {
     ram.slots = slotsFor();
   },
 };
-servrar.push(await startServer(serverDeps, Number(process.env.PORT ?? 80)));
+/** Sidan får aldrig stoppa ljuset: går porten inte att öppna spelar motorn vidare och försöker igen. */
+async function oppnaSidan(port: number, tls?: { key: Buffer; cert: Buffer }): Promise<void> {
+  try {
+    servrar.push(await startServer(serverDeps, port, tls));
+    console.log(`sidan på port ${port}`);
+  } catch (e) {
+    logHealth("err", "sidan", `port ${port}: ${(e as Error).message}, nytt försök om 10 s`);
+    setTimeout(() => void oppnaSidan(port, tls), 10_000);
+  }
+}
+await oppnaSidan(Number(process.env.PORT ?? 80));
 
 // UPPVARMNING (2026-09-27, realtidsprincipen - se warmup.ts): V8 far se alla sallsynta grenar pa skrap-instanser sa att
 // process() optimeras en gang och ligger kvar. Startas EFTER server + ljud (22:54: bitar under uppstarten forsenade /health
@@ -175,14 +186,9 @@ servrar.push(await startServer(serverDeps, Number(process.env.PORT ?? 80)));
 const TLS_KEY = "/etc/audio-dmx/tls/key.pem";
 const TLS_CERT = "/etc/audio-dmx/tls/cert.pem";
 if (existsSync(TLS_KEY) && existsSync(TLS_CERT)) {
-  try {
-    servrar.push(await startServer(serverDeps, 443, { key: readFileSync(TLS_KEY), cert: readFileSync(TLS_CERT) }));
-    console.log("https on :443");
-  } catch (e) {
-    console.error("[https] failed:", (e as Error).message);
-  }
+  try { await oppnaSidan(443, { key: readFileSync(TLS_KEY), cert: readFileSync(TLS_CERT) }); }
+  catch (e) { console.error("[https] nyckeln gick inte att läsa:", (e as Error).message); }
 }
-console.log(`audio-dmx-engine listening on ${servrar[0].app.server.address()}`);
 
 knappar = startaKnappar(cfg, andrat);
 

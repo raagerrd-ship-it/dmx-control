@@ -102,6 +102,9 @@ for (let i = 1; i <= 6; i++) { const r = await oppna(fel); rad(`gäst skriver fe
 // Ett jättemeddelande från en gäst stänger den förbindelsen, och servern svarar som vanligt
 { const w = new WebSocket(`ws://127.0.0.1:${a.app.server.address().port}/ws`); await new Promise((ok) => { w.on("open", ok); }); w.on("error", () => {}); const slut = new Promise((ok) => { w.on("close", ok); setTimeout(() => ok("öppen"), 1500); }); w.send(Buffer.alloc(1 << 20, 32)); rad("gäst skickar 1 MB", `förbindelsen ${await slut}, sidan ${(await a.app.inject({ url: "/health" })).statusCode}`); }
 
+// Upptagen port: startServer säger ifrån, och index.js spelar vidare och försöker igen
+rad("porten är upptagen", await startServer(deps, a.app.server.address().port).then(() => "öppnades ändå", (e) => e.code));
+
 // 5. SPARA OCH LÄSA IN: filen på kortet efteråt
 const paKortet = () => fs.readdirSync(mapp).filter((f) => f !== "pin.json").sort().map((f) => f + (f === "config.json" ? `: ${fs.readFileSync(CFG, "utf8").replace(/\s+/g, "").slice(0, 260)}` : "")).join(", ");
 fs.writeFileSync(CFG, '{"gammal":1}'); const bra = { fixtures: [fx({}), { name: "UV", address: 40, preset: "custom", roles: ["uv"] }], master: 0.5 };

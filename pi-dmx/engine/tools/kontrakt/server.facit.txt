@@ -399,9 +399,9 @@ gäst säger {"type":"finnsinte"}
 ägare POST /wifi/hotspot {"ssid":"Min","password":"kort"}
     400 {"error":"Lösenord måste vara 8–63 tecken (eller tomt för öppet nät)"}; ändrat: inget; sparas 0
 ägare POST /wifi/hotspot {"ssid":"Min","password":""}
-    200 {"saved":true,"ssid":"Min"}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot | nmcli con add type wifi ifname wlan0 con-name phone-hotspot ssid Min autoconnect yes | nmcli con modify phone-hotspot connection.autoconnect-priority 200
+    200 {"saved":true,"ssid":"Min"}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot-ny | nmcli con add type wifi ifname wlan0 con-name phone-hotspot-ny ssid Min autoconnect no | nmcli con modify phone-hotspot-ny connection.autoconnect-priority 200 | nmcli con delete phone-hotspot | nmcli con modify phone-hotspot-ny connection.id phone-hotspot connection.autoconnect yes
 ägare POST /wifi/hotspot {"ssid":"Min","password":"12345678"}
-    200 {"saved":true,"ssid":"Min"}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot | nmcli con add type wifi ifname wlan0 con-name phone-hotspot ssid Min autoconnect yes | nmcli con modify phone-hotspot connection.autoconnect-priority 200 | nmcli con modify phone-hotspot 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.psk 12345678
+    200 {"saved":true,"ssid":"Min"}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot-ny | nmcli con add type wifi ifname wlan0 con-name phone-hotspot-ny ssid Min autoconnect no | nmcli con modify phone-hotspot-ny connection.autoconnect-priority 200 | nmcli con modify phone-hotspot-ny 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.psk 12345678 | nmcli con delete phone-hotspot | nmcli con modify phone-hotspot-ny connection.id phone-hotspot connection.autoconnect yes
 ägare POST /wifi/hotspot/connect
     400 {"error":"Ingen hotspot sparad"}; ändrat: inget; sparas 0; kör: nmcli -g 802-11-wireless.ssid con show phone-hotspot
 ägare DELETE /wifi/hotspot
@@ -528,6 +528,8 @@ en timme senare
     öppnar; ändrat: inget; sparas 0
 gäst skickar 1 MB
     förbindelsen 1009, sidan 200; ändrat: inget; sparas 0
+porten är upptagen
+    EADDRINUSE; ändrat: inget; sparas 0
 ägare POST /api/config/import {"config":{"fixtures":"x","master":0.5}}
     400 {"error":"config saknar fixtures[]"}; ändrat: inget; sparas 0
     på kortet: config.json: {"gammal":1}

@@ -51,9 +51,9 @@ function medStandard(stored: Falt): EngineConfig {
   return { ...std, ...c } as unknown as EngineConfig;
 }
 
-/** Parse + merge over defaults. Returns null if invalid (bad JSON or
- *  no fixtures array — a config missing its fixtures is treated as corrupt so
- *  we fall back to the backup instead of silently losing the addresses). */
+/** Parse + merge over defaults. Returns null if invalid (bad JSON, or
+ *  fixtures that aren't a list): then we fall back to the backup instead of
+ *  silently losing the addresses. No fixtures at all = the default lamps. */
 function tryParse(raw: string): EngineConfig | null {
   try {
     const stored = JSON.parse(raw);

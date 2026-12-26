@@ -113,5 +113,12 @@ for (const [namn, [h, efter, sen]] of Object.entries(FORLOPP)) for (const [lage,
     prov(vad, lage === "blackout" && Math.max(...med.slice(0, n)) > 0 ? "lampor lyser i blackout" : over > TALA ? `blixt, ${over.toFixed(0)} DMX-steg ljusare än utan ${lage}` : "");
   }
 }
+
+// 7. ETT FEL I EN RUTA släcker inte: förra ramen står kvar. Går det fel en hel sekund kastas felet, och motorn startas om.
+{ const { Ramloop } = await imp("ramloop.js"), r = new Ramloop({}, { send() {} }, { sample() {} }, () => { throw new Error("prov"); }, () => 0); r.ljud(bas); let n = 0; const fel = console.error; console.error = () => {}; try { while (n < 1000) { r.kick(); n++; } } catch { /* gav upp */ } console.error = fel; prov("fel i en ruta", n === 199 ? "" : `gav upp efter ${n} rutor`); }
+
+// 8. KLOCKAN STÄLLS BAKÅT mitt i ett drop: det vita lyser sina 0,7 s och inte längre, och nästa minidrop spärras inte.
+{ const { DropRegi } = await imp("kedjan/dmxDropRegi.js"), r = new DropRegi({}), f = { ...bas, dropCount: 1, section: "low", nearDropDb: 0, liftDb: 0 }; let nu = 1e12; r.steg({ ...f, dropCount: 0 }, nu, false); r.steg(f, nu += 20, false); r.steg(f, nu += 300, false); const kvar = r.dropBangUntil - nu;
+  nu -= 3600e3; r.steg(f, nu, false); const efter = r.dropBangUntil - nu; prov("klockan bakåt i ett drop", kvar === 400 && efter > 0 && efter <= 700 ? "" : `${kvar} ms kvar före, ${efter} efter`); r.steg({ ...f, dropDemoted: (f.dropDemoted ?? 0) + 1 }, nu += 5000, false); prov("minidrop efter klockan bakåt", r.miniBangUntil > nu ? "" : "spärrad"); }
 skriv(`${roda ? "RÖTT" : "GRÖNT"}  rök och blackout: ${antal} prov, ${roda} fel, ${(Number(process.hrtime.bigint() - start) / 1e9).toFixed(0)} s`);
 process.exit(roda ? 1 : 0);

@@ -11,7 +11,7 @@ export interface Telefon { readyState: number; bufferedAmount: number; send(s: s
 
 // PORT 80 OCH 443 ÄR EN BOX: båda servrarnas telefoner får samma config (12-25).
 const servrar = new Set<FastifyInstance>();
-export const kopplaServer = (app: FastifyInstance): void => { servrar.add(app); };
+export const kopplaServer = (app: FastifyInstance): void => { servrar.add(app); app.addHook("onClose", async () => { servrar.delete(app); }); };
 const telefoner = (app: FastifyInstance): Iterable<Telefon> & { size: number } => app.websocketServer.clients;
 
 /** Configen som telefonerna får den: utan gamla nycklar som kan ligga kvar i en äldre config.json. */

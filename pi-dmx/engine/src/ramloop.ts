@@ -10,6 +10,7 @@ import type { Frame } from "./analyser.js";
 import type { EngineConfig } from "./config.js";
 import type { DmxSond } from "./dmxsond.js";
 import { gcWhenDark } from "./gcDark.js";
+import { logHealth } from "./healthLog.js";
 import type { DmxSandare } from "./kedjan/output.js";
 import { renderBegin, renderEnd } from "./perfStats.js";
 import { isLogOn } from "./quiet.js";
@@ -18,6 +19,7 @@ import { noteRender, noteSlowCall } from "./runtimeHealth.js";
 const RENDER_MS = 5;   // 200 Hz — halverar rastrets bidrag till latens (5 ms → 2,5 ms i snitt)
 const FALLBACK_AFTER_MS = 40;   // så länge utan ljud: ljudet driver inte längre rutorna
 const FALLBACK_FADE_MS = 400;   // uttoning till svart när ljudet är borta
+const FEL_GE_UPP = 200;   // så många rutor i rad får gå fel (1 s) innan motorn startas om
 const FALLBACK_HOLD_MS = 250;   // korta ljudluckor: hall ramen, dampa inte
 
 export class Ramloop {
@@ -32,6 +34,7 @@ export class Ramloop {
    *  den gissar aldrig fram en ny bild, för den har ingen giltig indata att gissa ur. */
   private lastUniverse: Uint8Array | null = null;
   private fadeUniverse = new Uint8Array(0);
+  private felIRad = 0;
   private renderDiag = false;   // halsomatningen bara vid felsokning; satt per rendering, läst i efter()
 
   /** tick = motorns ruta, morkMs = hur länge riggen varit mörk av tystnad (gcDark.ts). */
@@ -60,7 +63,14 @@ export class Ramloop {
     renderBegin();   // perfStats (skräpfritt)
     this.renderDiag = isLogOn();
     if (this.renderDiag) noteRender(this.lastRenderMs, RENDER_MS);
-    this.tick();   // MOTORN (kedjan/motor.ts): INPUT → DIRIGENT → EFFEKT (effects.render) → HEARTBEAT → OUTPUT (kedjan/output.ts: dmx.send)
+    try {
+      this.tick();   // MOTORN (kedjan/motor.ts): INPUT → DIRIGENT → EFFEKT (effects.render) → HEARTBEAT → OUTPUT (kedjan/output.ts: dmx.send)
+      this.felIRad = 0;
+    } catch (e) {
+      // ETT FEL I EN RUTA: lamporna står kvar på förra ramen och nästa ruta räknas som vanligt. En omstart vore 4 s mörker.
+      if (this.felIRad++ === 0) logHealth("err", "ljus", `fel i en ruta: ${(e as Error)?.stack ?? e}`.slice(0, 400));
+      if (this.felIRad >= FEL_GE_UPP) throw e;
+    }
   }
 
   /** EFTER SÄNDNINGEN (ritningen steg 6): output (kedjan/output.ts) har skickat universumet (dmx.send); ramens bokföring en gång per tick. */
