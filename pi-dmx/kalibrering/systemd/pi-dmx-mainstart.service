@@ -1,0 +1,15 @@
+[Unit]
+Description=Main pa Flow 8 till -35 dB, en gang per start av boxen (mainstart.sh)
+# Startas av udev nar mixerns MIDI-port dyker upp (90-pi-dmx-mainstart.rules), aldrig av nagot annat. Ingen [Install].
+# Tidigt i starten: vantar varken pa natet eller motorn.
+DefaultDependencies=no
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/pi-dmx-ljud/mainstart.sh
+Restart=on-failure
+RestartSec=2
+TimeoutStartSec=30
+User=root

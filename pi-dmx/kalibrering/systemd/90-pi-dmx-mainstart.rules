@@ -1,0 +1,3 @@
+# Mixerns MIDI-port dyker upp (vid start eller nar mixern slas pa): Main till -35 dB en gang per start (kalibrering/mainstart.sh).
+# Skriptet kontrollerar sjalvt att det ar Flow 8.
+ACTION!="remove", SUBSYSTEM=="sound", KERNEL=="midiC*D*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="pi-dmx-mainstart.service"

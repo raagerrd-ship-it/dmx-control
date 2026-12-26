@@ -202,6 +202,10 @@ install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-ljud.service" /etc/systemd/
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-diskant.service" /etc/systemd/system/pi-dmx-diskant.service
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-monitor.service" /etc/systemd/system/pi-dmx-monitor.service
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-karaoke@.service" /etc/systemd/system/pi-dmx-karaoke@.service
+# Main till -35 dB en gang per start av boxen: udev startar tjansten nar mixerns MIDI-port dyker upp (mainstart.sh).
+install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-mainstart.service" /etc/systemd/system/pi-dmx-mainstart.service
+install -Dm644 "$REPO_DIR/kalibrering/systemd/90-pi-dmx-mainstart.rules" /etc/udev/rules.d/90-pi-dmx-mainstart.rules
+udevadm control --reload
 
 # Gammal BLE-sidovagn (borttagen 2026-10-18) - städa bort den om den finns kvar från en äldre installation.
 if [ -f /etc/systemd/system/pi-dmx-ble.service ]; then
