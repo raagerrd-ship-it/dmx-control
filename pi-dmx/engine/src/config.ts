@@ -5,7 +5,7 @@ import type { Moment } from "./moment.js";
  * over WebSocket and we can persist to /var/lib/audio-dmx-engine/config.json.
  */
 
-export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "andrum" | "vagbrytare" | "nedrakning" | "fyllning" | "pingpong" | "rullandning" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "mono" | "aurora" | "eq" | "gallop" | "twin" | "drumkit" | "duel" | "pendel" | "backbeat" | "eko" | "sopa" | "varannan" | "basgang" | "frasraknare" | "vidga" | "svall" | "ankomst" | "kickregn" | "famn" | "startskott" | "siren" | "stjarnor" | "kaskad" | "droppar" | "dunk" | "glesna" | "blixtnedslag" | "pump" | "hiss" | "morkerslag" | "urladdning" | "slagga" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
+export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "vagbrytare" | "nedrakning" | "fyllning" | "pingpong" | "rullandning" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "mono" | "aurora" | "eq" | "gallop" | "twin" | "drumkit" | "duel" | "pendel" | "backbeat" | "eko" | "sopa" | "varannan" | "basgang" | "frasraknare" | "vidga" | "svall" | "ankomst" | "kickregn" | "famn" | "startskott" | "siren" | "stjarnor" | "kaskad" | "droppar" | "dunk" | "glesna" | "blixtnedslag" | "pump" | "hiss" | "morkerslag" | "urladdning" | "slagga" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
 
 /**
  * A fixture is placed at `address` and occupies channels in a defined role

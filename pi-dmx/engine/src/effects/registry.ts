@@ -27,7 +27,6 @@ import { backbeat } from "./backbeat.js";
 import { eko } from "./eko.js";
 import { sopa } from "./sopa.js";
 import { varannan } from "./varannan.js";
-import { andrum } from "./andrum.js";
 import { vagbrytare } from "./vagbrytare.js";
 import { nedrakning } from "./nedrakning.js";
 import { fyllning } from "./fyllning.js";
@@ -74,7 +73,7 @@ export const EFFECTS: EffectDef[] = [
   pendel, backbeat, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
-  andrum, vagbrytare, nedrakning, fyllning, pingpong, rullandning,
+  vagbrytare, nedrakning, fyllning, pingpong, rullandning,
   // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
   // fullt på varje slag utan att följa energin.
   sopa,
@@ -124,7 +123,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   aurora:   ["hazer", "uv"],
   wave:     ["hazer"],
   nedrakning: ["hazer", "blinder"],
-  andrum:   ["hazer"],
   frasraknare:["blinder"],
 };
 
