@@ -52,7 +52,6 @@ import { fyr } from "./fyr.js";
 import { rullandning } from "./rullandning.js";
 import { fyrverkeri } from "./fyrverkeri.js";
 import { basgang } from "./basgang.js";
-import { tyngdlyft } from "./tyngdlyft.js";
 import { frasraknare } from "./frasraknare.js";
 import { vidga } from "./vidga.js";
 import { svall } from "./svall.js";
@@ -112,7 +111,7 @@ export const EFFECTS: EffectDef[] = [
   sopa,
   // Effekter som läser analysatorns egna signaler: förvarning (expectHighInMs), basgång (basnoter), tyngdlyft (levelVsHighDb),
   // frasräknare (sectionBars).
-  basgang, tyngdlyft, frasraknare,
+  basgang, frasraknare,
   // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
   vidga,
   // En effekt per ruta i tier x sektion.
@@ -169,7 +168,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   rulle:    ["hazer"],
   fyrverkeri: ["blinder"],   // ingen strobe: lampans egen blixttakt är ~10 Hz och regeln är högst 3/s
   andrum:   ["hazer"],
-  tyngdlyft:  ["blinder", "uv"],
   frasraknare:["blinder"],
   ripple:     ["blinder"],
   gravity:    ["blinder"],
