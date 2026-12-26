@@ -45,7 +45,8 @@ const ingangKlar = applyInputRouting(valdIngang(cfg));
 
 // DELAD ANALYSATOR (analyser.ts/split.ts): tempo/gridfas/sektion gar alltid i en egen trad pa en egen karna —
 // motivet ar matningen 15,6 % av hoppen over budget (0,99 ms snitt, toppar 235 ms mot 2,67 ms).
-const analyser = createAnalyser(BeatFeed.analyserCfg(cfg));   // EN KÄLLA (r0): analysatorns rutnät sätts av dess klocka (setBeatGrid), aldrig i motorns cfg.beat
+// EN KÄLLA (r0): analysatorns rutnät sätts av dess klocka (setBeatGrid), aldrig i motorns cfg.beat
+const analyser = createAnalyser(BeatFeed.analyserCfg(cfg));
 analyser.resetGain(valdIngang(cfg) === "mic" ? 20 : 1);
 analyser.setGainLock(valdIngang(cfg) !== "mic", 1);  // aux: fixed 1x
 const effects = new EffectEngine(cfg);
@@ -70,9 +71,11 @@ const motor = byggMotor(input, effects, output);
 // KOPPLINGEN PER HOPP (hopp.ts, kedjan steg 1): gransdetektorn, latgransen och klockans utfall - samma fil som verktygen kor.
 const hopp = new Hopp(analyser, cfg, {
   softenRange: () => motor.dirigent.softenRange(),   // låtgränsen: dirigentens manus och palett glöms (ritningen steg 8)
-  registerKick: (s) => input.kick(s),   // kicken går via kopplingen (ritningen steg 2) in i INPUT (steg 8: rutans information), som i verktygen
+  // kicken går via kopplingen (ritningen steg 2) in i INPUT (steg 8: rutans information), som i verktygen
+  registerKick: (s) => input.kick(s),
 });
-if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }   // /api/health-log split (2026-11-08)
+// /api/health-log split (2026-11-08)
+if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }
 
 // TAKTMATNINGEN (kick-PLL, tillit, fasfoljare, coast) bor i ANALYSATORN (analyserClock.ts, a7r): taktvägen eller sist i process().
 // INGÅNGSMÄTAREN (inputMeter.ts): nivån och ett klipp av det råa ljudet till /setup; vilar när ingen tittar.
@@ -98,7 +101,8 @@ capture.on("chunk", (samples: Float32Array) => {
   // bygger pa lastChunkAt och paverkas inte. PUT /api/debug/verbose {enabled:true} slar pa tidtagningen.
   const diag = isLogOn();
   const t0 = diag ? performance.now() : 0;
-  const frame = ljudprogram.efter(hopp.analys(ljudprogram.fore(samples)));   // släckgränsen live + analysatorn (hopp.ts); ljudprogrammets krokar (ljudprogram.ts)
+  // släckgränsen live + analysatorn (hopp.ts); ljudprogrammets krokar (ljudprogram.ts)
+  const frame = ljudprogram.efter(hopp.analys(ljudprogram.fore(samples)));
   if (diag) {
     const anMs = performance.now() - t0;
     health.noteSlowCall("analyser.process", anMs);
@@ -152,7 +156,11 @@ const serverDeps = {
   getFogStatus: () => output.getFogStatus(),           // rökmaskinen bor i output (ritningen steg 6)
   resetFogService: () => output.resetFogService(),
   probeDmx: (channels: number[], frames: number) => sond.start(channels, frames),
-  cycleMode: () => { nastaLage(cfg); andrat(); return cfg.mode; },
+  cycleMode: () => {
+    nastaLage(cfg);
+    andrat();
+    return cfg.mode;
+  },
   onConfigChanged: () => {
     scheduleSave(cfg);
     knappar?.synkaVredet();   // nästa vridning fortsätter från sidans reglage

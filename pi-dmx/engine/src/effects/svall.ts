@@ -5,7 +5,8 @@ import { ettaTrea, halva } from "./rig.js";
 // SVALL (lugn x refräng, situationsrutnätet 2026-10-12 - rutan var tom): en lugn låts refräng. De två grupperna (c.group: jämn/udda
 // eller inre/yttre) sväller i motfas över två slag - som ett andetag som går fram och tillbaka över riggen - och taktens etta
 // lyfter båda lite. Grupperna i närliggande kulörer (palettens, per fras). Aldrig släckt, aldrig alla lika.
-// OMTAGGNING 2026-11-05 (dagkörning 2, dynamik.md): fart-tier men refrängen med full tier har bara full-poolen -> tier full (natt --snabb: kvällen unika 69->70, resten lika).
+// OMTAGGNING 2026-11-05 (dagkörning 2, dynamik.md): fart-tier men refrängen med full tier har bara full-poolen -> tier full (natt --snabb:
+// kvällen unika 69->70, resten lika).
 export const svall: EffectDef = {
   key: "svall", label: "Svall", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"],
   desc: "Lugn refräng: två lampgrupper sväller i motfas över två slag, ettan lyfter ena halvan, trean den andra.",

@@ -13,7 +13,8 @@ export const sug: EffectDef = {
     const b = c.buildUp;
     // FORUTSEDD REFRANG (2026-09-23): de sista 4 takterna fore en vantad refrang (expectHighInMs) sugs ljuset ner aven om
     // risern inte hors - suget landar pa forutsagelsen. Storsta av riser och forutsagelse.
-    const bpm = c.frame.bpm; const barMs = bpm > 0 ? 240000 / bpm : 2000;
+    const bpm = c.frame.bpm;
+    const barMs = bpm > 0 ? 240000 / bpm : 2000;
     const lateEx = c.expectHighInMs > 0 ? Math.max(0, 1 - c.expectHighInMs / (4 * barMs)) : 0;
     const late = Math.max(lateEx, (b - 0.6) / 0.4);                             // 0 -> 1 sista biten av risern
     const every = late > 0.66 ? 1 : late > 0.33 ? 2 : 4;
@@ -25,7 +26,8 @@ export const sug: EffectDef = {
     // kanterna glöder bara svagt och blinkar med pulsen, suget släcker dem helt när late > 0,25; mitten bär ljuset och sugs ner sist.
     const edge = center < 0.5;
     const base = (0.35 + 0.3 * Math.min(1, b / 0.6)) * (1 - late * 0.92);        // sugs ner mot svart
-    c.want.hazer = 0.4 + 0.6 * Math.max(late, b * 0.5); c.want.uv = late * 0.8;
+    c.want.hazer = 0.4 + 0.6 * Math.max(late, b * 0.5);
+    c.want.uv = late * 0.8;
     if (c.dropEnv > 0.6) c.want.blinder = c.dropEnv;
     const v = edge ? (late > 0.25 ? 0 : 0.03 + pulse * 0.5) + c.dropEnv : base + pulse * (0.25 + 0.6 * late) + c.dropEnv;
     return hsv(hue, 1 - late * 0.5, Math.min(1, v));

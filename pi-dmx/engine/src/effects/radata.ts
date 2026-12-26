@@ -9,9 +9,17 @@ export class RaData {
   audio = 0;   // volymen 0..1 mot målnivån
   readonly band: number[] = [0.5, 0.5, 0.5, 0.5, 0.5];   // bas, mellan, diskant, kick, låg (BAND_IDX i effects.ts)
   punch = 0;   // dunken: direkt upp, 120 ms ner
-  gravLevel = 0; gravPeak = 0; private gravVel = 0;   // nivå som basen knuffar upp och som faller, och dess topp
-  trebleEnv = 0; airEnv = 0;   // diskantens och luftens anslag, 120 ms ner
-  kickAt = 0; kickEnv = 0; beatOk = false;   // sätts av effektmotorn före steg: senaste kicken (ms), kick- och taktpulsen, säker takt
+  // nivå som basen knuffar upp och som faller, och dess topp
+  gravLevel = 0;
+  gravPeak = 0;
+  private gravVel = 0;
+  // diskantens och luftens anslag, 120 ms ner
+  trebleEnv = 0;
+  airEnv = 0;
+  // sätts av effektmotorn före steg: senaste kicken (ms), kick- och taktpulsen, säker takt
+  kickAt = 0;
+  kickEnv = 0;
+  beatOk = false;
 
   /** Talfälten som decimaltal från start (doubleFields.ts). */
   constructor() { doubleFields(this); }
@@ -42,7 +50,8 @@ export class RaData {
     else this.gravPeak = Math.max(0, this.gravPeak - 0.45 * dtSec);
     {
       const gk = Math.exp(-dtSec / 0.12), o = frame.onset;
-      this.trebleEnv = Math.max(o?.treble ?? 0, this.trebleEnv * gk); this.airEnv = Math.max(o?.air ?? 0, this.airEnv * gk);
+      this.trebleEnv = Math.max(o?.treble ?? 0, this.trebleEnv * gk);
+      this.airEnv = Math.max(o?.air ?? 0, this.airEnv * gk);
     }
   }
 }

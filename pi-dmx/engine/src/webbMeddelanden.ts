@@ -46,10 +46,14 @@ const MEDDELANDEN: Record<string, Gor> = {
   /** Vred/slider 0..1 = ljustaket (stämningarna borttagna 10-11) - samma kontrakt för KY-040 och UI. */
   setIntensity(msg, { cfg }) { if (typeof msg.value === "number") applyIntensity(cfg, msg.value); },
   /** BRÖLLOPSLÄGET (moment.ts): samma väg som POST /api/moment och de fysiska knapparna; tryck på aktiv stund = fest. */
-  setMoment(msg, { cfg }) { if (isMoment(msg.value) && ljudprogram.stundGar(cfg, msg.value)) pressMoment(cfg, msg.value); },
+  setMoment(msg, { cfg }) {
+    if (isMoment(msg.value) && ljudprogram.stundGar(cfg, msg.value)) pressMoment(cfg, msg.value);
+  },
   setThemeColors(msg, { cfg }) { cfg.themeColors = cleanTheme(msg.value); },   // parets färger (1-3 av de sex rena), tom = standard
   setMode(msg, { cfg }) { if (isMode(msg.mode)) cfg.mode = msg.mode; },
-  cycleMode(_msg, deps, telefon) { sendState(telefon, "modeChanged", JSON.stringify({ type: "modeChanged", mode: deps.cycleMode() })); },
+  cycleMode(_msg, deps, telefon) {
+    sendState(telefon, "modeChanged", JSON.stringify({ type: "modeChanged", mode: deps.cycleMode() }));
+  },
   /** "Golv": lägsta ljus för en tänd lampa, andel av lampans kalibrerade område (kedjan/output.ts). Taket följer med upp. */
   setUtGolv(msg, { cfg }) {
     if (!Number.isFinite(msg.value)) return;
@@ -65,8 +69,11 @@ const MEDDELANDEN: Record<string, Gor> = {
   setDrop(msg, { cfg }) { cfg.drop = !!msg.value; },           // "Drop": dirigenten tänder dropen (kedjan/dmxDirigent.ts)
   setMiniDrop(msg, { cfg }) { cfg.miniDrop = !!msg.value; },   // "Minidrop": dirigenten tänder minidropen
   setScenicAnchor(msg, { cfg }) { cfg.scenicAnchor = !!msg.value; },
-  setRotation(msg, { cfg }) { if (EFFECT_MAP.has(msg.mode as Mode)) cfg.rotation = { ...cfg.rotation, [msg.mode as Mode]: !!msg.value }; },
-  setRotationAll(msg, { cfg }) { cfg.rotation = Object.fromEntries([...EFFECT_MAP.keys()].map((k) => [k, !!msg.value])); },   // Alla / Inga i effektlistan
+  setRotation(msg, { cfg }) {
+    if (EFFECT_MAP.has(msg.mode as Mode)) cfg.rotation = { ...cfg.rotation, [msg.mode as Mode]: !!msg.value };
+  },
+  // Alla / Inga i effektlistan
+  setRotationAll(msg, { cfg }) { cfg.rotation = Object.fromEntries([...EFFECT_MAP.keys()].map((k) => [k, !!msg.value])); },
 
   // ── Lamporna och rummet ──
   setFixtures(msg, { cfg }) {
@@ -86,15 +93,22 @@ const MEDDELANDEN: Record<string, Gor> = {
     if (nyttRum) {
       const rum: NonNullable<EngineConfig["rum"]> = {};   // config.ts rum, hela cm inom 50 m
       const cm = (v: unknown): v is number => typeof v === "number" && Math.abs(v) <= 5000;
-      for (const k of RUM_SAKER) { const p = objekt(nyttRum[k]); if (p && cm(p.x) && cm(p.z)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) }; }
+      for (const k of RUM_SAKER) {
+        const p = objekt(nyttRum[k]);
+        if (p && cm(p.x) && cm(p.z)) rum[k] = { x: Math.round(p.x), z: Math.round(p.z) };
+      }
       cfg.rum = rum;
     }
     if (nyVinkel) {
       const vinkel: NonNullable<EngineConfig["vinkel"]> = {};   // config.ts vinkel
-      for (const k of ["A", "B"] as const) { const v = nyVinkel[k]; if (typeof v === "number" && v >= 0 && v <= 90) vinkel[k] = Math.round(v); }
+      for (const k of ["A", "B"] as const) {
+        const v = nyVinkel[k];
+        if (typeof v === "number" && v >= 0 && v <= 90) vinkel[k] = Math.round(v);
+      }
       cfg.vinkel = vinkel;
     }
-    if (msg.vanster === "A" || msg.vanster === "B") cfg.stallningVanster = msg.vanster;   // LAMPKARTAN: ställningen som står till vänster (kedjan/output.ts)
+    // LAMPKARTAN: ställningen som står till vänster (kedjan/output.ts)
+    if (msg.vanster === "A" || msg.vanster === "B") cfg.stallningVanster = msg.vanster;
   },
 
   // ── Testlägena (kedjan/output.ts testa) ──
@@ -115,7 +129,9 @@ const MEDDELANDEN: Record<string, Gor> = {
     if (!values.length) { cfg.levelTest = null; return; }
     const channel = (["all", "r", "g", "b", "w"] as const).find((k) => k === msg.channel) ?? "all";
     const colorValues = Array.isArray(msg.colorValues) && msg.colorValues.length ? msg.colorValues.map(byte) : undefined;
-    stopIdentify(cfg); cfg.calTest = null; cfg.walkTest = null;
+    stopIdentify(cfg);
+    cfg.calTest = null;
+    cfg.walkTest = null;
     cfg.levelTest = { values, channel, colorValues };
   },
   /** Walk-test: tänd en rå DMX-kanal på mål-fixturen. index<0 = av. */
@@ -126,7 +142,9 @@ const MEDDELANDEN: Record<string, Gor> = {
     cfg.calTest = null;
     cfg.walkTest = { index, channel };
   },
-  probeDmx(msg, deps) { deps.probeDmx?.(Array.isArray(msg.channels) ? msg.channels.map(Number) : [1, 2, 3, 4, 5, 6, 7], Number(msg.frames) || 400); },
+  probeDmx(msg, deps) {
+    deps.probeDmx?.(Array.isArray(msg.channels) ? msg.channels.map(Number) : [1, 2, 3, 4, 5, 6, 7], Number(msg.frames) || 400);
+  },
 
   // ── Röken ──
   setFog(msg, { cfg }) {

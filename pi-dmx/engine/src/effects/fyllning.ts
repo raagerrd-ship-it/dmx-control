@@ -11,10 +11,12 @@ export const fyllning: EffectDef = {
   render(c) {
     const n = Math.max(1, c.count);
     const bar = Math.floor(c.beatIdx / 4), beatInBar = ((c.beatIdx % 4) + 4) % 4;
-    const lit = c.buildUp > 0 ? Math.min(n, 1 + Math.floor(c.buildUp * n)) : (bar % n) + 1;   // riggen fylls över hela uppbyggnaden (32 slag), annars en lampa till per takt
+    // riggen fylls över hela uppbyggnaden (32 slag), annars en lampa till per takt
+    const lit = c.buildUp > 0 ? Math.min(n, 1 + Math.floor(c.buildUp * n)) : (bar % n) + 1;
     const rank = c.lamp < n / 2 ? 2 * c.lamp : 2 * (n - 1 - c.lamp) + 1;   // utifrån och in: 0, sista, 1, näst sista ...
     const on = rank < lit;
-    const h = halva(c.lamp, n), last = lit >= n && (h < 0 ? beatInBar === 3 || beatInBar === 1 : beatInBar === 3 - 2 * h);   // full rigg: ena halvan blixtrar på 4, andra på 2 (1an-3an-stilen 11-19)
+    // full rigg: ena halvan blixtrar på 4, andra på 2 (1an-3an-stilen 11-19)
+    const h = halva(c.lamp, n), last = lit >= n && (h < 0 ? beatInBar === 3 || beatInBar === 1 : beatInBar === 3 - 2 * h);
     const hit = Math.exp(-c.beatFrac / 0.18);
     const hue = c.mixedSector(Math.floor(c.hueIdx / 16)) / 6;
     if (last) return hsv(hue, 0.85, Math.min(1, 0.5 + 0.5 * hit));

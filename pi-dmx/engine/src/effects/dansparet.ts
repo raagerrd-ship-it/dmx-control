@@ -14,7 +14,12 @@ export const dansparet: EffectDef = {
     // ETT PAR PER STATIV (polering inför 12-04): dansen är ritad för fyra platser (STEPS 0..3). På 8+ lampor dansar ett par på varje
     // halva av riggen, det andra spegelvänt, så att varje steg är en lampa och hälften av lamporna lyser som på ladans fyra. Förr
     // spreds ett enda par över alla åtta (plats 0, 2, 5, 7): två lampor av åtta, refrängens mörkaste look (24 DMX mot 80-112).
-    const N = Math.max(1, c.count), tva = N >= 8, n = tva ? N >> 1 : N, k = ((c.beatIdx % 8) + 8) % 8, prev = (k + 7) % 8, scale = (n - 1) / 3;
+    const N = Math.max(1, c.count),
+      tva = N >= 8,
+      n = tva ? N >> 1 : N,
+      k = ((c.beatIdx % 8) + 8) % 8,
+      prev = (k + 7) % 8,
+      scale = (n - 1) / 3;
     const swap = Math.floor(c.beatIdx / 8) % 2 === 1;
     const a = Math.round(STEPS[k] * scale), b = n - 1 - a, ap = Math.round(STEPS[prev] * scale), bp = n - 1 - ap;
     const base = c.mixedSector(Math.floor(c.beatIdx / 32));

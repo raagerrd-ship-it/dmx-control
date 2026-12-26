@@ -67,7 +67,8 @@ export function noteChunk(): void { chunkTotal++; }
 let anMsEMA = 0, anMsMax = 0, anHops = 0, anOver = 0, anBudgetMs = 0;
 export function setAnalyserBudgetMs(ms: number): void { anBudgetMs = ms; }
 export function noteAnalyser(ms: number): void {
-  anHops++; anMsEMA += (ms - anMsEMA) * 0.01;
+  anHops++;
+  anMsEMA += (ms - anMsEMA) * 0.01;
   if (ms > anMsMax) anMsMax = ms;
   if (anBudgetMs > 0 && ms > anBudgetMs) anOver++;
 }

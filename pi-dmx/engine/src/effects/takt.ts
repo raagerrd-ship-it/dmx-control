@@ -23,7 +23,8 @@ const BEAT_PREDIP_MIN_MS = 25;
 const BEAT_PREDIP_MAX_MS = 60;
 const BEAT_PREDIP_DEPTH = 0.35;
 const BEAT_DOWNBEAT_ACCENT = 0.25;   // ettan och trean så mycket starkare
-export const SHOW_LEAD_DEFAULT = 50;   // showens försprång mot slaget i ljudet (ms). Dirigenten läser takten med samma. Höjs aldrig för att dölja latens
+// showens försprång mot slaget i ljudet (ms). Dirigenten läser takten med samma. Höjs aldrig för att dölja latens
+export const SHOW_LEAD_DEFAULT = 50;
 const PULSE_IDX_INIT = -2e9;   // pulsklockan har inte startat
 
 export class EffektTakt {
@@ -31,7 +32,12 @@ export class EffektTakt {
   tickNow = false;   // slaget gick fram
   kickEnv = 0;   // kicken eller slaget, 0..1
   buildProg = 0;   // uppbyggnadens förlopp 0..1 (sätts i effektkontexten, läses av show-tiden nästa ruta)
-  private kickHit = false; private saker = false; private nu = 0; private vagg = 0; private beatMs = 0; private beatEnv = 0;
+  private kickHit = false;
+  private saker = false;
+  private nu = 0;
+  private vagg = 0;
+  private beatMs = 0;
+  private beatEnv = 0;
 
   private lastKickSeen = 0;   // kickräknaren: en räknare i stället för en flagga, så att ingen kick missas mellan rutorna
   showTime = 0;   // mönstrens klocka (s): fortare under uppbyggnad och vid kick
@@ -41,7 +47,10 @@ export class EffektTakt {
   private chaseDir = 1;
   private lastChaseAdvance = 0;
   lastBeatIdx = -1;   // senaste hela slaget
-  beatCounter = 0; private gridCounting = false; private gridK = 0;   // taktens räknare: rutnätets index, backar aldrig
+  // taktens räknare: rutnätets index, backar aldrig
+  beatCounter = 0;
+  private gridCounting = false;
+  private gridK = 0;
   private lastPulseIdx = PULSE_IDX_INIT;   // pulsens slag: följer med bakåt utan en ny puls
   private readonly slag = new Slagstart();   // slaget börjar på klockan med takt, på kicken utan
   private pulseFloorMs = 0;
@@ -53,7 +62,10 @@ export class EffektTakt {
   readonly dropFired: number[] = [];
   readonly dropHue: number[] = [];
   wavePhase = 0;   // vågens fas, integrerad så att farten kan ändras utan hopp
-  stegIdx = 0; private stegK = 0; private stegHalv = false;   // stegräknaren effekterna ser: halv fart i vers och intro
+  // stegräknaren effekterna ser: halv fart i vers och intro
+  stegIdx = 0;
+  private stegK = 0;
+  private stegHalv = false;
 
   constructor(private readonly cfg: EngineConfig) { doubleFields(this); }
 
@@ -62,7 +74,9 @@ export class EffektTakt {
 
   /** Före blackout och testläge, så att takten går vidare i mörkret. */
   rakna(info: DmxInfo, frame: Frame, v: DmxVal): void {
-    this.nu = info.nu; this.vagg = info.vagg; this.saker = v.takt;
+    this.nu = info.nu;
+    this.vagg = info.vagg;
+    this.saker = v.takt;
     this.kickHit = info.kicks !== this.lastKickSeen;
     this.lastKickSeen = info.kicks;
     this.showtid(info, frame);
@@ -122,7 +136,8 @@ export class EffektTakt {
       else if (beatIdx < this.lastBeatIdx) this.lastBeatIdx = beatIdx;
       if (beatIdx % 2 === 0) beatEnv *= 1 + BEAT_DOWNBEAT_ACCENT;
     }
-    this.tickNow = beatTick; this.beatEnv = beatEnv;
+    this.tickNow = beatTick;
+    this.beatEnv = beatEnv;
   }
 
   /** CHASE: ett steg per slag, utan takt ett per kick, och ett efter 1,2 s om inget händer. */
@@ -185,6 +200,9 @@ export class EffektTakt {
     }
     const tempoDeep = Math.max(0, Math.min(1, (beatMs - 340) / 260));
     const punchFloor = 0.5 - tempoDeep * 0.42;
-    ctx.beatFrac = klocka ? beatFracFx : pf; ctx.beatPulse = beatPulse; ctx.heartPulse = heartPulse; ctx.punchFloor = punchFloor;
+    ctx.beatFrac = klocka ? beatFracFx : pf;
+    ctx.beatPulse = beatPulse;
+    ctx.heartPulse = heartPulse;
+    ctx.punchFloor = punchFloor;
   }
 }

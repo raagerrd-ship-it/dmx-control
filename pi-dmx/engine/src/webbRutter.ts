@@ -34,7 +34,8 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
   app.get("/api/debug/verbose", async () => ({ enabled: isLogOn(), record: false }));
   app.put("/api/debug/verbose", async (req) => {
     const on = ((req.body ?? {}) as Record<string, unknown>).enabled === true;
-    setLogOn(on); console.warn(`[debug] felsokningslogg ${on ? "PA" : "AV"}`);
+    setLogOn(on);
+    console.warn(`[debug] felsokningslogg ${on ? "PA" : "AV"}`);
     return { enabled: isLogOn(), record: false };
   });
   // INGÅNGSNIVÅN (inputMeter.ts, /setup "Ingångsnivå"): GET level = nivån de senaste 3 s + den låsta referensen; GET klipp.wav?s=4 =
@@ -48,13 +49,20 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
   });
   app.post("/api/input/las", async (req, reply) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
-    if (b.clear === true) { deps.cfg.inputCal = null; deps.onConfigChanged?.(); broadcast(); return { ok: true, cal: null }; }
+    if (b.clear === true) {
+      deps.cfg.inputCal = null;
+      deps.onConfigChanged?.();
+      broadcast();
+      return { ok: true, cal: null };
+    }
     const st = deps.inputMeter?.status();
     if (!st || st.state === "vilar" || st.state === "tyst" || st.state === "saknas") return reply.code(409).send({ ok: false, error: "inget ljud att låsa mot - spela musik och vänta ett par sekunder" });
     if (st.state === "klipper") return reply.code(409).send({ ok: false, error: "ingången klipper - sänk på mixern först" });
     const r = (v: number) => Math.round(v * 10) / 10;
     deps.cfg.inputCal = { peakDb: r(st.peakDb), rmsDb: r(st.rmsDb), crestDb: r(st.crestDb), mixer: String(b.mixer ?? "").slice(0, 120), at: new Date().toISOString() };
-    deps.onConfigChanged?.(); broadcast(); return { ok: true, cal: deps.cfg.inputCal };
+    deps.onConfigChanged?.();
+    broadcast();
+    return { ok: true, cal: deps.cfg.inputCal };
   });
   // LANGINSPELNING (longRecord.ts): POST {seconds} startar (10..3600), POST {stop:true} sparar det som finns, GET = status.
   app.get("/api/longrec", async () => deps.longRecord?.status() ?? { active: false, error: "saknas" });
@@ -85,7 +93,10 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
     const m = ((req.body ?? {}) as Record<string, unknown>).moment;
     if (!isMoment(m)) return reply.code(400).send({ ok: false, error: "moment: fest | forfest | middag | karaoke | forstadans | tartan | show" });
     if (!ljudprogram.stundGar(deps.cfg, m)) return reply.code(400).send({ ok: false, error: "karaoke kräver mixern (Flow 8) i USB" });
-    const now = pressMoment(deps.cfg, m); deps.onConfigChanged?.(); broadcast(); return { ok: true, moment: now };
+    const now = pressMoment(deps.cfg, m);
+    deps.onConfigChanged?.();
+    broadcast();
+    return { ok: true, moment: now };
   });
   app.get("/api/health-log", async () => ({
     version: PKG_VERSION,

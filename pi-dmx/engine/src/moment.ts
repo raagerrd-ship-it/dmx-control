@@ -43,7 +43,10 @@ export const THEME_DEFAULT = [5, 0];
 export function cleanTheme(v: unknown): number[] | null {
   if (!Array.isArray(v)) return null;
   const out: number[] = [];
-  for (const x of v) { const s = Math.round(Number(x)); if (Number.isFinite(s) && s >= 0 && s <= 5 && !out.includes(s)) out.push(s); }
+  for (const x of v) {
+    const s = Math.round(Number(x));
+    if (Number.isFinite(s) && s >= 0 && s <= 5 && !out.includes(s)) out.push(s);
+  }
   return out.length ? out.slice(0, 3) : null;
 }
 
@@ -53,7 +56,11 @@ export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
   const ny: Moment = m !== "fest" && m === cur ? "fest" : m;
   cfg.moment = ny;
   const r = STUND_RATTAR[ny] ?? FEST_RATTAR;   // STUNDEN SÄTTER RATTARNA (se ovan)
-  cfg.utGolv = r.golv; cfg.utTak = r.tak; cfg.fadeMinS = r.uttoning; cfg.drop = r.drop; cfg.miniDrop = r.mini;
+  cfg.utGolv = r.golv;
+  cfg.utTak = r.tak;
+  cfg.fadeMinS = r.uttoning;
+  cfg.drop = r.drop;
+  cfg.miniDrop = r.mini;
   return ny;
 }
 /** Stundens rattar: golv och tak (andelar av lampans kalibrerade område, som cfg.utGolv/utTak), uttoningen (s, cfg.fadeMinS) och
@@ -61,11 +68,14 @@ export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
  *  följde talets tak med in i tårtan. */
 interface Rattar { golv: number; tak: number; uttoning: number; drop: boolean; mini: boolean }
 const STUND_RATTAR: Record<string, Rattar | undefined> = {
-  forfest: { golv: 0, tak: 0.4, uttoning: 0.5, drop: false, mini: true },   // ägaren 12-07: "förfest, stäng drop. Öka uttoning på förfest ... till 0,5 s"
+  // ägaren 12-07: "förfest, stäng drop. Öka uttoning på förfest ... till 0,5 s"
+  forfest: { golv: 0, tak: 0.4, uttoning: 0.5, drop: false, mini: true },
   middag: { golv: 0.01, tak: 0.2, uttoning: 1, drop: false, mini: false },
 };
-const FEST_RATTAR: Rattar = { golv: 0, tak: 1, uttoning: 0.25, drop: true, mini: true };   // uttoningen 0,25 s = standarden (config.ts fadeMinS)
-// Middagens uttoning 1 s (bänk 12-07, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild docs/kedjan/bild/middag-foljer-musiken-160345.png)
+// uttoningen 0,25 s = standarden (config.ts fadeMinS)
+const FEST_RATTAR: Rattar = { golv: 0, tak: 1, uttoning: 0.25, drop: true, mini: true };
+// Middagens uttoning 1 s (bänk 12-07, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild
+// docs/kedjan/bild/middag-foljer-musiken-160345.png)
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const VOL_TAU_S = 5;   // musikens volym till showen: följd över 5 s
 const DANS_TOP = 0.6, TARTAN_TOP = 1;   // andel DMX-ljus (efter gamman) av mastern
@@ -83,14 +93,17 @@ export class MomentLayer {
 
   /** En gång per ruta. Sant om lagret syns (w > 0). */
   step(cfg: EngineConfig, level: number, nowWall: number, dtSec: number, count: number, lampor: FixtureConfig[], beat?: ShowBeat): boolean {
-    this.showen.beat = beat; this.showen.fixtures = this.fixtures = lampor;
+    this.showen.beat = beat;
+    this.showen.fixtures = this.fixtures = lampor;
     let m: Moment = isMoment(cfg.moment) ? cfg.moment : "fest";
     if (m === "tartan") {
       if (this.live !== "tartan") { this.beforeTartan = this.live; this.tartanAt = nowWall; }
-      else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) m = pressMoment(cfg, this.beforeTartan);   // samma väg som knappen, så att stundens rattar följer med
+      // samma väg som knappen, så att stundens rattar följer med
+      else if (nowWall - this.tartanAt > TARTAN_HOLD_MS) m = pressMoment(cfg, this.beforeTartan);
     }
     this.puff = m === "forstadans" && this.live !== "forstadans";
-    const fest = m === "fest" || m === "forfest" || m === "middag" || m === "karaoke";   // förfest, middag och karaoke = festens show (lagret av)
+    // förfest, middag och karaoke = festens show (lagret av)
+    const fest = m === "fest" || m === "forfest" || m === "middag" || m === "karaoke";
     const entering = this.w <= 0 && !fest;
     this.live = m;
     if (this.w <= 0 && fest) return false;
@@ -114,7 +127,8 @@ export class MomentLayer {
     return this.w > 0;
   }
 
-  private fixtures: FixtureConfig[] = [];   // lamporna i riggens ordning (info.lampor), bara för output.ts lampLevel (stunden vet inget om dem)
+  // lamporna i riggens ordning (info.lampor), bara för output.ts lampLevel (stunden vet inget om dem)
+  private fixtures: FixtureConfig[] = [];
   /** Stundens färg för lampa i (efter step). */
   r(i: number) { return this.look[i * 3]; }
   g(i: number) { return this.look[i * 3 + 1]; }
@@ -131,7 +145,9 @@ export class MomentLayer {
     } else if (m === "show") return this.showen.lampa(i, n, nowWall);
     else share = TARTAN_TOP;
     const v = toV(this.fixtures[i], share), s = SECT[sect];
-    this.tgt[0] = s[0] * v; this.tgt[1] = s[1] * v; this.tgt[2] = s[2] * v;
+    this.tgt[0] = s[0] * v;
+    this.tgt[1] = s[1] * v;
+    this.tgt[2] = s[2] * v;
     return this.tgt;
   }
 }

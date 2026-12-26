@@ -26,7 +26,9 @@ export class AudioCapture extends EventEmitter {
   private leftover: Buffer = AudioCapture.EMPTY;
   private readonly bytesPerFrame: number;   // S16LE = 2 bytes/sample × channels
   /** Kanalbalans-mätning (se toMonoFloat32). Nollställs var tredje sekund. */
-  private balL = 0; private balR = 0; private balN = 0;
+  private balL = 0;
+  private balR = 0;
+  private balN = 0;
   /** Vad auto-laget valt just nu, och hur manga fonster i rad som pekat dit. */
   private autoPick: "mix" | "left" | "right" = "mix";
   private autoVotes = 0;
@@ -129,7 +131,9 @@ export class AudioCapture extends EventEmitter {
     const gap = performance.now() - (this.lastDataAt || this.startedAt);
     if (gap < (this.lastDataAt ? AudioCapture.STALL_MS : AudioCapture.FIRST_DATA_MS)) return;
     this.emit("stall", Math.round(gap));
-    this.lastDataAt = 0; this.startedAt = performance.now();   // en ny dödsstöt tidigast efter FIRST_DATA_MS
+    // en ny dödsstöt tidigast efter FIRST_DATA_MS
+    this.lastDataAt = 0;
+    this.startedAt = performance.now();
     this.proc.kill("SIGKILL");    // TERM kan hänga i samma ALSA-anrop som tystnade
   }
 
@@ -144,11 +148,17 @@ export class AudioCapture extends EventEmitter {
     }
     if (this.recoveries > AudioCapture.LADDER_MAX) {
       if (!this.safeMode) { this.safeMode = true; this.emit("safe", this.recoveries); }
-      this.respawnTimer = setTimeout(() => { this.respawnTimer = null; this.spawnArecord(); }, AudioCapture.SAFE_RETRY_MS);
+      this.respawnTimer = setTimeout(() => {
+        this.respawnTimer = null;
+        this.spawnArecord();
+      }, AudioCapture.SAFE_RETRY_MS);
       this.respawnTimer.unref?.();
       return;
     }
-    this.respawnTimer = setTimeout(() => { this.respawnTimer = null; this.spawnArecord(); }, this.recoveries <= AudioCapture.CLEAN_RESPAWNS ? AudioCapture.FIRST_RESPAWN_MS : 1000);
+    this.respawnTimer = setTimeout(() => {
+      this.respawnTimer = null;
+      this.spawnArecord();
+    }, this.recoveries <= AudioCapture.CLEAN_RESPAWNS ? AudioCapture.FIRST_RESPAWN_MS : 1000);
     this.respawnTimer.unref?.();
   }
 
@@ -156,7 +166,9 @@ export class AudioCapture extends EventEmitter {
 
   private spawnArecord() {
     this.leftover = AudioCapture.EMPTY;
-    this.firstDataAt = 0; this.lastDataAt = 0; this.startedAt = performance.now();
+    this.firstDataAt = 0;
+    this.lastDataAt = 0;
+    this.startedAt = performance.now();
     const args = [
       "-D", this.opts.device,
       "-f", "S16_LE",
@@ -292,10 +304,13 @@ export class AudioCapture extends EventEmitter {
       let sl = 0, sr = 0;
       for (let i = 0, j = at; i < n; i++, j += 2) {
         const l = i16[j], r = i16[j + 1];
-        sl += l * l; sr += r * r;
+        sl += l * l;
+        sr += r * r;
         out[i] = pick === "left" ? l * ONE : pick === "right" ? r * ONE : (l + r) * INV;
       }
-      this.balL += sl; this.balR += sr; this.balN += n;
+      this.balL += sl;
+      this.balR += sr;
+      this.balN += n;
       if (this.balN >= this.opts.rate * 3) {
         const FULL = 32768 * 32768;   // summorna är råa Int16-tal: delat med full skala blir talen dBFS
         const dbL = 10 * Math.log10(this.balL / this.balN / FULL + 1e-12);
@@ -330,7 +345,9 @@ export class AudioCapture extends EventEmitter {
                 + "Utan det hade nivan legat 6 dB for lagt och drop-detektionen stangt.");
           }
         }
-        this.balL = 0; this.balR = 0; this.balN = 0;
+        this.balL = 0;
+        this.balR = 0;
+        this.balN = 0;
       }
     }
     return out;

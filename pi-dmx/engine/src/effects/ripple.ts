@@ -19,8 +19,11 @@ export const ripple: EffectDef = {
     const lv = c.levelVsHighDb;
     const amp = lv !== 0 || c.section === 'high' ? Math.max(0.35, Math.min(1, 1 + lv / 9)) : 0.8;   // refrangskala
     const delay = ring * 0.25;                               // fjardedels slag ut till kanten
-    let age = c.beatFrac - delay; if (age < 0) age += 1;     // slag sedan krusningen nadde DEN HAR ringen
-    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): vågen slog på en ruta och klingade på 0,16 slag (hopp 0,033), den vita kammen tände
+    // slag sedan krusningen nadde DEN HAR ringen
+    let age = c.beatFrac - delay;
+    if (age < 0) age += 1;
+    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): vågen slog på en ruta och klingade
+    // på 0,16 slag (hopp 0,033), den vita kammen tände
     // den släckta dioden och kulörparet byttes var 4:e slag. Nu mjuk våg (soft), kammen i kulör (ljusare, inte vit), paret per fras.
     const wave = soft(age, 0.1, 0.25) * (1 - ring * (1 - amp) * 0.8);   // yttre ringar svagare nar amp ar lag
     const pairBase = c.mixedSector(Math.floor(c.hueIdx / 16));

@@ -118,7 +118,8 @@ export async function startServer(
   });
 
   driftRutter(app, deps, broadcast);
-  ljudprogram.rutter(app, deps.cfg);   // ljudprogrammet bredvid motorn: tystnad, nivå, och start av kalibrering, karaoke och diskant (ljudprogram.ts)
+  // ljudprogrammet bredvid motorn: tystnad, nivå, och start av kalibrering, karaoke och diskant (ljudprogram.ts)
+  ljudprogram.rutter(app, deps.cfg);
   configRutter(app, deps.cfg);
   wifiRutter(app);
 
@@ -130,7 +131,8 @@ export async function startServer(
       // Send initial state — effekt-katalogen (en sanningskälla för UI-listorna)
       // följt av configen.
       sock.send(JSON.stringify({ type: "effects", effects: EFFECT_META }));
-      sock.send(JSON.stringify({ type: "lampmatt", platsCm: PLATS_CM, luckaCm: STALLNING_LUCKA_CM }));   // lampkartans mått: sidan ritar med motorns tal (en källa)
+      // lampkartans mått: sidan ritar med motorns tal (en källa)
+      sock.send(JSON.stringify({ type: "lampmatt", platsCm: PLATS_CM, luckaCm: STALLNING_LUCKA_CM }));
       sock.send(configMsg(deps.cfg));
       matare.start();
 
@@ -142,7 +144,8 @@ export async function startServer(
         try { msg = JSON.parse(raw.toString()); } catch { return; }
         if (!msg || typeof msg !== "object") return;
         try {
-          if (!pin.msg(msg, req.headers.cookie, req.socket.remoteAddress)) { sock.send('{"type":"pin"}'); return; }   // ägarens kod saknas eller har gått ut
+          // ägarens kod saknas eller har gått ut
+          if (!pin.msg(msg, req.headers.cookie, req.socket.remoteAddress)) { sock.send('{"type":"pin"}'); return; }
           if (!utfor(msg, deps, sock)) return;
           deps.onConfigChanged?.();
           broadcast();   // Echo back — koalescerat: en långsam klient får bara den senaste configen.
@@ -151,7 +154,8 @@ export async function startServer(
     });
   });
 
-  // :: och inte 0.0.0.0 (12-21, ägaren i ladan: "ja"): den tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
+  // :: och inte 0.0.0.0 (12-21, ägaren i ladan: "ja"): den tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0
+  // nekade den
   try { await app.listen({ port, host: "::" }); }
   catch (e) { await app.close(); throw e; }
   logHealth("info", "server", `HTTP redo på port ${port} (v${PKG_VERSION})`);

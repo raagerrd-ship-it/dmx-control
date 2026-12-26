@@ -24,7 +24,8 @@ export const gallop: EffectDef = {
     const hue = ((even ? pairBase : pairBase + 3) % 6) / 6;   // motfärger
     // BASGANG (a8 11-07): figuren (vem som slår när) är rutnätets, styrkan basens kropp - kickEnv/punch-mattan (alla lampor lika) bort
     const bb = c.bassBody;
-    const v = 0.06 + 0.94 * Math.min(1, groupPulse * (0.3 + 0.7 * bb) + (lead ? 0.25 * bb * bb : 0));   // STANDARD 2026-11-08 (ladan 11-07: godkänt; backup-tagg backup/fore-tio-standard-20261108)
+    // STANDARD 2026-11-08 (ladan 11-07: godkänt; backup-tagg backup/fore-tio-standard-20261108)
+    const v = 0.06 + 0.94 * Math.min(1, groupPulse * (0.3 + 0.7 * bb) + (lead ? 0.25 * bb * bb : 0));
     return hsv(hue, 1 - c.punch * 0.3, v);   // riktig dunk slår igenom rytmen
   },
 };

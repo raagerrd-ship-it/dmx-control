@@ -38,7 +38,8 @@ export function startaKnappar(cfg: EngineConfig, andrat: () => void): { synkaVre
   if (cfg.modeButton) {
     const button = new Button({ chip: cfg.modeButton.chip, line: cfg.modeButton.line });
     button.on("press", () => {
-      const next = nastaLage(cfg); andrat();
+      const next = nastaLage(cfg);
+      andrat();
       console.log(`[button] mode → ${next}`);
     });
     button.on("longPress", () => {
@@ -51,7 +52,8 @@ export function startaKnappar(cfg: EngineConfig, andrat: () => void): { synkaVre
     });
     button.on("stderr", (s) => console.error("[gpiomon]", s));
     button.on("exit", (code) => console.error("[gpiomon] exited", code));
-    button.start(); startade.push(button);
+    button.start();
+    startade.push(button);
     console.log(`mode-button on ${cfg.modeButton.chip} line ${cfg.modeButton.line} (short=mode, long=AGC)`);
   }
 
@@ -60,10 +62,17 @@ export function startaKnappar(cfg: EngineConfig, andrat: () => void): { synkaVre
   for (const mb of cfg.momentButtons ?? []) {
     if (!isMoment(mb.moment)) continue;
     const b = new Button({ chip: mb.chip, line: mb.line, activeHigh: !!mb.activeHigh });
-    const fire = () => { if (!ljudprogram.stundGar(cfg, mb.moment)) return; const now = pressMoment(cfg, mb.moment); console.log(`[stund] knapp ${mb.line} -> ${now}`); andrat(); };
-    b.on("press", fire); b.on("longPress", fire);
+    const fire = () => {
+      if (!ljudprogram.stundGar(cfg, mb.moment)) return;
+      const now = pressMoment(cfg, mb.moment);
+      console.log(`[stund] knapp ${mb.line} -> ${now}`);
+      andrat();
+    };
+    b.on("press", fire);
+    b.on("longPress", fire);
     b.on("stderr", (s) => console.error("[gpiomon]", s));
-    b.start(); startade.push(b);
+    b.start();
+    startade.push(b);
     console.log(`moment-button on ${mb.chip} line ${mb.line} -> ${mb.moment}${mb.activeHigh ? " (activeHigh)" : ""}`);
   }
 
@@ -82,7 +91,8 @@ export function startaKnappar(cfg: EngineConfig, andrat: () => void): { synkaVre
       andrat();
     });
     knob.on("stderr", (s: string) => console.error("[knob]", s));
-    knob.start(); startade.push(knob);
+    knob.start();
+    startade.push(knob);
     console.log(`intensity-knob on ${k.chip} CLK=${k.clk} DT=${k.dt}${k.sw != null ? ` SW=${k.sw}` : ""}`);
 
     // Push-knapp på vredet: kort tryck = hoppa till närmaste bucket-mitt
@@ -101,7 +111,8 @@ export function startaKnappar(cfg: EngineConfig, andrat: () => void): { synkaVre
         cfg.mode = cfg.mode === "blackout" ? "smart" : "blackout";
         andrat();
       });
-      knobSw.start(); startade.push(knobSw);
+      knobSw.start();
+      startade.push(knobSw);
     }
   }
 

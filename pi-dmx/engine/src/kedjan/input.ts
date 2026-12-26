@@ -52,9 +52,15 @@ export class DmxInput implements InputBlock<DmxInfo> {
   /** Systemets inställningar (lampornas kalibrering): sätts av motorn (skal.ts byggMotor). */
   cfg: EngineConfig | null = null;
   /** LAMPKARTAN räknas om bara när lamplistan eller ställningarnas ordning ändras: vad den räknades för. */
-  private ordFor: FixtureConfig[] | null = null; private ordV: "A" | "B" | undefined = undefined; private ordR: EngineConfig["rum"] = undefined;
+  private ordFor: FixtureConfig[] | null = null;
+  private ordV: "A" | "B" | undefined = undefined;
+  private ordR: EngineConfig["rum"] = undefined;
   /** senaste = analysatorns senaste frame, null innan något ljud har kommit. */
-  constructor(private readonly senaste: () => Frame | null) { this.lastShow = 0; this.puff = 0; this.info.kickPuff = 0; }
+  constructor(private readonly senaste: () => Frame | null) {
+    this.lastShow = 0;
+    this.puff = 0;
+    this.info.kickPuff = 0;
+  }
   /** KICKEN (kopplingen, hopp.ts, per hopp): strength ~0.4..1.0 (skalas av basens styrka). */
   kick(strength: number): void {
     this.puff += Math.min(1.5, Math.max(0, strength));
@@ -67,28 +73,52 @@ export class DmxInput implements InputBlock<DmxInfo> {
     const i = this.info;
     i.frame = f;
     const nu = performance.now(), vagg = Date.now();
-    i.nu = nu; i.vagg = vagg;
+    i.nu = nu;
+    i.vagg = vagg;
     i.dt = Math.max(0, Math.min(0.1, (nu - this.lastNu) / 1000));   // aldrig negativt (klockhopp)
     this.lastNu = nu;
     i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
     this.lastShow = nu;
-    i.kicks = this.kicks; i.kickPuff = this.puff; this.puff = 0;
-    const cfg = this.cfg; if (cfg) { if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster || this.ordR !== cfg.rum) this.karta(cfg, i); i.master = cfg.master ?? 1; const m = cfg.moment; i.stund = m === undefined || m === "fest" || m === "karaoke" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2; }
+    i.kicks = this.kicks;
+    i.kickPuff = this.puff;
+    this.puff = 0;
+    const cfg = this.cfg;
+    if (cfg) {
+      if (this.ordFor !== cfg.fixtures || this.ordV !== cfg.stallningVanster || this.ordR !== cfg.rum) this.karta(cfg, i);
+      i.master = cfg.master ?? 1;
+      const m = cfg.moment;
+      i.stund = m === undefined || m === "fest" || m === "karaoke" ? 0 : m === "forfest" ? 1 : m === "middag" ? 3 : 2;
+    }
     return i;
   }
   private karta(cfg: EngineConfig, i: DmxInfo): void {
     const fxs = cfg.fixtures;
-    this.ordFor = fxs; this.ordV = cfg.stallningVanster; this.ordR = cfg.rum;
+    this.ordFor = fxs;
+    this.ordV = cfg.stallningVanster;
+    this.ordR = cfg.rum;
     i.ord = lampOrdning(fxs, cfg.stallningVanster);
     i.lampor = [...i.ord.map((f) => fxs[f]), ...fxs.slice(i.ord.length)];
-    const cm = lampLagen(fxs, cfg.stallningVanster), n = cm.length, l = new Float64Array(n); i.delad = false;
-    for (let p = 1; p < n; p++) { const d = Math.max(0, cm[p] - cm[p - 1]); if (d > LUCKA_CM) i.delad = true; l[p] = l[p - 1] + Math.min(LUCKA_CM, d); }
-    const bredd = l[n - 1]; for (let p = 0; p < n; p++) l[p] = bredd > 0 ? l[p] * (n - 1) / bredd : p;
+    const cm = lampLagen(fxs, cfg.stallningVanster), n = cm.length, l = new Float64Array(n);
+    i.delad = false;
+    for (let p = 1; p < n; p++) {
+      const d = Math.max(0, cm[p] - cm[p - 1]);
+      if (d > LUCKA_CM) i.delad = true;
+      l[p] = l[p - 1] + Math.min(LUCKA_CM, d);
+    }
+    const bredd = l[n - 1];
+    for (let p = 0; p < n; p++) l[p] = bredd > 0 ? l[p] * (n - 1) / bredd : p;
     i.lage = l;
     // HÖGTALARNA: ur 3D-bilden, annars dess startläge (2 m åt var sida om raden, lamporna 40 cm bakom)
-    const satt = i.ord.every((f) => fxs[f].lage), mitt = satt ? 0 : (cm[0] + cm[n - 1]) / 2, hv = cfg.rum?.HV ?? { x: -200, z: 0 }, hh = cfg.rum?.HH ?? { x: 200, z: 0 };
-    const d = cm.map((x, p) => { const z = satt ? fxs[i.ord[p]].lage!.z : -40; return Math.min(Math.hypot(x - mitt - hv.x, z - hv.z), Math.hypot(x - mitt - hh.x, z - hh.z)); });
-    const nara = Math.min(...d), bort = Math.max(...d) - nara; i.hog = Float64Array.from(d, (v) => bort > 0 ? (v - nara) / bort : 0);
+    const satt = i.ord.every((f) => fxs[f].lage),
+      mitt = satt ? 0 : (cm[0] + cm[n - 1]) / 2,
+      hv = cfg.rum?.HV ?? { x: -200, z: 0 },
+      hh = cfg.rum?.HH ?? { x: 200, z: 0 };
+    const d = cm.map((x, p) => {
+      const z = satt ? fxs[i.ord[p]].lage!.z : -40;
+      return Math.min(Math.hypot(x - mitt - hv.x, z - hv.z), Math.hypot(x - mitt - hh.x, z - hh.z));
+    });
+    const nara = Math.min(...d), bort = Math.max(...d) - nara;
+    i.hog = Float64Array.from(d, (v) => bort > 0 ? (v - nara) / bort : 0);
     // GRANNARNA, på verkliga avstånd i cm (i rummet när alla är placerade, så att två lampor över varandra inte blir noll isär):
     // ett mellanrum tydligt bredare än det smalaste, eller över LUCKA_CM, skiljer två grupper. Jämna avstånd = par.
     const mellan = (p: number): number => {
@@ -105,6 +135,7 @@ export class DmxInput implements InputBlock<DmxInfo> {
       g[p] = k;
     }
     if (k === 0) for (let p = 0; p < n; p++) g[p] = p >> 1;
-    i.granne = g; i.grannar = n > 0 ? g[n - 1] + 1 : 1;
+    i.granne = g;
+    i.grannar = n > 0 ? g[n - 1] + 1 : 1;
   }
 }

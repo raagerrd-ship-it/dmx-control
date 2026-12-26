@@ -13,7 +13,8 @@ export const nedrakning: EffectDef = {
     // FORUTSEDD REFRANG (2026-09-23): med expectHighInMs raknas STEGEN bakat fran refrangen sa att "allt tands" (sista steget)
     // landar exakt pa det forutsedda slaget - inte pa en godtycklig atta. Tatare (4-cykel) sista 16 slagen. Utan
     // forutsagelse: 8-slagscykler pa beatIdx som forr.
-    const bpm = c.frame.bpm; const beatMs = bpm > 0 ? 60000 / bpm : 500;
+    const bpm = c.frame.bpm;
+    const beatMs = bpm > 0 ? 60000 / bpm : 500;
     const beatsLeft = c.expectHighInMs > 0 ? c.expectHighInMs / beatMs : -1;
     const cyc = beatsLeft >= 0 ? (beatsLeft > 16 ? 8 : 4) : (b > 0.7 ? 4 : 8);   // tatare nedrakning sist
     const step = beatsLeft >= 0 ? ((cyc - 1 - Math.floor(beatsLeft)) % cyc + cyc) % cyc : ((c.beatIdx % cyc) + cyc) % cyc;
@@ -22,8 +23,10 @@ export const nedrakning: EffectDef = {
     const maxRing = Math.max(1, half);
     const off = step < cyc - 1 && ring > maxRing * (1 - step / (cyc - 1)) - 1e-6;   // slackt om lampan "raknats ner"
     const all = step === cyc - 1 ? Math.exp(-c.beatFrac / 0.15) : 0;
-    const hue = c.mixedSector(Math.floor(c.hueIdx / 8)) / 6;   // fast 8 (ladan 10-09): cyc vaxlar 4/8 och kulorindex hoppade -> sidokanalfladder
-    c.want.hazer = 0.3 + 0.7 * b; if (c.dropEnv > 0.6) c.want.blinder = c.dropEnv;
+    // fast 8 (ladan 10-09): cyc vaxlar 4/8 och kulorindex hoppade -> sidokanalfladder
+    const hue = c.mixedSector(Math.floor(c.hueIdx / 8)) / 6;
+    c.want.hazer = 0.3 + 0.7 * b;
+    if (c.dropEnv > 0.6) c.want.blinder = c.dropEnv;
     const base = off ? 0.03 : 0.35 + 0.35 * b + c.beatPulse * 0.25;
     const v = Math.min(1, base + all * 0.9 + c.dropEnv);
     // Sista steget ('alla tands') bars av ljuset; 0,9 gjorde finalen vit i stallet for mattad. 0,9 -> 0,4.

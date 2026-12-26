@@ -16,11 +16,15 @@ export const siren: EffectDef = {
     const ph = (((c.beatIdx + c.beatFrac) / 2) % 1 + 1) % 1;            // ett varv per två slag
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const width = 1.1 - 0.4 * p;                                         // strålens halvbredd i lampor
-    let best = 0; const hue = base / 6;
+    let best = 0;
+    const hue = base / 6;
     for (let k = 0; k < 2; k++) {
-      let d = Math.abs(c.pos + 0.5 - ((ph + k / 2) % 1) * n); d = Math.min(d, n - d);
+      let d = Math.abs(c.pos + 0.5 - ((ph + k / 2) % 1) * n);
+      d = Math.min(d, n - d);
       const v = Math.max(0, 1 - d / width);
-      if (v > best) best = v;   // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 68 kulörhopp/min - lampan bytte till motfärgen när
+      // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 68 kulörhopp/min - lampan bytte
+      // till motfärgen när
+      if (v > best) best = v;
       // nästa stråle kom medan den förra tonade ut (diodblinket); nu samma kulör i båda strålarna, kulören byts per fras
     }
     return hsv(hue, 1, Math.min(1, (0.45 + 0.4 * p) * best * best));

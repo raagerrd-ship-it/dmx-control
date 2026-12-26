@@ -28,12 +28,17 @@ import { readFileSync } from "node:fs";
 import { access, readFile } from "node:fs/promises";
 import type { Frame } from "./analyser.js";
 
-const systemctl = (...a: string[]): void => { execFile("systemctl", a, (e) => { if (e) console.warn(`[ljudprogram] systemctl ${a.join(" ")}: ${e.message}`); }); };
+const systemctl = (...a: string[]): void => {
+  execFile("systemctl", a, (e) => { if (e) console.warn(`[ljudprogram] systemctl ${a.join(" ")}: ${e.message}`); });
+};
 const finns = (p: string): Promise<boolean> => access(p).then(() => true, () => false);
 /** Mixern sitter i USB: samma test som ljudprogrammets hittaMixer (kalibrering/mixer.mjs). */
 const FLOW = /^\s*(\d+)\s+\[[^\]]*\]:.*FLOW/im;
 const mixerFinns = (): Promise<boolean> => readFile("/proc/asound/cards", "utf8").then((k) => FLOW.test(k), () => false);
-const mixerNu = (): boolean => { try { return FLOW.test(readFileSync("/proc/asound/cards", "utf8")); } catch { return false; } };   // vid ett knapptryck, aldrig i ljudets takt
+// vid ett knapptryck, aldrig i ljudets takt
+const mixerNu = (): boolean => {
+  try { return FLOW.test(readFileSync("/proc/asound/cards", "utf8")); } catch { return false; }
+};
 let stundVakt: ReturnType<typeof setInterval> | null = null, karaoke = false;
 
 /** MÄTSVEPET (2026-12-13, ägaren: ljudprogrammet ska inte "krocka" med lamporna): ljudprogrammet bredvid motorn (kalibrering/)
@@ -49,7 +54,8 @@ const nivaSum = new Float64Array(2);   // [summan av rms i kvadrat, antal hopp]
 let senaste: Frame | null = null;      // analysatorns senaste svar (för frame.silent)
 const lasNiva = () => {
   const n = nivaSum[1], db = n > 0 ? Math.round(100 * Math.log10(Math.max(nivaSum[0] / n, 1e-12))) / 10 : null;
-  nivaSum[0] = 0; nivaSum[1] = 0;
+  nivaSum[0] = 0;
+  nivaSum[1] = 0;
   return { db, tyst: senaste ? senaste.silent : true };
 };
 
@@ -62,10 +68,19 @@ const lasNiva = () => {
 const MAIN_FIL = "/run/pi-dmx-main/main.json", MAIN_FRAGA = 2000, MAIN_NY = 4000, MAIN_GAMMAL = 20000;
 let mainDb: number | null = null, mainSkal: string | null = "mäter", mainAt = 0, mainFragad = 0;
 async function mainHamta(): Promise<void> {
-  if (!(await mixerFinns())) { mainDb = null; mainSkal = "ingen mixer"; mainAt = Date.now(); return; }
+  if (!(await mixerFinns())) {
+    mainDb = null;
+    mainSkal = "ingen mixer";
+    mainAt = Date.now();
+    return;
+  }
   try {
     const m = JSON.parse(await readFile(MAIN_FIL, "utf8")) as { db?: unknown; skal?: unknown; at?: unknown };
-    if (typeof m.at === "number") { mainDb = typeof m.db === "number" ? m.db : null; mainSkal = typeof m.skal === "string" ? m.skal : null; mainAt = m.at; }
+    if (typeof m.at === "number") {
+      mainDb = typeof m.db === "number" ? m.db : null;
+      mainSkal = typeof m.skal === "string" ? m.skal : null;
+      mainAt = m.at;
+    }
   } catch { /* ingen mätning än */ }
   if (Date.now() - mainAt > MAIN_NY) systemctl("start", "--no-block", "pi-dmx-main");
 }
@@ -86,7 +101,8 @@ export const ljudprogram = {
   },
   /** Efter analysatorn: nivån till ljudprogrammet (lasNiva). Lämnar samma svar tillbaka. */
   efter(frame: Frame): Frame {
-    nivaSum[0] += frame.inputRms * frame.inputRms; nivaSum[1]++;
+    nivaSum[0] += frame.inputRms * frame.inputRms;
+    nivaSum[1]++;
     senaste = frame;
     return frame;
   },
@@ -94,20 +110,45 @@ export const ljudprogram = {
    *  GET niva = musikens nivå ur analysatorn sedan förra frågan (db av fullt, null = inget ljud har kommit) och analysatorns tystnad.
    *  En källa: diskantautomatiken frågar här i stället för att själv lyssna på mixern. */
   rutter(app: FastifyInstance, cfg: { moment?: string }): void {
-    app.post("/api/input/tyst", async (req) => { tyst(Math.max(0, Number((req.body as Record<string, unknown> | null)?.ms) || 0)); return { ok: true }; });
+    app.post("/api/input/tyst", async (req) => {
+      tyst(Math.max(0, Number((req.body as Record<string, unknown> | null)?.ms) || 0));
+      return { ok: true };
+    });
     app.get("/api/niva", async () => lasNiva());
     // PÅ BEGÄRAN (se filhuvudet): GET ljud = mixern syns, kalibreringen går, diskanten är på (gästsidans Karaoke-knapp och /setup);
     // POST ljud/kalibrering = starta kalibreringen; POST ljud/diskant {pa} = slå på eller av diskantens sänkning av sig själv.
     app.get("/api/ljud", async () => ({ mixer: await mixerFinns(), kalibrering: await finns("/run/pi-dmx-ljud"), diskant: await finns("/run/pi-dmx-diskant"), monitor: await finns("/run/pi-dmx-monitor") }));
-    app.post("/api/ljud/kalibrering", async () => { systemctl("start", "--no-block", "pi-dmx-ljud"); return { ok: true }; });
-    app.post("/api/ljud/diskant", async (req, reply) => { const pa = (req.body as Record<string, unknown> | null)?.pa === true; if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "diskanten kräver mixern (Flow 8) i USB" }); systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-diskant"); return { ok: true, diskant: pa }; });
+    app.post("/api/ljud/kalibrering", async () => {
+      systemctl("start", "--no-block", "pi-dmx-ljud");
+      return { ok: true };
+    });
+    app.post("/api/ljud/diskant", async (req, reply) => {
+      const pa = (req.body as Record<string, unknown> | null)?.pa === true;
+      if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "diskanten kräver mixern (Flow 8) i USB" });
+      systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-diskant");
+      return { ok: true, diskant: pa };
+    });
     // MAIN PÅ MIXERN (12-25, se mainNu): samma svar som sidan får i sin ram, med skälet när värdet är okänt. För prov och felsökning.
-    app.get("/api/ljud/main", async () => { const db = ljudprogram.mainNu(); return { db, skal: db === null ? (Date.now() - mainAt > MAIN_GAMMAL ? "mäter" : mainSkal) : null, alder: mainAt ? Math.round((Date.now() - mainAt) / 100) / 10 : null }; });
-    app.post("/api/ljud/monitor", async (req, reply) => { const pa = (req.body as Record<string, unknown> | null)?.pa === true; if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "monitorn kräver mixern (Flow 8) i USB" }); systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-monitor"); return { ok: true, monitor: pa }; });
+    app.get("/api/ljud/main", async () => {
+      const db = ljudprogram.mainNu();
+      return { db, skal: db === null ? (Date.now() - mainAt > MAIN_GAMMAL ? "mäter" : mainSkal) : null, alder: mainAt ? Math.round((Date.now() - mainAt) / 100) / 10 : null };
+    });
+    app.post("/api/ljud/monitor", async (req, reply) => {
+      const pa = (req.body as Record<string, unknown> | null)?.pa === true;
+      if (pa && !(await mixerFinns())) return reply.code(400).send({ ok: false, error: "monitorn kräver mixern (Flow 8) i USB" });
+      systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-monitor");
+      return { ok: true, monitor: pa };
+    });
     // KARAOKE: en gång i sekunden ses om stunden blivit eller slutat vara karaoke (en jämförelse, inget skräp), och då körs
     // karaokemodulen en gång. Vid start är stunden alltid fest (index.ts), så inget körs då.
     if (stundVakt === null) {
-      stundVakt = setInterval(() => { const k = cfg.moment === "karaoke"; if (k !== karaoke) { karaoke = k; systemctl("start", "--no-block", k ? "pi-dmx-karaoke@pa" : "pi-dmx-karaoke@av"); } }, 1000);
+      stundVakt = setInterval(() => {
+        const k = cfg.moment === "karaoke";
+        if (k !== karaoke) {
+          karaoke = k;
+          systemctl("start", "--no-block", k ? "pi-dmx-karaoke@pa" : "pi-dmx-karaoke@av");
+        }
+      }, 1000);
       stundVakt.unref();
     }
   },

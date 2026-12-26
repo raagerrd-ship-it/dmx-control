@@ -6,10 +6,15 @@ import { hsv } from "./color.js";
 // takten smalnar allt mot en vit karna medan UV och hazer stiger - och pa slaget slapps allt (vit stot pa refrangens entre,
 // sedan lamnar dirigenten over till high-poolen). Utan forutsagelse (eller > 4 takter kvar) ar den en lugn vantan: palett-
 // farg, mjuk puls, som langsamt vaknar ju langre sektionen pagatt (sectionBars). Pool build/low.
-// Tandordningen beror bara pa antalet lampor -> raknas om bara nar det andras (skrapjakten 10-01: forr en ny array + sort per lampa och ruta).
+// Tandordningen beror bara pa antalet lampor -> raknas om bara nar det andras (skrapjakten 10-01: forr en ny array + sort per lampa och
+// ruta).
 let orderN = -1, orderCache: number[] = [];
 function tandOrdning(n: number): number[] {
-  if (n !== orderN) { const half = (n - 1) / 2; orderCache = [...Array(n).keys()].sort((a, b) => (Math.abs(b - half) - Math.abs(a - half)) || (a - b)); orderN = n; }
+  if (n !== orderN) {
+    const half = (n - 1) / 2;
+    orderCache = [...Array(n).keys()].sort((a, b) => (Math.abs(b - half) - Math.abs(a - half)) || (a - b));
+    orderN = n;
+  }
   return orderCache;
 }
 export const forvarning: EffectDef = {
@@ -36,7 +41,8 @@ export const forvarning: EffectDef = {
       const litCount = Math.min(n, Math.ceil(prog * n + 1e-6));                   // en lampa till per takt (4 lampor)
       const lit = rank < litCount;
       const last = Math.max(0, 1 - barsLeft);                                     // sista takten: 0 -> 1
-      c.want.hazer = 0.3 + 0.6 * prog; c.want.uv = last;
+      c.want.hazer = 0.3 + 0.6 * prog;
+      c.want.uv = last;
       const pulse = c.hasBeat ? Math.exp(-c.beatFrac / 0.12) : c.kickEnv;
       const v = lit ? Math.min(1, 0.35 + 0.35 * prog + pulse * 0.3 + last * 0.3) : 0.04 + pulse * 0.08 * prog;
       return hsv(hue, lit ? 1 - last * 0.9 : 1, v);

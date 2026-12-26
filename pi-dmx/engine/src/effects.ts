@@ -6,7 +6,8 @@
 import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
 import { antalLampor } from "./config.js";
-import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, type SpecialtyValues } from "./kedjan/output.js";   // frågor om lampans ljus
+// frågor om lampans ljus
+import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, type SpecialtyValues } from "./kedjan/output.js";
 import { testlage } from "./kedjan/testlagen.js";
 import { Rok } from "./rok.js";   // rökbeslutet
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
@@ -41,18 +42,31 @@ export class DmxLjus {
   own = false;   // effekten äger ljuset (types.ts own)
   m0 = new Float64Array(64);   // effektens starkaste kanal per lampa, före energin och ljusformen
   sprid = new Uint8Array(64);   // 1 = inte basnotens ledare: dämpas mellan basslagen
-  md = 0.5; bp = 0.5; grind = 0.5; drive = 0.5;   // energin: andel av lampans ljus, basens kropp i kvadrat, ingången (0 = av), släckgränsen (0 = tyst)
-  mw = 0.5; stund = new Float64Array(192);   // stundens vikt och ljus per lampa (moment.ts)
+  // energin: andel av lampans ljus, basens kropp i kvadrat, ingången (0 = av), släckgränsen (0 = tyst)
+  md = 0.5;
+  bp = 0.5;
+  grind = 0.5;
+  drive = 0.5;
+  // stundens vikt och ljus per lampa (moment.ts)
+  mw = 0.5;
+  stund = new Float64Array(192);
   specialty: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
-  nu = 0.5; vagg = 0.5; dt = 0.5; dtT = 0.5;   // performance.now, Date.now, rutans längd (s), show-tidens steg (s)
+  // performance.now, Date.now, rutans längd (s), show-tidens steg (s)
+  nu = 0.5;
+  vagg = 0.5;
+  dt = 0.5;
+  dtT = 0.5;
   drop = 0.5;   // full drop öppnar lampans sista topp
-  rokVill = 0; rokNara = 0;   // knippor som vill röka, och knippor vars anledning finns (rok.ts)
+  // knippor som vill röka, och knippor vars anledning finns (rok.ts)
+  rokVill = 0;
+  rokNara = 0;
 }
 
 const INPUT_OFF_MS = 2000;   // tyst så länge = ingången är av. Kortare: ett break i låten
 
 const EFFECT_HEART = 1.4;   // djupet i effekternas egen puls, c.heart (ägaren i ladan 10-06: "mycket battre knyck")
-const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);   // looks med egen rumslig figur: basen sprids inte (heartbeat SPREAD_D)
+// looks med egen rumslig figur: basen sprids inte (heartbeat SPREAD_D)
+const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);
 const MINI_DROP_ENV = 0.9;   // minidropen lyfter de tända lamporna så långt mot fullt
 const HUE_GLIDE_MS = 400;   // en tänd lampa glider till sin nya kulör (ägaren i ladan 10-14: "känns mer polerat nu")
 const LEVEL_RAMP = 2, LEVEL_RAMP_FALL_S = 2;   // fullt ljus vid 2 x släckgränsen, nivån sjunker på 2 s
@@ -69,25 +83,41 @@ export class EffectEngine {
   readonly ljus = new DmxLjus();
   private readonly takt: EffektTakt;
   private beatTrust = 0;   // analysatorns tillit till takten (bara loggen)
-  private lage: DmxInfo["lage"] = new Float64Array(0); private hog = this.lage; private granne = this.lage;   // placeringen i rummet
+  // placeringen i rummet
+  private lage: DmxInfo["lage"] = new Float64Array(0);
+  private hog = this.lage;
+  private granne = this.lage;
   private lampor: DmxInfo["lampor"] = [];   // rutans lampor i riggens ordning
   private onskat: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
   private specBuf: SpecialtyValues = { hazer: 0, uv: 0, blinder: 0, strobe: 0, laser: 0, co2: 0 };
-  private lampRgb: [number, number, number][] = Array.from({ length: 64 }, () => [0.5, 0.5, 0.5] as [number, number, number]);   // en egen färgarray per lampa: effektens svar kopieras hit och ändras bara här
+  // en egen färgarray per lampa: effektens svar kopieras hit och ändras bara här
+  private lampRgb: [number, number, number][] = Array.from({ length: 64 }, () => [0.5, 0.5, 0.5] as [number, number, number]);
   private lampColor(i: number, src: [number, number, number]): [number, number, number] {
-    const o = this.lampRgb[i]; o[0] = src[0]; o[1] = src[1]; o[2] = src[2]; return o;
+    const o = this.lampRgb[i];
+    o[0] = src[0];
+    o[1] = src[1];
+    o[2] = src[2];
+    return o;
   }
   /** KULÖRTONING: kulören glider kortaste vägen runt färghjulet med samma ljus på lampan. Går det inte, eller vid drop, vitt, släckt lampa och
    *  fastLight, byts den direkt. */
   private hueGlide(i: number, rgb: [number, number, number], skarp: boolean): void {
     const dtSec = this.rDt;
     const r = rgb[0], g = rgb[1], b = rgb[2], v = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    const prevV = this.glV[i]; this.glV[i] = v;
+    const prevV = this.glV[i];
+    this.glV[i] = v;
     if (v <= 0) return;
     if (v - mn < 0.5 * v) { this.glOn[i] = 0; return; }
-    const d = v - mn; let h = r === v ? (g - b) / d : g === v ? 2 + (b - r) / d : 4 + (r - g) / d; h = ((h / 6) % 1 + 1) % 1;
-    if (skarp || !this.glOn[i] || prevV < 0.08 * v) { this.glH[i] = h; this.glOn[i] = 1; return; }
-    let dh = h - this.glH[i]; if (dh > 0.5) dh -= 1; else if (dh < -0.5) dh += 1;
+    const d = v - mn;
+    let h = r === v ? (g - b) / d : g === v ? 2 + (b - r) / d : 4 + (r - g) / d;
+    h = ((h / 6) % 1 + 1) % 1;
+    if (skarp || !this.glOn[i] || prevV < 0.08 * v) {
+      this.glH[i] = h;
+      this.glOn[i] = 1;
+      return;
+    }
+    let dh = h - this.glH[i];
+    if (dh > 0.5) dh -= 1; else if (dh < -0.5) dh += 1;
     if (Math.abs(dh) < 0.002) { this.glH[i] = h; return; }
     this.glH[i] = ((this.glH[i] + dh * (1 - Math.exp(-dtSec / (HUE_GLIDE_MS / 3000)))) % 1 + 1) % 1;
     if (!sameLight(this.lampor[i], rgb, hsvToRgb(this.glH[i], 1, v))) this.glH[i] = h;
@@ -98,46 +128,94 @@ export class EffectEngine {
   private effektNiva(rgb: [number, number, number], ctx: EffectContext, toggle = false): [number, number, number] {
     let m = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]);
     if (m > this.fxPeakNow) this.fxPeakNow = m;
-    { const n = this.fxNorm; rgb[0] = Math.min(1, rgb[0] * n); rgb[1] = Math.min(1, rgb[1] * n); rgb[2] = Math.min(1, rgb[2] * n); m = Math.min(1, m * n); }
-    if (!toggle && m > 0.001 && m < 1) { const k = (m + FX_FLOOR * (1 - m) * Math.min(1, m / 0.1)) / m; rgb[0] *= k; rgb[1] *= k; rgb[2] *= k; m *= k; }
+    {
+      const n = this.fxNorm;
+      rgb[0] = Math.min(1, rgb[0] * n);
+      rgb[1] = Math.min(1, rgb[1] * n);
+      rgb[2] = Math.min(1, rgb[2] * n);
+      m = Math.min(1, m * n);
+    }
+    if (!toggle && m > 0.001 && m < 1) {
+      const k = (m + FX_FLOOR * (1 - m) * Math.min(1, m / 0.1)) / m;
+      rgb[0] *= k;
+      rgb[1] *= k;
+      rgb[2] *= k;
+      m *= k;
+    }
     const liftK = this.dropEnv - this.dropColEnv;
-    if (liftK > 0.005 && m > 0.002 && m < 1) { const g = 1 + (1 / m - 1) * liftK; rgb[0] *= g; rgb[1] *= g; rgb[2] *= g; }
+    if (liftK > 0.005 && m > 0.002 && m < 1) {
+      const g = 1 + (1 / m - 1) * liftK;
+      rgb[0] *= g;
+      rgb[1] *= g;
+      rgb[2] *= g;
+    }
     if (this.dropColEnv > 0.005) this.dropFarg(rgb, ctx.idx);
     return rgb;
   }
   /** FULL DROP: dropfärg per lampa och vit kärna i toppen (ägaren 10-08). Gäller alla lampor, också mittlamporna som står still. */
   private dropFarg(rgb: [number, number, number], idx: number): void {
-    const d = hsvToRgb(familySector(this.takt.dropSector + idx) / 6, 1, 1), vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4), k = this.dropColEnv;
+    const d = hsvToRgb(familySector(this.takt.dropSector + idx) / 6, 1, 1),
+      vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4),
+      k = this.dropColEnv;
     for (let c = 0; c < 3; c++) rgb[c] += ((d[c] + (1 - d[c]) * vit) - rgb[c]) * k;
   }
   private rd = new RaData();   // rå data till effekterna
   private rok = new Rok();   // rökbeslutets nyckelknippor
-  private rNowP = 0; private rNowWall = 0; private rDt = 0; private rMd = 0; private rT = 0; private rAnchorHue = 0; private rDrive = 0; private rInputGate = 0;   // rutans tal: fält i stället för argument, ett decimaltal som argument blir skräp på heapen
-  private secCeil = 1; private rampLvl = 0; private levelRamp = 1;   // sektionens tak, rampen vid släckgränsen
+  // rutans tal: fält i stället för argument, ett decimaltal som argument blir skräp på heapen
+  private rNowP = 0;
+  private rNowWall = 0;
+  private rDt = 0;
+  private rMd = 0;
+  private rT = 0;
+  private rAnchorHue = 0;
+  private rDrive = 0;
+  private rInputGate = 0;
+  // sektionens tak, rampen vid släckgränsen
+  private secCeil = 1;
+  private rampLvl = 0;
+  private levelRamp = 1;
   private miniColEnv = 0;   // minidropen (0..1): kulörbyten slår direkt
   private dropEnv = 0;   // drop och minidrop (0..1): ljusstyrkan
   private dropColEnv = 0;   // bara full drop: dropfärgen och det vita
-  eSimple = 0; private eBass = 0; private readonly energi = new Energi(B_SPAN_K); private fxPeak = 0; private fxPeakNow = 0; private fxNorm = 1; private spreadM0 = new Float64Array(64);   // basens energi, effektens topp, förra rutans ljus per lampa
+  // basens energi, effektens topp, förra rutans ljus per lampa
+  eSimple = 0;
+  private eBass = 0;
+  private readonly energi = new Energi(B_SPAN_K);
+  private fxPeak = 0;
+  private fxPeakNow = 0;
+  private fxNorm = 1;
+  private spreadM0 = new Float64Array(64);
   private belowSince = 0;   // tystnadsgrindens klocka
-  private glH = new Float32Array(64); private glV = new Float32Array(64); private glOn = new Uint8Array(64);   // kulörtoningen per lampa
+  // kulörtoningen per lampa
+  private glH = new Float32Array(64);
+  private glV = new Float32Array(64);
+  private glOn = new Uint8Array(64);
   private readonly ram = new EffektRam<Mode>(undefined, 0.001);   // övertoningen mellan effekter (samma fil som lotus)
   private readonly spelar: Mode[] = [];   // effekterna i förra rutan
   /** EFFEKTENS MINNE rensas när den byts in, på det här enda stället (types.ts nolla). */
   private rensaMinnet(): void {
     const ps = this.ram.poster, sp = this.spelar;
     for (let i = 0; i < ps.length; i++) if (!sp.includes(ps[i].effekt)) EFFECT_MAP.get(ps[i].effekt)?.nolla?.();
-    sp.length = ps.length; for (let i = 0; i < ps.length; i++) sp[i] = ps[i].effekt;
+    sp.length = ps.length;
+    for (let i = 0; i < ps.length; i++) sp[i] = ps[i].effekt;
   }
-  private blackOn = new Uint8Array(64); private blackAt = new Float64Array(64);   // uttryckligt svart per lampa
+  // uttryckligt svart per lampa
+  private blackOn = new Uint8Array(64);
+  private blackAt = new Float64Array(64);
 
   private inputLowSince = 0;   // tyst sedan (ms)
   private inputOff = false;   // ingången bedöms avstängd → riggen mörk
-  private moment = new MomentLayer(); private rMw = 0;   // stunden och dess vikt, 0 = fest
+  // stunden och dess vikt, 0 = fest
+  private moment = new MomentLayer();
+  private rMw = 0;
   private silenceGate = 1;
   /** Hur länge riggen varit mörk av tystnad (ms). Läses av gcDark.ts, påverkar inte ljuset. */
-  darkForMs(): number { return this.inputOff ? 1e9 : this.silenceGate === 0 && this.belowSince > 0 ? performance.now() - this.belowSince : 0; }
+  darkForMs(): number {
+    return this.inputOff ? 1e9 : this.silenceGate === 0 && this.belowSince > 0 ? performance.now() - this.belowSince : 0;
+  }
   private lowLogAt = 0;
-  private static readonly ANCHOR_MODES = new Set<Mode>(["party", "snap", "bounce", "chase", "wave"]);   // looks där mittlamporna kan stå still (scenicAnchor)
+  // looks där mittlamporna kan stå still (scenicAnchor)
+  private static readonly ANCHOR_MODES = new Set<Mode>(["party", "snap", "bounce", "chase", "wave"]);
   private activeMode: Mode = "smart";
 
   /** Det effekterna läser: ett objekt, fyllt om varje ruta. */
@@ -167,7 +245,15 @@ export class EffectEngine {
 
   private v!: DmxVal;   // dirigentens val för rutan, satt först i render
 
-  constructor(readonly cfg: EngineConfig) { this.takt = new EffektTakt(cfg); doubleFields(this); doubleFields(this.ctx); doubleFields(this.onskat); this.ljus.rgb = this.lampRgb; this.ljus.specialty = this.specBuf; doubleFields(this.ljus); }
+  constructor(readonly cfg: EngineConfig) {
+    this.takt = new EffektTakt(cfg);
+    doubleFields(this);
+    doubleFields(this.ctx);
+    doubleFields(this.onskat);
+    this.ljus.rgb = this.lampRgb;
+    this.ljus.specialty = this.specBuf;
+    doubleFields(this.ljus);
+  }
 
   /** ENERGIN: hur mycket av lampans ljus låten släpper fram, ur basen. Räknas före effekterna, som läser basens kropp; läggs på i heartbeat. */
   private stepEnergy(frame: Frame): void {
@@ -178,9 +264,13 @@ export class EffectEngine {
       const dropW = !inDropLift ? 0 : dropLeft >= 0 ? 1 : 1 + dropLeft / DROP_LIFT_FALL_MS;
       const eFloor = Math.max(0, Math.min(0.5, this.cfg.energyFloor ?? 0.2));
       let lift = this.dropEnv;
-      if (nowWall < this.v.miniLiftUntil + MINI_LIFT_FALL_MS) { const left = this.v.miniLiftUntil - nowWall; lift = Math.max(lift, left >= 0 ? 1 : 1 + left / MINI_LIFT_FALL_MS); }
+      if (nowWall < this.v.miniLiftUntil + MINI_LIFT_FALL_MS) {
+        const left = this.v.miniLiftUntil - nowWall;
+        lift = Math.max(lift, left >= 0 ? 1 : 1 + left / MINI_LIFT_FALL_MS);
+      }
       md = drive * this.energi.steg(frame.bassEnergy ?? 0, frame.bassEnergyShort ?? 0, frame.bassLevel ?? 1, dtSec, dropW, eFloor, lift);
-      this.eBass = this.energi.eBass; this.eSimple = this.eBass;
+      this.eBass = this.energi.eBass;
+      this.eSimple = this.eBass;
     }
     this.rMd = md;
   }
@@ -213,37 +303,91 @@ export class EffectEngine {
 
   /** LAMPORNA: effekten, dess nivå och kulörtoningen per lampa. Energin, uttoningen och golvet mot strobe kommer efter (heartbeat, output). */
   private renderLamps(effect: EffectDef | undefined, count: number, ordSel: number, useAnchor: boolean, fxToggle: boolean, fastLight: boolean, modE: boolean): boolean {
-    const t = this.rT, anchorHue = this.rAnchorHue, nowWall = this.rNowWall, inputGate = this.rInputGate, md = this.rMd, drive = this.rDrive, renderNow = this.rNowP;
-    const ctx = this.ctx, bands = this.rd.band, xs = this.ram.poster, xFrom = xs.length > 1, xw = this.ram.nu ? this.ram.nu.w : 1; const lj = this.ljus, svart = lj.svart, st = lj.stund;
+    const t = this.rT,
+      anchorHue = this.rAnchorHue,
+      nowWall = this.rNowWall,
+      inputGate = this.rInputGate,
+      md = this.rMd,
+      drive = this.rDrive,
+      renderNow = this.rNowP;
+    const ctx = this.ctx,
+      bands = this.rd.band,
+      xs = this.ram.poster,
+      xFrom = xs.length > 1,
+      xw = this.ram.nu ? this.ram.nu.w : 1;
+    const lj = this.ljus,
+      svart = lj.svart,
+      st = lj.stund;
     let wantStrobe = 0, wantBlinder = 0, wantUv = 0, wantLaser = 0, wantHazer = 0, wantCo2 = 0, wantFogFx = false;
-    const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key)); let lead = -1, leadM = 0;
+    const bp = this.eBass * this.eBass, sm = this.spreadM0, spreadOn = !(effect && SPREAD_SKIP.has(effect.key));
+    let lead = -1, leadM = 0;
     // BASEN SPRIDS: ledaren är förra rutans ljusaste lampa, bland lika ljusa den som står på tur.
-    if (spreadOn) for (let j = 0; j < count; j++) { const i = (ctx.bassNoteIdx + j) % count; if (sm[i] > leadM * 1.05) { leadM = sm[i]; lead = i; } }
+    if (spreadOn) for (let j = 0; j < count; j++) {
+      const i = (ctx.bassNoteIdx + j) % count;
+      if (sm[i] > leadM * 1.05) {
+        leadM = sm[i];
+        lead = i;
+      }
+    }
     const own = !!effect?.own && !xFrom;   // inte under en övertoning
-    lj.own = own; lj.md = md; lj.bp = bp; lj.grind = inputGate; lj.drive = drive; lj.mw = this.rMw;
+    lj.own = own;
+    lj.md = md;
+    lj.bp = bp;
+    lj.grind = inputGate;
+    lj.drive = drive;
+    lj.mw = this.rMw;
     for (let i = 0; i < count; i++) {
       const fx = this.lampor[i];
       const isAnchor = useAnchor && i > 0 && i < count - 1;
-      let rgb: [number, number, number]; let lampWantE: boolean | undefined;
+      let rgb: [number, number, number];
+      let lampWantE: boolean | undefined;
       if (isAnchor) {
         rgb = this.lampColor(i, hsvToRgb(anchorHue, 1, 0.4 + 0.06 * Math.sin(t * 0.5 + i)));
         if (this.dropColEnv > 0.005) this.dropFarg(rgb, i);
       } else {
-        ctx.lamp = i; const x = ctx.pos = this.lage[i]; ctx.hog = this.hog[i]; ctx.granne = this.granne[i];
+        ctx.lamp = i;
+        const x = ctx.pos = this.lage[i];
+        ctx.hog = this.hog[i];
+        ctx.granne = this.granne[i];
         // LAMPORDNINGEN (idx, ipos): framåt, bakåt, utifrån och in, inifrån och ut.
-        { const n = count, e = Math.min(i, n - 1 - i), side = i < n - 1 - i ? 0 : 1;
+        {
+          const n = count, e = Math.min(i, n - 1 - i), side = i < n - 1 - i ? 0 : 1;
           ctx.idx = ordSel === 0 ? i : ordSel === 1 ? n - 1 - i : ordSel === 2 ? Math.min(n - 1, 2 * e + side) : Math.max(0, n - 1 - (2 * e + side));
-          const xe = Math.min(x, n - 1 - x); ctx.ipos = ordSel === 0 ? x : ordSel === 1 ? n - 1 - x : ordSel === 2 ? Math.min(n - 1, 2 * xe + side) : Math.max(0, n - 1 - (2 * xe + side)); }
+          const xe = Math.min(x, n - 1 - x);
+          ctx.ipos = ordSel === 0 ? x : ordSel === 1 ? n - 1 - x : ordSel === 2 ? Math.min(n - 1, 2 * xe + side) : Math.max(0, n - 1 - (2 * xe + side));
+        }
         ctx.group = ctx.grouping === 'innerouter' ? ((count < 3 ? i % 2 === 1 : (i === 0 || i === count - 1)) ? 1 : 0) : i % 2;
-        if (fx?.bands?.length) { let mb = -Infinity; for (let k = 0; k < fx.bands.length; k++) mb = Math.max(mb, bands[BAND_IDX[fx.bands[k]]]); ctx.band = mb; }
-        else ctx.band = bands[i % bands.length];
+        if (fx?.bands?.length) {
+          let mb = -Infinity;
+          for (let k = 0; k < fx.bands.length; k++) mb = Math.max(mb, bands[BAND_IDX[fx.bands[k]]]);
+          ctx.band = mb;
+        } else ctx.band = bands[i % bands.length];
         let xo0 = 0, xo1 = 0, xo2 = 0;   // de utgående effekternas färg. Deras önskemål nollas nedan
-        if (xFrom) for (let k = 0; k < xs.length; k++) { const q = xs[k], d = q === this.ram.nu ? undefined : EFFECT_MAP.get(q.effekt); if (d) { const xo = d.render(ctx); xo0 += xo[0] * q.w; xo1 += xo[1] * q.w; xo2 += xo[2] * q.w; } }
-        ctx.want.strobe = undefined; ctx.want.blinder = undefined;
-        ctx.want.uv = undefined; ctx.want.laser = undefined; ctx.want.fog = undefined;
-        ctx.want.hazer = undefined; ctx.want.co2 = undefined; ctx.want.energy = undefined; ctx.want.toggle = undefined;
+        if (xFrom) for (let k = 0; k < xs.length; k++) {
+          const q = xs[k],
+            d = q === this.ram.nu ? undefined : EFFECT_MAP.get(q.effekt);
+          if (d) {
+            const xo = d.render(ctx);
+            xo0 += xo[0] * q.w;
+            xo1 += xo[1] * q.w;
+            xo2 += xo[2] * q.w;
+          }
+        }
+        ctx.want.strobe = undefined;
+        ctx.want.blinder = undefined;
+        ctx.want.uv = undefined;
+        ctx.want.laser = undefined;
+        ctx.want.fog = undefined;
+        ctx.want.hazer = undefined;
+        ctx.want.co2 = undefined;
+        ctx.want.energy = undefined;
+        ctx.want.toggle = undefined;
         rgb = effect ? this.lampColor(i, effect.render(ctx)) : this.lampColor(i, ZERO3);
-        if (xFrom) { rgb[0] = rgb[0] * xw + xo0; rgb[1] = rgb[1] * xw + xo1; rgb[2] = rgb[2] * xw + xo2; }
+        if (xFrom) {
+          rgb[0] = rgb[0] * xw + xo0;
+          rgb[1] = rgb[1] * xw + xo1;
+          rgb[2] = rgb[2] * xw + xo2;
+        }
         if (!own) rgb = this.effektNiva(rgb, ctx, fxToggle || ctx.want.toggle === true);
         // Önskemålen om specialenheter: högsta bland lamporna vinner.
         if (ctx.want.strobe !== undefined) wantStrobe = Math.max(wantStrobe, ctx.want.strobe);
@@ -259,20 +403,36 @@ export class EffectEngine {
       const m0 = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]);
       const useE = own ? false : lampWantE ?? modE;
       sm[i] = isAnchor ? 0 : m0;
-      lj.m0[i] = m0; lj.e[i] = useE ? 1 : 0; lj.sprid[i] = spreadOn && !isAnchor && useE && i !== lead ? 1 : 0;
-      if (this.rMw > 0) { const ml = this.moment, o = i * 3; st[o] = ml.r(i); st[o + 1] = ml.g(i); st[o + 2] = ml.b(i); }
+      lj.m0[i] = m0;
+      lj.e[i] = useE ? 1 : 0;
+      lj.sprid[i] = spreadOn && !isAnchor && useE && i !== lead ? 1 : 0;
+      if (this.rMw > 0) {
+        const ml = this.moment, o = i * 3;
+        st[o] = ml.r(i);
+        st[o + 1] = ml.g(i);
+        st[o + 2] = ml.b(i);
+      }
       // SVART = SLÄCKT (ägaren i ladan 11-13: "Effekten ber ju om en släckt lampa så motorn borde bara göra det?!"): direkt, högst tre
       // gånger i sekunden per lampa.
       const ask0 = this.rMw >= 0.999 ? this.moment.r(i) === 0 && this.moment.g(i) === 0 && this.moment.b(i) === 0 : own && this.rMw === 0 && m0 === 0 && !isAnchor;
       if (ask0 && (this.blackOn[i] === 1 || renderNow - this.blackAt[i] > 333)) {
         if (this.blackOn[i] === 0) { this.blackOn[i] = 1; this.blackAt[i] = renderNow; }
-        rgb[0] = 0; rgb[1] = 0; rgb[2] = 0; svart[i] = 1;
+        rgb[0] = 0;
+        rgb[1] = 0;
+        rgb[2] = 0;
+        svart[i] = 1;
       } else {
         if (!ask0) this.blackOn[i] = 0;
         svart[i] = 0;
       }
     }
-    const o = this.onskat; o.strobe = wantStrobe; o.blinder = wantBlinder; o.uv = wantUv; o.laser = wantLaser; o.hazer = wantHazer; o.co2 = wantCo2;
+    const o = this.onskat;
+    o.strobe = wantStrobe;
+    o.blinder = wantBlinder;
+    o.uv = wantUv;
+    o.laser = wantLaser;
+    o.hazer = wantHazer;
+    o.co2 = wantCo2;
     return wantFogFx;
   }
 
@@ -283,8 +443,16 @@ export class EffectEngine {
     const dTarget = dropActive ? 1 : miniActive ? MINI_DROP_ENV : 0;
     const dRate = dTarget > this.dropEnv ? dtNow / 0.03 : dtNow / 1.0;
     this.dropEnv += Math.max(-dRate, Math.min(dRate, dTarget - this.dropEnv));
-    { const cT = dropActive ? 1 : 0, cR = cT > this.dropColEnv ? dtNow / 0.03 : dtNow / 1.0; this.dropColEnv += Math.max(-cR, Math.min(cR, cT - this.dropColEnv)); }
-    { const mT = nowWall < v.miniBangUntil ? 1 : 0, mR = mT > this.miniColEnv ? dtNow / 0.03 : dtNow / 0.6; this.miniColEnv += Math.max(-mR, Math.min(mR, mT - this.miniColEnv)); }
+    {
+      const cT = dropActive ? 1 : 0,
+        cR = cT > this.dropColEnv ? dtNow / 0.03 : dtNow / 1.0;
+      this.dropColEnv += Math.max(-cR, Math.min(cR, cT - this.dropColEnv));
+    }
+    {
+      const mT = nowWall < v.miniBangUntil ? 1 : 0,
+        mR = mT > this.miniColEnv ? dtNow / 0.03 : dtNow / 0.6;
+      this.miniColEnv += Math.max(-mR, Math.min(mR, mT - this.miniColEnv));
+    }
   }
 
   /** TYSTNADEN: ingången av, rampen vid släckgränsen och grinden. Tyst eller inte avgör analysatorn (frame.silent). */
@@ -294,8 +462,12 @@ export class EffectEngine {
     this.inputOff = !!this.inputLowSince && nowP - this.inputLowSince > INPUT_OFF_MS;
 
     const silenceLevel = this.cfg.silenceLevel ?? SILENCE_LEVEL;
-    { const lv = frame.levelVU; this.rampLvl = lv > this.rampLvl ? lv : this.rampLvl + (lv - this.rampLvl) * Math.min(1, dtSec / LEVEL_RAMP_FALL_S);
-      const x = (this.rampLvl - silenceLevel) / Math.max(1e-4, (LEVEL_RAMP - 1) * silenceLevel); this.levelRamp = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
+    {
+      const lv = frame.levelVU;
+      this.rampLvl = lv > this.rampLvl ? lv : this.rampLvl + (lv - this.rampLvl) * Math.min(1, dtSec / LEVEL_RAMP_FALL_S);
+      const x = (this.rampLvl - silenceLevel) / Math.max(1e-4, (LEVEL_RAMP - 1) * silenceLevel);
+      this.levelRamp = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+    }
     if (!frame.silent) { this.silenceGate = 1; this.belowSince = 0; }
     else {
       const holdMs = Math.max(0, Math.min(5, this.cfg.silenceHoldS ?? 0)) * 1000;
@@ -308,27 +480,51 @@ export class EffectEngine {
   private fyllKontext(frame: Frame, v: DmxVal, t: number, count: number, audio: number, nowP: number): void {
     const rd = this.rd, takt = this.takt;
     const ctx = this.ctx;
-    ctx.cfg = this.cfg; ctx.frame = frame; ctx.t = t; ctx.count = count;
-    ctx.section = frame.section || 'intro'; ctx.sectionAgeMs = frame.sectionAgeMs || 0; ctx.sectionIndex = frame.sectionIndex || 0;
-    ctx.sectionEntry = Math.max(0, 1 - (frame.sectionAgeMs || 1e9) / 400); ctx.sectionTier = frame.sectionTier ?? 1; ctx.expectHighInMs = frame.expectHighInMs ?? -1; ctx.levelVsHighDb = frame.sectionLevelVsHighDb ?? 0; ctx.repeatSim = frame.repeatSim || 0;
-    ctx.audio = audio; ctx.kickEnv = takt.kickEnv; ctx.punch = rd.punch;
+    ctx.cfg = this.cfg;
+    ctx.frame = frame;
+    ctx.t = t;
+    ctx.count = count;
+    ctx.section = frame.section || 'intro';
+    ctx.sectionAgeMs = frame.sectionAgeMs || 0;
+    ctx.sectionIndex = frame.sectionIndex || 0;
+    ctx.sectionEntry = Math.max(0, 1 - (frame.sectionAgeMs || 1e9) / 400);
+    ctx.sectionTier = frame.sectionTier ?? 1;
+    ctx.expectHighInMs = frame.expectHighInMs ?? -1;
+    ctx.levelVsHighDb = frame.sectionLevelVsHighDb ?? 0;
+    ctx.repeatSim = frame.repeatSim || 0;
+    ctx.audio = audio;
+    ctx.kickEnv = takt.kickEnv;
+    ctx.punch = rd.punch;
     ctx.bassBody = this.eBass;
-    ctx.dropEnv = this.dropEnv; ctx.gravLevel = rd.gravLevel;
-    ctx.gravPeak = rd.gravPeak; ctx.drum = frame.drum;
-    ctx.trebleEnv = rd.trebleEnv; ctx.airEnv = rd.airEnv;
+    ctx.dropEnv = this.dropEnv;
+    ctx.gravLevel = rd.gravLevel;
+    ctx.gravPeak = rd.gravPeak;
+    ctx.drum = frame.drum;
+    ctx.trebleEnv = rd.trebleEnv;
+    ctx.airEnv = rd.airEnv;
     ctx.beatIdx = takt.stegIdx;
     ctx.grouping = (((v.lookNr + (takt.beatCounter >> 5)) & 1) === 1) ? 'innerouter' : 'varannan';
-    ctx.beatHit = takt.tickNow; ctx.hasBeat = v.takt;
+    ctx.beatHit = takt.tickNow;
+    ctx.hasBeat = v.takt;
     takt.buildProg = frame.sectionBuildProg;
-    ctx.wavePhase = takt.wavePhase; ctx.buildUp = takt.buildProg;
+    ctx.wavePhase = takt.wavePhase;
+    ctx.buildUp = takt.buildProg;
     ctx.phaseSpread = 1 + ctx.buildUp * 2.5;
-    ctx.chasePos = takt.chasePos; ctx.dropFired = takt.dropFired;
-    ctx.dropHue = takt.dropHue; ctx.now = nowP;
-    ctx.sectionBars = frame.sectionBars ?? 0; ctx.bassline = frame.profile?.bassline ?? 0;
-    ctx.bassNoteIdx = frame.bassNoteIdx; ctx.bassNoteAge = Math.min(9, (nowP - frame.bassNoteAtMs) / 1000);
-    ctx.want.strobe = undefined; ctx.want.blinder = undefined;
-    ctx.want.uv = undefined; ctx.want.laser = undefined; ctx.want.fog = undefined;
-    ctx.want.hazer = undefined; ctx.want.co2 = undefined;
+    ctx.chasePos = takt.chasePos;
+    ctx.dropFired = takt.dropFired;
+    ctx.dropHue = takt.dropHue;
+    ctx.now = nowP;
+    ctx.sectionBars = frame.sectionBars ?? 0;
+    ctx.bassline = frame.profile?.bassline ?? 0;
+    ctx.bassNoteIdx = frame.bassNoteIdx;
+    ctx.bassNoteAge = Math.min(9, (nowP - frame.bassNoteAtMs) / 1000);
+    ctx.want.strobe = undefined;
+    ctx.want.blinder = undefined;
+    ctx.want.uv = undefined;
+    ctx.want.laser = undefined;
+    ctx.want.fog = undefined;
+    ctx.want.hazer = undefined;
+    ctx.want.co2 = undefined;
   }
 
   /** SPECIALKANALERNA ur effektens drives och önskemål. Laser och co2 bara på önskan (ägaren 12-24). */
@@ -392,23 +588,39 @@ export class EffectEngine {
       const r = this.rok;
       const forfest = info.stund === 1 || info.stund === 3;
       r.step(!!fog.onDrop && !forfest, dropHit, v.mini, frame.section ?? '', knapp, wantFogFx && !forfest, mw > 0);
-      lj.rokVill = r.vill; lj.rokNara = r.nara;
+      lj.rokVill = r.vill;
+      lj.rokNara = r.nara;
     }
   }
 
   /** EN RUTA: info = ingången, v = dirigentens val. Ordningen är en del av ljuset. */
   render(info: DmxInfo, v: DmxVal): DmxLjus {
-    this.lampor = info.lampor; this.lage = info.lage; this.hog = info.hog; this.granne = info.granne; this.ctx.grannar = info.grannar;
-    const frame = info.frame!; this.v = v;
+    this.lampor = info.lampor;
+    this.lage = info.lage;
+    this.hog = info.hog;
+    this.granne = info.granne;
+    this.ctx.grannar = info.grannar;
+    const frame = info.frame!;
+    this.v = v;
     const takt = this.takt, nowP = info.nu, nowWall = info.vagg, dtSec = info.dt;
-    this.rNowP = nowP; this.rNowWall = nowWall; this.rDt = dtSec;
+    this.rNowP = nowP;
+    this.rNowWall = nowWall;
+    this.rDt = dtSec;
     takt.rakna(info, frame, v);
 
     const lj = this.ljus;
     this.stepDropEnv(v, nowWall, dtSec);   // före blackout: annars står en gammal drop kvar och blixtrar när läget släpps
-    if (this.cfg.mode === "blackout") { lj.lage = 1; this.foljLaten(frame, v); return lj; }
+    if (this.cfg.mode === "blackout") {
+      lj.lage = 1;
+      this.foljLaten(frame, v);
+      return lj;
+    }
 
-    if (testlage(this.cfg) !== 0) { lj.lage = 2; this.foljLaten(frame, v); return lj; }
+    if (testlage(this.cfg) !== 0) {
+      lj.lage = 2;
+      this.foljLaten(frame, v);
+      return lj;
+    }
     lj.lage = 0;
     this.beatTrust = frame.beatTrust ?? 0;
     const dropHit = v.drop;
@@ -423,12 +635,16 @@ export class EffectEngine {
     this.stepTystnad(frame, nowP, dtSec);
     const drive = this.silenceGate;   // efter grindens steg: rutan får sitt eget värde
     const rd = this.rd;
-    rd.kickAt = takt.lastKickBoost; rd.kickEnv = takt.kickEnv; rd.beatOk = v.takt;
+    rd.kickAt = takt.lastKickBoost;
+    rd.kickEnv = takt.kickEnv;
+    rd.beatOk = v.takt;
     rd.steg(info, this.cfg);
     const audio = rd.audio;
     takt.monster(info, frame, v, count, audio, this.ctx);
 
-    this.rDrive = drive; this.stepEnergy(frame); const md = this.rMd;
+    this.rDrive = drive;
+    this.stepEnergy(frame);
+    const md = this.rMd;
     // MITTLAMPORNA STÅR STILL (ratt i /setup, av som standard): fasta i palettens djupaste ton medan kanterna rör sig.
     const useAnchor = this.cfg.scenicAnchor && count >= 3 && EffectEngine.ANCHOR_MODES.has(effMode);
     const anchorPal = currentPalette();
@@ -442,27 +658,48 @@ export class EffectEngine {
     this.fyllKontext(frame, v, takt.showTime, count, audio, nowP);
     const ordSel = (v.lookNr * 3 + (takt.beatCounter >> 5)) & 3;
 
-    const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, info.lampor, this.ctx) ? this.moment.w : 0; this.rMw = mw;
+    const mw = this.moment.step(this.cfg, frame.levelVU, nowWall, dtSec, count, info.lampor, this.ctx) ? this.moment.w : 0;
+    this.rMw = mw;
     const inputGate = this.inputOff ? 0 : 1;
     this.fxPeakNow = 0;
     const fxToggle = !!effect?.toggle;
     const fastLight = !!effect?.fastLight;
     const modE = modulateOf(effMode).energy;
-    this.rT = takt.showTime; this.rAnchorHue = anchorHue; this.rInputGate = inputGate;
+    this.rT = takt.showTime;
+    this.rAnchorHue = anchorHue;
+    this.rInputGate = inputGate;
     const wantFogFx = this.renderLamps(effect, count, ordSel, useAnchor, fxToggle, fastLight, modE);
     this.stepSpecial(effect, audio, takt.kickEnv, md);   // efter lamporna: önskemålen finns först nu
     // Ingen strobe, blinder eller hazer i en stund.
-    if (mw > 0) { const specialty = this.specBuf; specialty.hazer = 0; specialty.uv = 0; specialty.blinder = 0; specialty.strobe = 0; specialty.laser = 0; specialty.co2 = 0; }
+    if (mw > 0) {
+      const specialty = this.specBuf;
+      specialty.hazer = 0;
+      specialty.uv = 0;
+      specialty.blinder = 0;
+      specialty.strobe = 0;
+      specialty.laser = 0;
+      specialty.co2 = 0;
+    }
 
     // En effekt som äger ljuset normeras inte: toppen står kvar, annars lyfts nästa effekt upp till sex gånger.
-    if (!lj.own) { this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S)); this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak)); }
+    if (!lj.own) {
+      this.fxPeak = Math.max(this.fxPeakNow, this.fxPeak * Math.exp(-dtSec / E_NORM_S));
+      this.fxNorm = Math.min(E_NORM_MAX, 1 / Math.max(0.05, this.fxPeak));
+    }
     this.loggaLagniva(frame, nowWall, drive, md, effMode);
 
     this.stepSektionstak(frame, v, nowWall, dtSec);
-    lj.n = count; lj.snabb = fastLight; lj.nu = nowP; lj.vagg = nowWall; lj.dt = dtSec; lj.dtT = info.dtT;
+    lj.n = count;
+    lj.snabb = fastLight;
+    lj.nu = nowP;
+    lj.vagg = nowWall;
+    lj.dt = dtSec;
+    lj.dtT = info.dtT;
     lj.drop = this.dropColEnv * (1 - mw);
-    { const tak = this.secCeil + (1 - this.secCeil) * mw, ramp = this.levelRamp + (1 - this.levelRamp) * mw;
-      if (tak < 1 || ramp < 1) this.ljusform(info, count, tak, ramp, lj.drop); }
+    {
+      const tak = this.secCeil + (1 - this.secCeil) * mw, ramp = this.levelRamp + (1 - this.levelRamp) * mw;
+      if (tak < 1 || ramp < 1) this.ljusform(info, count, tak, ramp, lj.drop);
+    }
 
     this.stepRok(info, v, frame, dropHit, wantFogFx, mw);
     return lj;

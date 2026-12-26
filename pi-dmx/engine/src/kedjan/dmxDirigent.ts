@@ -83,7 +83,11 @@ export class DmxVal {
   drop = false;
   mini = false;
   /** Showens fönster i väggtid (ms), se dmxDropRegi.ts. */
-  dropBangUntil = 0; dropLiftUntil = 0; miniBangUntil = 0; miniLiftUntil = 0; miniFore = 0;
+  dropBangUntil = 0;
+  dropLiftUntil = 0;
+  miniBangUntil = 0;
+  miniLiftUntil = 0;
+  miniFore = 0;
   /** Säker takt (TAKT_SAKER). Dirigentens nycklar och effekten läser den här. */
   takt = false;
 }
@@ -176,7 +180,9 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       return v;
     }
     const drop = this.regi.steg(frame, now, isBuildLook(this.look.smartMode));
-    this.gapUntil += this.regi.bakat; this.landAbsorbUntil += this.regi.bakat;   // klockan ställd bakåt: spärrarna följer med, som i regin
+    // klockan ställd bakåt: spärrarna följer med, som i regin
+    this.gapUntil += this.regi.bakat;
+    this.landAbsorbUntil += this.regi.bakat;
     if (this.cfg.mode === "smart") {
       v.effekt = this.stegLook(info, frame, drop);
     } else {

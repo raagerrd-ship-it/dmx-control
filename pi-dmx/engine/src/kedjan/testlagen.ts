@@ -54,13 +54,20 @@ export function testa(universe: Uint8Array, cfg: EngineConfig, fix: FixtureOutpu
     universe.fill(0);
     const chSel = lt.channel ?? "all";
     for (let f = 0; f < cfg.fixtures.length; f++) {
-      const fx = cfg.fixtures[f]; const roles = fixtureRoles(fx); const base = fx.address - 1;
+      const fx = cfg.fixtures[f];
+      const roles = fixtureRoles(fx);
+      const base = fx.address - 1;
       const v = Math.max(0, Math.min(255, Math.round(lt.values[Math.min(f, lt.values.length - 1)])));
       const hasDim = roles.includes("dim");
       for (let i = 0; i < roles.length; i++) {
-        const role = roles[i]; const ch = base + i; if (ch < 0 || ch >= 512) continue;
+        const role = roles[i];
+        const ch = base + i;
+        if (ch < 0 || ch >= 512) continue;
         if (role === "dim") universe[ch] = v;
-        else if (role === "r" || role === "g" || role === "b" || role === "w") { const cv = lt.colorValues ? lt.colorValues[Math.min(f, lt.colorValues.length - 1)] : 255; universe[ch] = (chSel === "all" || role === chSel) ? (hasDim ? cv : v) : 0; }
+        else if (role === "r" || role === "g" || role === "b" || role === "w") {
+          const cv = lt.colorValues ? lt.colorValues[Math.min(f, lt.colorValues.length - 1)] : 255;
+          universe[ch] = (chSel === "all" || role === chSel) ? (hasDim ? cv : v) : 0;
+        }
       }
     }
     return;

@@ -18,7 +18,8 @@ export const vagbrytare: EffectDef = {
     // MJUK PULS (11-02, ägaren i ladan 11-01: refrängeffekterna 'väldigt AV/PÅ'): vågen sväller mjukt på varje slag och kammen på
     // ettan stiger och klingar (soft) i kulör i stället för att slå på direkt med vitt (diodblinket).
     const f = c.hasBeat ? c.beatFrac : 1 - c.kickEnv;
-    const crest = ettaTrea(c.beatIdx, halva(c.lamp, c.count)) ? 0.6 * soft(f, 0.12, 0.45) : 0;   // 1an-3an-stilen (11-20): kammen på ettan ena halvan, trean andra
+    // 1an-3an-stilen (11-20): kammen på ettan ena halvan, trean andra
+    const crest = ettaTrea(c.beatIdx, halva(c.lamp, c.count)) ? 0.6 * soft(f, 0.12, 0.45) : 0;
     // EFFEKTGENOMGÅNGEN 10-13 (effectDyn: 29,7 kulörhopp/min - kulören byttes varje takt; c.audio/punch/beatPulse som NIVÅ
     // dubbelmodulerade mot basenergin och 0,08-golvet lyftes av motorns grundnivå): kulören per fras, mörkt framför och bakom vågen.
     const hue = c.mixedSector(Math.floor(c.hueIdx / 16)) / 6;

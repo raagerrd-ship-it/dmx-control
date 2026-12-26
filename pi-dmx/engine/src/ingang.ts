@@ -24,7 +24,11 @@ export function applyInputRouting(input: "aux" | "mic"): Promise<void> {
       "amixer -c Zero -q set 'Aux' 0 off; amixer -c Zero -q set 'Mixin Left Aux Left' off; amixer -c Zero -q set 'Mixin Right Aux Right' off";
   return new Promise((klar) => {
     const t0 = performance.now();
-    const slut = (hur: string): void => { clearTimeout(tak); console.error(`[audioInput] ${hur} ${Math.round(performance.now() - t0)} ms`); klar(); };
+    const slut = (hur: string): void => {
+      clearTimeout(tak);
+      console.error(`[audioInput] ${hur} ${Math.round(performance.now() - t0)} ms`);
+      klar();
+    };
     const tak = setTimeout(() => slut("svarar inte, går vidare efter"), ROUTING_MAX_MS);
     spawn("sh", ["-c", `alsactl restore Zero -f /etc/alsa/codec-zero-${input}.state 2>/dev/null; ${sw}`], { stdio: "ignore" })
       .on("error", (e) => slut(`spawn: ${(e as Error).message}`))   // annars kraschar ett spawn-fel hela root-processen

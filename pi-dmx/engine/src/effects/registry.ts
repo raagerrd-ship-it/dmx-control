@@ -205,7 +205,8 @@ for (const e of EFFECTS) {
 /** Snabb uppslagning nyckel → effekt. */
 export const EFFECT_MAP: Map<Mode, EffectDef> = new Map(EFFECTS.map((e) => [e.key, e]));
 /** Effektens modulate-flaggor (heartbeat/contract.ts), standard energi+puls. */
-// Standardflaggorna delas (skrapjakten 10-01: forr ett nytt objekt per render-ruta for varje effekt utan egen modulate). Lases, muteras aldrig.
+// Standardflaggorna delas (skrapjakten 10-01: forr ett nytt objekt per render-ruta for varje effekt utan egen modulate). Lases, muteras
+// aldrig.
 const MODULATE_DEFAULT: { readonly energy: boolean; readonly pulse: boolean } = { energy: true, pulse: true };
 export function modulateOf(key: Mode): { readonly energy: boolean; readonly pulse: boolean } { return EFFECT_MAP.get(key)?.modulate ?? MODULATE_DEFAULT; }
 
@@ -271,7 +272,8 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   stege:    { needsBeat: 0.30 },
   varannan: { needsBeat: 0.35 },
   // 2026-09-23
-  basgang:  { needsBeat: 0.30 },   // inte needsBass: ladans profile.bass ligger 0,0-0,4 (megamix median 0,15); effekten faller sjalv tillbaka pa slaget
+  // inte needsBass: ladans profile.bass ligger 0,0-0,4 (megamix median 0,15); effekten faller sjalv tillbaka pa slaget
+  basgang:  { needsBeat: 0.30 },
   frasraknare: { needsBeat: 0.35 },
 };
 

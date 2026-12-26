@@ -208,7 +208,8 @@ export class LookVal {
     const fits = (m: Mode): boolean => this.cfg.rotation?.[m] !== false
       && (parti === 'break' || parti === 'build' || Math.abs(tierRank(m) - tierNow) <= 1)
       && (!q.middag || tierRank(m) === 0);
-    const landar = (m: Mode): boolean => !q.landning || (m !== this.smartMode && tierRank(m) !== 0);   // landningen byter alltid, och aldrig till en lugn
+    // landningen byter alltid, och aldrig till en lugn
+    const landar = (m: Mode): boolean => !q.landning || (m !== this.smartMode && tierRank(m) !== 0);
     if (nyttVarv) {   // refrängen kommer igen: den minst spelade av dess andra looker
       const andra = (this.manusHist.get(parti) ?? []).filter((m) => m !== kept && m !== this.smartMode && fits(m));
       if (!andra.length) return undefined;
@@ -312,7 +313,8 @@ export class LookVal {
       const kvar = pool.filter(keep);
       if (kvar.length) pool = kvar;
     };
-    if (parti === 'high' && q.tier === TIER.fart) pool = enabled([...TIER.fart, ...TIER.full]).filter(req);   // refrängen får låna ur full fart
+    // refrängen får låna ur full fart
+    if (parti === 'high' && q.tier === TIER.fart) pool = enabled([...TIER.fart, ...TIER.full]).filter(req);
     if (parti) {
       const partiets = sectionPool(parti);
       const egna = parti === 'build' || calm ? enabled(partiets).filter(req) : [];   // uppbyggnad och break har egna looker, före energin

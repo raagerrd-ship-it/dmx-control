@@ -17,12 +17,18 @@ export const sangare: EffectDef = {
       if (c.drum.kick > 0.55) st.kickAt = c.now;
       if (c.frame.voicePhraseIdx !== st.phrase) {
         st.phrase = c.frame.voicePhraseIdx;
-        let k = st.lone + (st.hop++ % 2 ? 1 : 2); if (n > 1) { k = ((k % n) + n) % n; if (k === st.lone) k = (k + 1) % n; } else k = 0;
-        st.lone = k; st.sect = c.mixedSector(st.hop);
+        let k = st.lone + (st.hop++ % 2 ? 1 : 2);
+        if (n > 1) {
+          k = ((k % n) + n) % n;
+          if (k === st.lone) k = (k + 1) % n;
+        } else k = 0;
+        st.lone = k;
+        st.sect = c.mixedSector(st.hop);
       }
     }
     if (st.lone >= n) st.lone %= n;   // färre lampor mitt i en fras: rösten flyttar till en som finns
-    if (c.hasBeat && c.now - st.kickAt < 1200) { c.want.toggle = true; return dansparet.render(c); }   // basen tillbaka: dansparet direkt
+    // basen tillbaka: dansparet direkt
+    if (c.hasBeat && c.now - st.kickAt < 1200) { c.want.toggle = true; return dansparet.render(c); }
     if (c.lamp !== st.lone) return SLACKT;
     return hsv((((st.sect % 6) + 6) % 6) / 6, 1, c.frame.voice);
   },

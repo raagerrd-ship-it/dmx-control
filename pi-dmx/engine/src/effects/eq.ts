@@ -11,7 +11,8 @@ import { hsv } from "./color.js";
 // gamma-kontrast, golv 4% (skrapjakten 10-01: forr en closure + en 6x2-tabell per lampa och ruta; nu modulniva)
 const bri = (v: number) => 0.04 + 0.96 * Math.pow(Math.min(1, v), 1.6);
 const COL_HUE = [0.00, 0.08, 0.28, 0.40, 0.52, 0.62];
-const HUE8 = [0.00, 0.04, 0.08, 0.14, 0.25, 0.38, 0.50, 0.62];   // sub röd, kick, bas orange, låg-mel, mel gulgrön, hög-mel grön, diskant cyan, luft blå
+// sub röd, kick, bas orange, låg-mel, mel gulgrön, hög-mel grön, diskant cyan, luft blå
+const HUE8 = [0.00, 0.04, 0.08, 0.14, 0.25, 0.38, 0.50, 0.62];
 export const eq: EffectDef = {
   key: "eq", label: "Spektrum", tier: "fart", section: ["low", "build"],
   desc: "Spatial spektrumanalysator: låg-bas→röd … diskant→blå, ljus = bandets nivå.",

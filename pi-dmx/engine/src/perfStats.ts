@@ -32,13 +32,18 @@ const startedIso = total.startIso;
 const loop = monitorEventLoopDelay({ resolution: 10 });
 loop.enable();
 
-function addGc(g: Gc, ms: number) { g.n++; g.ms += ms; if (ms > g.max) g.max = ms; }
+function addGc(g: Gc, ms: number) {
+  g.n++;
+  g.ms += ms;
+  if (ms > g.max) g.max = ms;
+}
 const obs = new PerformanceObserver((list) => {
   for (const e of list.getEntries()) {
     const kind = (e as unknown as { detail?: { kind?: number } }).detail?.kind ?? (e as unknown as { kind?: number }).kind ?? 0;
     const k = kind === constants.NODE_PERFORMANCE_GC_MINOR ? 'minor' : kind === constants.NODE_PERFORMANCE_GC_MAJOR ? 'major'
       : kind === constants.NODE_PERFORMANCE_GC_INCREMENTAL ? 'incremental' : 'weak';
-    addGc(cur.gc[k], e.duration); addGc(total.gc[k], e.duration);
+    addGc(cur.gc[k], e.duration);
+    addGc(total.gc[k], e.duration);
   }
 });
 obs.observe({ entryTypes: ["gc"] });
@@ -50,15 +55,28 @@ const T0 = new Float64Array(1);
 export function renderBegin(): void { T0[0] = performance.now(); }
 export function renderEnd(): void {
   const ms = performance.now() - T0[0];
-  let r = cur.render; r.n++; r.ms += ms; if (ms > r.max) r.max = ms; if (ms > 1) r.over1++; if (ms > 2) r.over2++; if (ms > 5) r.over5++;
-  r = total.render; r.n++; r.ms += ms; if (ms > r.max) r.max = ms; if (ms > 1) r.over1++; if (ms > 2) r.over2++; if (ms > 5) r.over5++;
+  let r = cur.render;
+  r.n++;
+  r.ms += ms;
+  if (ms > r.max) r.max = ms;
+  if (ms > 1) r.over1++;
+  if (ms > 2) r.over2++;
+  if (ms > 5) r.over5++;
+  r = total.render;
+  r.n++;
+  r.ms += ms;
+  if (ms > r.max) r.max = ms;
+  if (ms > 1) r.over1++;
+  if (ms > 2) r.over2++;
+  if (ms > 5) r.over5++;
 }
 
 /** TVINGADE STÄDNINGAR (DMX gcDark.ts / lotus gcIfNearLimit, 2026-10-18): paus, orsak och gamla minnets fyllnad - de senaste 10 + antal. */
 const forced: { iso: string; why: string; ms: number; usedMb: number; limitMb: number; afterMb: number }[] = [];
 let forcedN = 0, forcedMax = 0;
 export function noteForcedGc(ms: number, why: string, usedMb: number, limitMb: number, afterMb: number): void {
-  forcedN++; if (ms > forcedMax) forcedMax = ms;
+  forcedN++;
+  if (ms > forcedMax) forcedMax = ms;
   forced.push({ iso: new Date().toISOString(), why, ms: +ms.toFixed(1), usedMb: +usedMb.toFixed(1), limitMb: +limitMb.toFixed(1), afterMb: +afterMb.toFixed(1) });
   if (forced.length > 10) forced.shift();
 }
@@ -68,7 +86,8 @@ function closeMinute(): void {
   cur.loop = { meanMs: +(loop.mean * ns).toFixed(2), p99Ms: +(loop.percentile(99) * ns).toFixed(2), maxMs: +(loop.max * ns).toFixed(2) };
   cur.heapMb = +(process.memoryUsage().heapUsed / 1048576).toFixed(1);
   loop.reset();
-  hist.push(cur); if (hist.length > 15) hist.shift();
+  hist.push(cur);
+  if (hist.length > 15) hist.shift();
   cur = newBucket();
 }
 setInterval(closeMinute, 60_000).unref();

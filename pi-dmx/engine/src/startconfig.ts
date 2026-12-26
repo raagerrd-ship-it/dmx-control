@@ -12,10 +12,14 @@ const LEGACY_MODES: Record<string, Mode> = { auto: "wave", comet: "wave", spectr
 
 export async function startConfig(): Promise<EngineConfig> {
   const cfg = await loadConfig();
-  if (migrateFromMoods(cfg)) { scheduleSave(cfg); console.error('[config] stämningarna borttagna 2026-10-11: vredet på max (ljustak 1)'); }
+  if (migrateFromMoods(cfg)) {
+    scheduleSave(cfg);
+    console.error('[config] stämningarna borttagna 2026-10-11: vredet på max (ljustak 1)');
+  }
   if (maxOnColdBoot(cfg)) scheduleSave(cfg);   // kallstart -> reglaget på max (moods.ts)
   // BRÖLLOPSLÄGET: starta alltid i fest (ägaren 11-02) - en stund som lämnats på t.ex. 'tal' får inte följa med till nästa uthyrning.
-  if (cfg.moment && cfg.moment !== "fest") { pressMoment(cfg, "fest"); scheduleSave(cfg); }   // pressMoment: taket tillbaka på festens 100 %
+  // pressMoment: taket tillbaka på festens 100 %
+  if (cfg.moment && cfg.moment !== "fest") { pressMoment(cfg, "fest"); scheduleSave(cfg); }
   if (LEGACY_MODES[cfg.mode as string]) cfg.mode = LEGACY_MODES[cfg.mode as string];
   if (cfg.mode !== "smart" && cfg.mode !== "blackout" && !EFFECT_MAP.has(cfg.mode)) cfg.mode = "smart";
   cfg.fft.hop = 128;   // analys 375 Hz (beprövad tuning); render och DMX separat 200 Hz

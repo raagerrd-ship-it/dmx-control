@@ -11,7 +11,10 @@ export interface Telefon { readyState: number; bufferedAmount: number; send(s: s
 
 // PORT 80 OCH 443 ÄR EN BOX: båda servrarnas telefoner får samma config (12-25).
 const servrar = new Set<FastifyInstance>();
-export const kopplaServer = (app: FastifyInstance): void => { servrar.add(app); app.addHook("onClose", async () => { servrar.delete(app); }); };
+export const kopplaServer = (app: FastifyInstance): void => {
+  servrar.add(app);
+  app.addHook("onClose", async () => { servrar.delete(app); });
+};
 const telefoner = (app: FastifyInstance): Iterable<Telefon> & { size: number } => app.websocketServer.clients;
 
 /** Configen som telefonerna får den: utan gamla nycklar som kan ligga kvar i en äldre config.json. */
@@ -65,7 +68,13 @@ export function broadcastConfig(cfg: EngineConfig): void {
   if (configVantar) { configIgen = true; return; }
   const s = configMsg(cfg);
   for (const a of servrar) for (const c of telefoner(a)) sendState(c, "config", s);
-  configVantar = setTimeout(() => { configVantar = null; if (configIgen) { configIgen = false; broadcastConfig(cfg); } }, CONFIG_MS);
+  configVantar = setTimeout(() => {
+    configVantar = null;
+    if (configIgen) {
+      configIgen = false;
+      broadcastConfig(cfg);
+    }
+  }, CONFIG_MS);
   configVantar.unref();
 }
 
@@ -95,7 +104,11 @@ export class Matarflakt {
   private lastBeatIdx = -1;
   private frameDrops = 0;         // analyspaket släppta pga full sendbuffert (diagnostik)
   private lastDropLogMs = 0;
-  private pkLevel = 0; private pkEnergy = 0; private pkKick = false; private pkBeat = false; private subTick = 0;
+  private pkLevel = 0;
+  private pkEnergy = 0;
+  private pkKick = false;
+  private pkBeat = false;
+  private subTick = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private sandStund: EngineConfig["moment"];   // stunden sidorna känner till
 
@@ -121,14 +134,18 @@ export class Matarflakt {
     // 2) Skicka varannan tick (20 Hz) — en sträng för alla klienter.
     if (++this.subTick < 2) return;
     this.subTick = 0;
-    if (deps.cfg.moment !== this.sandStund) { this.sandStund = deps.cfg.moment; broadcastConfig(deps.cfg); }   // tårtan gick tillbaka av sig själv: sidans rattar följer med
+    // tårtan gick tillbaka av sig själv: sidans rattar följer med
+    if (deps.cfg.moment !== this.sandStund) { this.sandStund = deps.cfg.moment; broadcastConfig(deps.cfg); }
     const clients = telefoner(this.app);
     if (clients.size === 0) {
       if (this.timer) { clearInterval(this.timer); this.timer = null; }
       return;
     }
     const s = this.ram(frame);
-    this.pkLevel = 0; this.pkEnergy = 0; this.pkKick = false; this.pkBeat = false;
+    this.pkLevel = 0;
+    this.pkEnergy = 0;
+    this.pkKick = false;
+    this.pkBeat = false;
     for (const c of clients) {
       if (c.readyState !== 1) continue;
       // Klienten hänger inte med → SLÄPP analyspaketet (färskvara, aldrig kö).

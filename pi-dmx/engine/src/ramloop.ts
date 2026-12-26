@@ -64,7 +64,8 @@ export class Ramloop {
     this.renderDiag = isLogOn();
     if (this.renderDiag) noteRender(this.lastRenderMs, RENDER_MS);
     try {
-      this.tick();   // MOTORN (kedjan/motor.ts): INPUT → DIRIGENT → EFFEKT (effects.render) → HEARTBEAT → OUTPUT (kedjan/output.ts: dmx.send)
+      // MOTORN (kedjan/motor.ts): INPUT → DIRIGENT → EFFEKT (effects.render) → HEARTBEAT → OUTPUT (kedjan/output.ts: dmx.send)
+      this.tick();
       this.felIRad = 0;
     } catch (e) {
       // ETT FEL I EN RUTA: lamporna står kvar på förra ramen och nästa ruta räknas som vanligt. En omstart vore 4 s mörker.
@@ -90,7 +91,9 @@ export class Ramloop {
   }
 
   /** Ramen lamporna har nu (utan ljud den nedtonade), null innan något har skickats. */
-  skickad(): Uint8Array | null { return this.lastUniverse && this.utanLjud() > FALLBACK_HOLD_MS ? this.fadeUniverse : this.lastUniverse; }
+  skickad(): Uint8Array | null {
+    return this.lastUniverse && this.utanLjud() > FALLBACK_HOLD_MS ? this.fadeUniverse : this.lastUniverse;
+  }
 
   /**
    * RENDER-RASTER — 200 Hz på EGEN tidsaxel, inte piggyback på ljud-chunkarna.
@@ -141,11 +144,14 @@ export class Ramloop {
     // Nu rör vi inte effektmotorn alls under avbrottet. Den har ingen giltig indata
     // och ska inte tvingas gissa. Vi tonar bara ned DET SOM REDAN LÖSTE och håller
     // svart tills ljudet är tillbaka — ett entydigt felläge utan nya beteenden.
-    // HALL FORST, TONA SEN (ladan 2026-09-24, DMX-sonden: mikroflimmer). Forr dampade forsta reservramen direkt (10 % efter 40 ms) - ljudblock
-    // som kommer i klump gav en morkare ram mellan tva normala = flimmer over hela riggen. Nu: oforandrad ram FALLBACK_HOLD_MS, sedan uttoning.
+    // HALL FORST, TONA SEN (ladan 2026-09-24, DMX-sonden: mikroflimmer). Forr dampade forsta reservramen direkt (10 % efter 40 ms) -
+    // ljudblock
+    // som kommer i klump gav en morkare ram mellan tva normala = flimmer over hela riggen. Nu: oforandrad ram FALLBACK_HOLD_MS, sedan
+    // uttoning.
     const k = Math.max(0, 1 - Math.max(0, Date.now() - this.lastChunkAt - FALLBACK_HOLD_MS) / FALLBACK_FADE_MS);
     for (let i = 0; i < last.length; i++) fade[i] = (last[i] * k + 0.5) | 0;
-    if (this.cfg.fog?.enabled) fade[this.cfg.fog.address - 1] = 0;   // röken hålls inte och tonas inte: utan rutor vakar ingen över puffens längd
+    // röken hålls inte och tonas inte: utan rutor vakar ingen över puffens längd
+    if (this.cfg.fog?.enabled) fade[this.cfg.fog.address - 1] = 0;
     this.sond.sample(fade);
     this.dmx.send(fade, this.slots);
   };

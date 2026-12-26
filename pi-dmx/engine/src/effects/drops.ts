@@ -15,6 +15,7 @@ export const drops: EffectDef = {
     const x = since <= 0 ? 0 : Math.min(1, since / rise);
     const sp = since < rise ? x * x * (3 - 2 * x) : Math.exp(-(since - rise) / 0.55);
     const v = sp * (0.6 + 0.4 * Math.min(1, c.audio + c.kickEnv)) + c.punch * 0.3;
-    return hsv(c.dropHue[c.idx] ?? 0, 1 - c.punch * 0.3, Math.min(1, v) * c.heart(0.3));   // riktig dunk lyfter hela stänket; egen hjartpuls (09-27)
+    // riktig dunk lyfter hela stänket; egen hjartpuls (09-27)
+    return hsv(c.dropHue[c.idx] ?? 0, 1 - c.punch * 0.3, Math.min(1, v) * c.heart(0.3));
   },
 };

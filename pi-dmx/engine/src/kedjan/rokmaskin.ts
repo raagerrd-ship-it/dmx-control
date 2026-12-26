@@ -17,7 +17,9 @@ export interface FogStatus {
 }
 
 /** Maskinens tidsgränser och värmeskydd. */
-const HUNGER_MS = 300000;   // HUNGER-PAUSEN: minidrop/refräng får röka först när maskinen stått still 5 min (ägaren i ladan 10-04: "har rökmaskinen inte kört på kanske 5 min, gör det enklare att köra en puff"), räknat tidigast från motorstart
+// HUNGER-PAUSEN: minidrop/refräng får röka först när maskinen stått still 5 min (ägaren i ladan 10-04: "har rökmaskinen inte kört på kanske
+// 5 min, gör det enklare att köra en puff"), räknat tidigast från motorstart
+const HUNGER_MS = 300000;
 const VARME_MAX = 45000;    // VARMEBUDGET: databladet säger 40–50 s sprutning i sträck
 const VARME_ATER = 0.15;    // vila dränerar 15 % av realtid
 
@@ -28,7 +30,9 @@ const VARME_ATER = 0.15;    // vila dränerar 15 % av realtid
  *  nödstopp vid VARME_MAX). Uppvärmningen är ingen nyckel: bara klockan för UI:t (warmStartMs). */
 export class RokMaskin {
   /** Rutans klocka och steg (ms) via fält, inte argument (decimaltal som argument packas in varje ruta, se calMaster). */
-  now = 0.5; dt = 0.5;          // now = performance.now(): gränserna får inte flytta sig när väggklockan ställs om (ingen RTC på boxen)
+  // now = performance.now(): gränserna får inte flytta sig när väggklockan ställs om (ingen RTC på boxen)
+  now = 0.5;
+  dt = 0.5;
   vagg = 0.5;                   // väggklockan (Date.now()), bara för fog.warmStartMs som sparas på disk
   private until = 0;            // pågående puff till (ms)
   private last = -1e9;          // senaste puffens start
@@ -41,15 +45,22 @@ export class RokMaskin {
   step(fog: NonNullable<EngineConfig["fog"]>, vill: number, nara: number): boolean {
     const now = this.now, dt = this.dt;
     if (!fog.enabled) {
-      if (this.on) { this.on = false; fog.warmStartMs = 0; this.until = 0; }   // avstängd: glöm uppvärmningen och släpp pågående puff, annars fastnar rök-kanalen tänd
+      // avstängd: glöm uppvärmningen och släpp pågående puff, annars fastnar rök-kanalen tänd
+      if (this.on) {
+        this.on = false;
+        fog.warmStartMs = 0;
+        this.until = 0;
+      }
       return false;
     }
-    if (!this.on) { this.on = true; if (!fog.warmStartMs) fog.warmStartMs = this.vagg; }   // påslagen: uppvärmningsklockan startar (bara om den saknas, så en omstart ärver den riktiga påslagstiden)
+    // påslagen: uppvärmningsklockan startar (bara om den saknas, så en omstart ärver den riktiga påslagstiden)
+    if (!this.on) { this.on = true; if (!fog.warmStartMs) fog.warmStartMs = this.vagg; }
     const spraying = now < this.until;
     if (spraying) { this.heat += dt; fog.sprayMs = (fog.sprayMs ?? 0) + dt; }   // drifträknare (vätska + värmearbete)
     else this.heat = Math.max(0, this.heat - dt * VARME_ATER);
     if (spraying && this.heat >= VARME_MAX) this.until = 0;   // nödstopp
-    const held = (now - Math.max(this.last, this.start) > HUNGER_MS ? 1 << RK.HUNGER : 0)   // HUNGER       ingen puff på 5 min (räknat tidigast från motorstart)
+    // HUNGER ingen puff på 5 min (räknat tidigast från motorstart)
+    const held = (now - Math.max(this.last, this.start) > HUNGER_MS ? 1 << RK.HUNGER : 0)
       | (now - this.last > fog.cooldownMs ? 1 << RK.PAUS : 0)                             // PAUS         längre än cooldownMs sedan förra puffen startade
       | (!spraying ? 1 << RK.LEDIG : 0)                                                   // LEDIG        ingen puff pågår
       | (this.heat + fog.burstMs <= VARME_MAX ? 1 << RK.VARMEBUDGET : 0);                 // VARMEBUDGET  puffen ryms i värmekontot
@@ -59,11 +70,14 @@ export class RokMaskin {
       if ((vill >> i) & 1 && mm === 0) door = i; else if (fall < 0 && (nara >> i) & 1 && (mm & ~SPARR) === 0) fall = i;
     }
     if (door >= 0) {
-      this.until = now + fog.burstMs; this.last = now; fog.bursts = (fog.bursts ?? 0) + 1;
+      this.until = now + fog.burstMs;
+      this.last = now;
+      fog.bursts = (fog.bursts ?? 0) + 1;
       if (isLogOn()) console.log(`[rok] knippa ${KNIPPOR[door].namn}: ${rokNamn(KNIPPOR[door].n)}`);
     }
     // Loggens saknade nycklar: beslutets spärr (EJ STUND, den enda spärren i beslutet) när knippan inte var önskad, och maskinens.
-    const fn = fall >= 0 ? KNIPPOR[fall].n : 0, miss = fall >= 0 ? ((vill >> fall) & 1 ? 0 : fn & ~MASKIN & SPARR) | (fn & MASKIN & ~held) : 0;
+    const fn = fall >= 0 ? KNIPPOR[fall].n : 0,
+      miss = fall >= 0 ? ((vill >> fall) & 1 ? 0 : fn & ~MASKIN & SPARR) | (fn & MASKIN & ~held) : 0;
     const nej = door < 0 && fall >= 0 ? fall * 2048 + miss : -1;
     if (nej !== this.nej) {
       this.nej = nej;

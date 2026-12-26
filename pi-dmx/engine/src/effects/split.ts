@@ -7,7 +7,9 @@ import { hsv, makeRise } from "./color.js";
 // blixtrar till stenhårt i kontrastfärg. Bara möjlig tack vare band-separationen:
 // den ihållande basen och de rappa transienterna kan äntligen skiljas åt.
 // (Gemini-idé, anpassad för 4 PAR.)
-const rise = makeRise(0.1);   // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): råa onset-spikar i kvadrat slog AV/PÅ på en ruta (hopp 0,032)
+// EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): råa onset-spikar i kvadrat slog AV/PÅ
+// på en ruta (hopp 0,032)
+const rise = makeRise(0.1);
 export const split: EffectDef = {
   key: "split", label: "Klyvning", tier: "full", section: ["high"], toggle: true,
   desc: "Inre lampor tung bas-matta, yttre lampor gnistrande diskant-anslag.",

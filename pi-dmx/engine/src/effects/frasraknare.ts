@@ -22,14 +22,16 @@ export const frasraknare: EffectDef = {
     // resten far bara en svag puls - publiken ser 1-2-3-4 vandra over riggen. Forut var grundpulsen uniform (= pulse) och
     // effekten syntes bara var 4:e/8:e takt.
     const n = Math.max(1, c.count);
-    const sl = c.idx, inre = n >= 8 && (bar & 1) === 1 ? 2 : 0, m = n >= 4 ? (bib < 2 ? bib + inre : n + 1 - bib - inre) : bib % n;   // 1an-3an-stilen (11-19): 1-2 vänster kant och in, 3-4 höger kant och in
+    // 1an-3an-stilen (11-19): 1-2 vänster kant och in, 3-4 höger kant och in
+    const sl = c.idx, inre = n >= 8 && (bar & 1) === 1 ? 2 : 0, m = n >= 4 ? (bib < 2 ? bib + inre : n + 1 - bib - inre) : bib % n;
     const mine = sl === m;
     let v = mine ? 0.15 + 0.85 * soft(f, 0.12, 0.4) : 0.1 + 0.2 * soft(f, 0.15, 0.4);
     if (bar % 4 === 3) {                                                          // fjarde takten: svep
       const d = c.ipos - inBar * (c.count - 1);
       v += Math.exp(-d * d * 0.8) * 0.5;
     }
-    if (bar % 8 === 0 && bar > 0 && ettaTrea(c.beatIdx, halva(c.lamp, c.count))) {   // attonde takten: ena halvan pa ettan, andra pa trean, i kulor
+    // attonde takten: ena halvan pa ettan, andra pa trean, i kulor
+    if (bar % 8 === 0 && bar > 0 && ettaTrea(c.beatIdx, halva(c.lamp, c.count))) {
       const all = soft(f, 0.12, 0.45);
       c.want.blinder = all;
       v = Math.max(v, all);

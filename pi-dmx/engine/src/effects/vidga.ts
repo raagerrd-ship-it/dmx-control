@@ -7,7 +7,8 @@ import { hsv } from "./color.js";
 // med energin, sa lugnt = andning och fullt = tydligt slag.
 // VALDES ALDRIG (effektoversynen 09-29/30, agaren 'kor 1 och 2'): (1) utan section-tagg skar dirigentens sektionspool alltid bort den
 // -> taggad low+high; (2) gravLevel ar en kick-VU (median 0,97-0,99 i ladan) -> riggen stod alltid helt oppen. Energin kommer nu ur
-// frame.intensity (sektionsenergi mot latens eget snitt, p10 0,31 / median 0,5-0,58 / p90 1,0). Bank: vald 0 -> 3,2 %, mellan lampor 0 -> 13 %.
+// frame.intensity (sektionsenergi mot latens eget snitt, p10 0,31 / median 0,5-0,58 / p90 1,0). Bank: vald 0 -> 3,2 %, mellan lampor 0 ->
+// 13 %.
 
 export const vidga: EffectDef = {
   key: "vidga", label: "Vidga", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low", "high"],

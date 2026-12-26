@@ -52,7 +52,9 @@ export const RUM_SAKER = ["HV", "HH", "R", "BOX"] as const;
 
 export interface EngineConfig {
   audio: {
-    device: string;       // "hw:CARD=Zero,DEV=0" — Codec Zero (line-in via 3.5mm AUX). Kortets NAMN, inte numret: med mixern i USB finns två kort och ordningen är slumpad (12-13)
+    // "hw:CARD=Zero,DEV=0" — Codec Zero (line-in via 3.5mm AUX). Kortets NAMN, inte numret: med mixern i USB finns två kort och ordningen
+    // är slumpad (12-13)
+    device: string;
     rate: number;         // 48000
     channels: 1 | 2;      // 2 for stereo line-in (summed to mono internally)
   };
@@ -233,7 +235,9 @@ export const defaultConfig: EngineConfig = {
   master: 1.0,
   verseCeil: 0.65,     // "Tak i vers" i /setup (10-12)
   utGolv: 0, utTak: 1,  // golv och tak i output (rattar i /setup: "Golv" och "Tak"): 0 och 1 = lampans hela område
-  energyFloor: 0,       // energins golv (ratt i /setup: "Lägsta nivå"); 0 sedan 10-12 (ägaren: "sätt till 0 %" - basenergin, slagdjup refräng 52 -> 58 %); var 0,2
+  // energins golv (ratt i /setup: "Lägsta nivå"); 0 sedan 10-12 (ägaren: "sätt till 0 %" - basenergin, slagdjup refräng 52 -> 58 %); var
+  // 0,2
+  energyFloor: 0,
   drop: true, miniDrop: true,   // dropen och minidropen på (reglage i /setup, kvällens knappar skriver dem)
   lookFadeMs: 0,        // övertoning mellan effekter (ratt i /setup); 0 = direkt byte tills den trimmats in i ladan
   fadeMinS: 0.25, minOnMs: 150, chMinOnMs: 100,   // effekternas uttoning och minsta på-tid (kedjan/heartbeat.ts; rattar i /setup)
@@ -242,7 +246,9 @@ export const defaultConfig: EngineConfig = {
   chaseStyle: "pingpong",
   rotation: { breathe: true, mono: false, aurora: true, wave: true, chase: true, drops: true, pulse: true, party: true, snap: true, bounce: true },
   modeButton: { chip: "gpiochip0", line: 27 },   // GPIO27 = Codec Zero onboard button (SW1)
-  intensityRing: null,   // avstängd tillsvidare 2026-10-18 (förr { bus: 0, device: 0, maxBright: 0.40, pulseBoost: 0.18, blackoutFadeMs: 400 })  // WS2812 12-LED på SPI0 MOSI (GPIO10, pin 19)
+  // avstängd tillsvidare 2026-10-18 (förr { bus: 0, device: 0, maxBright: 0.40, pulseBoost: 0.18, blackoutFadeMs: 400 }) // WS2812 12-LED
+  // på SPI0 MOSI (GPIO10, pin 19)
+  intensityRing: null,
   showLeadMs: 50,
   // Rok-defaults satta for Ibiza LSM1500PRO + Cameo XTRA HEAVY: maskinen ger
   // 250 m3/min och vatskan ar den tataste sorten (extremt lang svavtid, gjord
@@ -275,19 +281,27 @@ export function fixtureRoles(fx: FixtureConfig): ChannelRole[] {
  *  är ingen lampa: den ingår inte i effektens rad och får bara specialvärdena (kedjan/output.ts). */
 export function arLampa(fx: FixtureConfig): boolean {
   const ro = fixtureRoles(fx);
-  for (let i = 0; i < ro.length; i++) { const r = ro[i]; if (r === "r" || r === "g" || r === "b" || r === "w" || r === "dim") return true; }
+  for (let i = 0; i < ro.length; i++) {
+    const r = ro[i];
+    if (r === "r" || r === "g" || r === "b" || r === "w" || r === "dim") return true;
+  }
   return false;
 }
 /** Listans ordning i motorn: lamporna först, specialenheterna sist (persist.ts och server.ts lägger dem så). Då är lampa i = plats i. */
 export const lamporForst = (fixtures: FixtureConfig[]): FixtureConfig[] => [...fixtures.filter(arLampa), ...fixtures.filter((fx) => !arLampa(fx))];
 /** Antalet lampor i en lista med lamporna först. */
-export function antalLampor(fixtures: FixtureConfig[]): number { let n = 0; while (n < fixtures.length && arLampa(fixtures[n])) n++; return n; }
+export function antalLampor(fixtures: FixtureConfig[]): number {
+  let n = 0;
+  while (n < fixtures.length && arLampa(fixtures[n])) n++;
+  return n;
+}
 
 /** LAMPKARTAN: riggens ordning från vänster till höger. ut[p] = platsen i listan (cfg.fixtures) för lampan som står på plats p:
  *  vänstra ställningens lampor efter plats, sedan den högras. Utan karta och med A till vänster = listans ordning. */
 export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
   const n = antalLampor(fixtures), per = Math.ceil(n / 2), v = vanster === "B" ? "B" : "A";
-  const st = (f: number) => fixtures[f].plats?.stallning ?? (f < per ? "A" : "B"), pl = (f: number) => fixtures[f].plats?.plats ?? (f < per ? f : f - per) + 1;
+  const st = (f: number) => fixtures[f].plats?.stallning ?? (f < per ? "A" : "B"),
+    pl = (f: number) => fixtures[f].plats?.plats ?? (f < per ? f : f - per) + 1;
   return fixtures.slice(0, n).map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
 }
 
@@ -299,7 +313,9 @@ export const PLATS_CM = [0, 30, 80, 110], STALLNING_LUCKA_CM = 50;
 export function lampLagen(fixtures: FixtureConfig[], vanster: "A" | "B" | undefined): number[] {
   const ord = lampOrdning(fixtures, vanster);
   if (ord.every((f) => fixtures[f].lage)) return ord.map((f) => fixtures[f].lage!.x);
-  const per = Math.ceil(antalLampor(fixtures) / 2), v = vanster === "B" ? "B" : "A", hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
+  const per = Math.ceil(antalLampor(fixtures) / 2),
+    v = vanster === "B" ? "B" : "A",
+    hoger = PLATS_CM[PLATS_CM.length - 1] + STALLNING_LUCKA_CM;
   return ord.map((f) => {
     const x = fixtures[f].plats, i = (x?.plats ?? (f < per ? f : f - per) + 1) - 1;
     return ((x?.stallning ?? (f < per ? "A" : "B")) === v ? 0 : hoger) + (PLATS_CM[i] ?? PLATS_CM[PLATS_CM.length - 1] + 30 * (i - PLATS_CM.length + 1));

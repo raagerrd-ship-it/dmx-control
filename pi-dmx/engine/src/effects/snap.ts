@@ -16,7 +16,8 @@ export const snap: EffectDef = {
     // lamppar per slag (6 par, aldrig samma två slag i rad), andra paret släckt; taktens etta tänder alla. Kulören per fras (hueIdx/16).
     const n = Math.max(1, c.count), slot = c.lamp;
     const one = ettaTrea(c.beatIdx, halva(c.lamp, n));
-    let pr = pairOf(c.beatIdx); if (pr === pairOf(c.beatIdx - 1)) pr = (pr + 1) % 6;
+    let pr = pairOf(c.beatIdx);
+    if (pr === pairOf(c.beatIdx - 1)) pr = (pr + 1) % 6;
     const lit = one || n < 4 || PAIRS[pr].includes(slot % 4);
     const base = c.mixedSector(Math.floor(c.hueIdx / 16));
     const hue = (((slot & 1) ? base + 3 : base) % 6) / 6;

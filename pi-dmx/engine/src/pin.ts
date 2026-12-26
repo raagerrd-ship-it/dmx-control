@@ -21,7 +21,8 @@ import { fileURLToPath } from "node:url";
 const FIL = join(dirname(process.env.CONFIG_PATH ?? "/var/lib/audio-dmx-engine/config.json"), "pin.json");
 const KAKA = "agare", GALLER_S = 12 * 3600;
 const FORSOK = 5, VILA_MS = 5 * 60_000;   // fem fel från samma telefon, sedan fem minuters väntan
-const TOTALT = 60, TIMME_MS = 3600_000;   // och högst sextio fel i timmen från alla tillsammans: en telefon kan byta adress. Den som redan skrivit koden märker inget
+// och högst sextio fel i timmen från alla tillsammans: en telefon kan byta adress. Den som redan skrivit koden märker inget
+const TOTALT = 60, TIMME_MS = 3600_000;
 
 /** Det gästen når utan kod. Sidan, bilderna och telefonernas internetkoll ligger utanför /api och är alltid öppna. */
 const GAST_RUTT = new Set(["GET /api/pin", "POST /api/pin", "GET /api/version", "GET /api/perf", "GET /api/ljud", "GET /api/ljud/main", "POST /api/ljud/kalibrering", "GET /api/moment", "POST /api/moment"]);
@@ -30,7 +31,10 @@ const GAST_MSG = new Set(["setIntensity", "setMoment", "fogNow", "setLage"]);
 interface Las { hemlighet: string; pin: string }
 /** Läses från kortet varje gång: då gäller en raderad fil direkt. Anropas bara av knapptryck och ägarens anrop. */
 function las(): Las | null {
-  try { const l = JSON.parse(readFileSync(FIL, "utf8")) as Las; return typeof l.hemlighet === "string" && typeof l.pin === "string" ? l : null; } catch { return null; }
+  try {
+    const l = JSON.parse(readFileSync(FIL, "utf8")) as Las;
+    return typeof l.hemlighet === "string" && typeof l.pin === "string" ? l : null;
+  } catch { return null; }
 }
 const hmac = (nyckel: string, s: string): string => createHmac("sha256", nyckel).update(s).digest("hex");
 const lika = (a: string, b: string): boolean => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -42,7 +46,8 @@ let timme = { fran: 0, n: 0 };
 function kakaGiltig(cookie: string | undefined): boolean {
   const v = new RegExp(`(?:^|;\\s*)${KAKA}=(\\d+)\\.([0-9a-f]+)`).exec(cookie ?? "");
   if (!v || Number(v[1]) < Date.now()) return false;
-  const l = las(); return l !== null && lika(v[2], hmac(l.hemlighet, "kaka " + v[1]));
+  const l = las();
+  return l !== null && lika(v[2], hmac(l.hemlighet, "kaka " + v[1]));
 }
 function nyKaka(l: Las): string {
   const till = String(Date.now() + GALLER_S * 1000);
@@ -69,8 +74,12 @@ export const pin = {
     if (f && f.till > nu) return { fel: `För många försök. Vänta ${Math.ceil((f.till - nu) / 60_000)} min.` };
     if (nu - timme.fran >= TIMME_MS || nu < timme.fran) timme = { fran: nu, n: 0 };
     if (timme.n >= TOTALT) return { fel: `För många försök. Vänta ${Math.ceil((timme.fran + TIMME_MS - nu) / 60_000)} min.` };
-    const l = las(); if (!l) return { fel: "Ingen kod är satt på boxen" };
-    if (typeof kod === "string" && lika(hmac(l.hemlighet, "pin " + kod), l.pin)) { fel.delete(ip); return { kaka: nyKaka(l) }; }
+    const l = las();
+    if (!l) return { fel: "Ingen kod är satt på boxen" };
+    if (typeof kod === "string" && lika(hmac(l.hemlighet, "pin " + kod), l.pin)) {
+      fel.delete(ip);
+      return { kaka: nyKaka(l) };
+    }
     const n = (f?.n ?? 0) + 1;
     timme.n++;
     if (fel.size > 500) for (const [k, v] of fel) if (v.till <= nu) fel.delete(k);   // spärrade telefoner står kvar
@@ -82,7 +91,8 @@ export const pin = {
     if (!/^\d{4,8}$/.test(kod)) throw new Error("koden ska vara 4 till 8 siffror");
     const hemlighet = randomBytes(32).toString("hex"), l: Las = { hemlighet, pin: hmac(hemlighet, "pin " + kod) };
     mkdirSync(dirname(FIL), { recursive: true });
-    writeFileSync(FIL + ".tmp", JSON.stringify(l), { mode: 0o600 }); renameSync(FIL + ".tmp", FIL);
+    writeFileSync(FIL + ".tmp", JSON.stringify(l), { mode: 0o600 });
+    renameSync(FIL + ".tmp", FIL);
   },
 };
 
@@ -95,4 +105,7 @@ button{height:52px;border:0;border-radius:16px;background:#40e0a0;color:#0a0a0f;
 <input id="kod" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Kod" aria-describedby="hjalp fel" autofocus><p id="fel" role="alert"></p><button>Öppna</button><a href="/">Till gästsidan</a></form>
 <script>document.getElementById("f").onsubmit=async(e)=>{e.preventDefault();const k=document.getElementById("kod"),f=document.getElementById("fel");f.textContent="";try{const r=await(await fetch("/api/pin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kod:k.value})})).json();if(r.ok)return location.reload();f.textContent=r.error}catch{f.textContent="Ingen kontakt med boxen"}k.value="";k.focus()}</script></body></html>`;
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) { pin.satt(process.argv[2] ?? ""); process.stdout.write("koden är satt\n"); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  pin.satt(process.argv[2] ?? "");
+  process.stdout.write("koden är satt\n");
+}

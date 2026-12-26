@@ -9,8 +9,11 @@ export const rulle: EffectDef = {
   desc: "Uppbyggnad i full fart: blinkar rullar runt riggen, tätare och ljusare mot dropen.",
   render(c) {
     const p = c.buildUp;
-    const rate = 1;   // var 2 sista tredjedelen (ägaren 10-12: 'inte kännas som en strobe' - aldrig snabbare än takten)   // 2/3 -> 1/2 per slag och lampa (ladan 10-12: 'kändes som trippel takt' - 4 lampor x 2 = 8 blinkar per slag)
-    const ph = (c.beatFrac * rate + (c.idx % 2) * 0.5) % 1;   // två grupper på slag och efterslag i stället för 1/n (4 blinkar per slag kändes som strobe)
+    // var 2 sista tredjedelen (ägaren 10-12: 'inte kännas som en strobe' - aldrig snabbare än takten) // 2/3 -> 1/2 per slag och lampa
+    // (ladan 10-12: 'kändes som trippel takt' - 4 lampor x 2 = 8 blinkar per slag)
+    const rate = 1;
+    // två grupper på slag och efterslag i stället för 1/n (4 blinkar per slag kändes som strobe)
+    const ph = (c.beatFrac * rate + (c.idx % 2) * 0.5) % 1;
     const flash = Math.exp(-ph / 0.12);
     c.want.hazer = 0.3 + 0.5 * p;
     const hue = c.mixedSector(Math.floor(c.hueIdx / 16)) / 6;

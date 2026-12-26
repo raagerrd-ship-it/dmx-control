@@ -13,7 +13,8 @@ export const stegring: EffectDef = {
   render(c) {
     // FORUTSEDD REFRANG (2026-09-23): nar analysatorn vantar en refrang (expectHighInMs > 0) driver nedrakningen spanningen -
     // 8 takter fore = 0, pa slaget = 1 - i stallet for bara sektionens alder/riser. Storsta av de tva vinner.
-    const bpm = c.frame.bpm; const barMs = bpm > 0 ? 240000 / bpm : 2000;
+    const bpm = c.frame.bpm;
+    const barMs = bpm > 0 ? 240000 / bpm : 2000;
     const uEx = c.expectHighInMs > 0 ? Math.max(0, 1 - c.expectHighInMs / (8 * barMs)) : 0;
     const u = Math.min(1, Math.max(uEx, (c.sectionAgeMs / 16000) + c.buildUp * 0.5));   // 0 = borjan, 1 = strax fore dropen
     const every = u < 0.35 ? 4 : u < 0.7 ? 2 : 1;                                  // pulsen tatnar
@@ -29,8 +30,10 @@ export const stegring: EffectDef = {
     // kant varannan puls - när pulsen tätnar studsar den allt fortare mellan kanterna (högst en blixt per slag och lampa).
     const e = Math.abs((c.lamp + 0.5) / c.count - 0.5) * 2;                        // 0 mitten .. 1 kanten
     const side = c.lamp < c.count / 2 ? 0 : 1;
-    const edgeHit = onBeat && (every === 1 ? vaxel(c.beatIdx) : Math.floor(c.beatIdx / every) & 1) === side;   // 1an-3an-stilen (11-20): varje slag = växeln (vänster 1 och 4, höger 2 och 3)
-    c.want.uv = u; c.want.hazer = 0.3 + 0.7 * u;
+    // 1an-3an-stilen (11-20): varje slag = växeln (vänster 1 och 4, höger 2 och 3)
+    const edgeHit = onBeat && (every === 1 ? vaxel(c.beatIdx) : Math.floor(c.beatIdx / every) & 1) === side;
+    c.want.uv = u;
+    c.want.hazer = 0.3 + 0.7 * u;
     if (c.dropEnv > 0.7) c.want.blinder = c.dropEnv;
     const v = e < 0.5 || c.count < 3 ? base + pulse * (0.3 + 0.5 * u) : (edgeHit ? pulse * (0.5 + 0.5 * u) : 0.02);
     return hsv(hue, sat, Math.min(1, v + c.dropEnv * 0.6));

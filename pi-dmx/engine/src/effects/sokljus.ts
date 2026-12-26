@@ -12,13 +12,18 @@ export const sokljus: EffectDef = {
   render(c) {
     const n = Math.max(1, c.count);
     if (c.now !== st.at) {
-      const dt = st.at > 0 ? Math.min(0.2, Math.max(0, (c.now - st.at) / 1000)) : 0.025; st.at = c.now;
+      const dt = st.at > 0 ? Math.min(0.2, Math.max(0, (c.now - st.at) / 1000)) : 0.025;
+      st.at = c.now;
       const step = c.mclk(4, 2.5);
       if (step !== st.step) {
-        st.step = step; st.from = st.to;
+        st.step = step;
+        st.from = st.to;
         st.seed = (st.seed * 1103515245 + 12345) & 0x7fffffff;
-        let k = Math.floor((st.seed / 0x7fffffff) * n); if (n > 1 && k === st.to) k = (k + 1) % n;
-        st.to = k; st.moveAt = c.now; if (step % 8 === 0) st.sect = st.sect === 4 ? 3 : 4;
+        let k = Math.floor((st.seed / 0x7fffffff) * n);
+        if (n > 1 && k === st.to) k = (k + 1) % n;
+        st.to = k;
+        st.moveAt = c.now;
+        if (step % 8 === 0) st.sect = st.sect === 4 ? 3 : 4;
       }
       if (c.drum.snare > 0.55 && st.sPrev <= 0.4) st.reveal = 0.55;
       st.sPrev = c.drum.snare;

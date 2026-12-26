@@ -14,7 +14,10 @@ import { noteForcedGc } from "./perfStats.js";
 const FRAC = 0.6;
 const DARK_MS = 1500;
 const GC_FN: (() => void) | null = typeof (globalThis as { gc?: unknown }).gc === "function" ? (globalThis as unknown as { gc: () => void }).gc : null;
-const HEAP_GROW = (() => { const a = process.execArgv.find((x) => x.startsWith("--heap-growing-percent=")); return a ? 1 + Number(a.split("=")[1]) / 100 : 1.4; })();
+const HEAP_GROW = (() => {
+  const a = process.execArgv.find((x) => x.startsWith("--heap-growing-percent="));
+  return a ? 1 + Number(a.split("=")[1]) / 100 : 1.4;
+})();
 export const GC_DARK_ON = FRAC > 0 && GC_FN !== null;
 
 function oldUsedBytes(): number {   // allt utom unga generationen (det är den som fylls mot gränsen)
@@ -42,10 +45,15 @@ export function gcWhenDark(darkMs: number, universe: Uint8Array): void {
   for (let i = 0; i < universe.length; i++) if (universe[i] !== 0) return;   // riggen ska vara helt släckt
   const used = oldUsedBytes(), limit = oldLive * HEAP_GROW;
   if (used < FRAC * limit) return;
-  lastGc = now; pending = true;
+  lastGc = now;
+  pending = true;
   setImmediate(() => {
-    const t0 = performance.now(); GC_FN!(); const dt = performance.now() - t0;
-    const after = oldUsedBytes(); oldLive = after; pending = false;
+    const t0 = performance.now();
+    GC_FN!();
+    const dt = performance.now() - t0;
+    const after = oldUsedBytes();
+    oldLive = after;
+    pending = false;
     noteForcedGc(dt, "mörk rigg", used / 1048576, limit / 1048576, after / 1048576);
   });
 }

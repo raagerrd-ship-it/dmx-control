@@ -107,7 +107,14 @@ async function skriv(path: string, innehall: unknown): Promise<void> {
   const data = JSON.stringify(innehall, null, 2);
   const tmp = `${path}.${process.pid}.${++saveSeq}.tmp`;
   const f = await open(tmp, "w");
-  try { await f.writeFile(data, "utf8"); await f.sync(); } catch (e) { await unlink(tmp).catch(() => {}); throw e; } finally { await f.close(); }   // på kortet före bytet, annars kan ett strömavbrott ge en tom fil
+  // på kortet före bytet, annars kan ett strömavbrott ge en tom fil
+  try {
+    await f.writeFile(data, "utf8");
+    await f.sync();
+  } catch (e) {
+    await unlink(tmp).catch(() => {});
+    throw e;
+  } finally { await f.close(); }
   await copyFile(path, `${path}.bak`).catch(() => {});   // first save has no prior — ignore
   try { await rename(tmp, path); } catch (e) { await unlink(tmp).catch(() => {}); throw e; }
 }

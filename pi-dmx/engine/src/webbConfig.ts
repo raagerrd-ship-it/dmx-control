@@ -12,7 +12,12 @@ import { PKG_VERSION } from "./version.js";
 function startaOm(program: string, argument: string[], vem: string): void {
   spawn(program, argument, { detached: true, stdio: "ignore" })
     .on("error", (e) => { slappSparning(); console.error(`[${vem}] spawn:`, e.message); })
-    .on("exit", (kod) => { if (kod) { slappSparning(); console.error(`[${vem}] omstarten gick inte: slutkod ${kod}`); } }).unref();
+    .on("exit", (kod) => {
+      if (kod) {
+        slappSparning();
+        console.error(`[${vem}] omstarten gick inte: slutkod ${kod}`);
+      }
+    }).unref();
 }
 
 export function configRutter(app: FastifyInstance, cfg: EngineConfig): void {

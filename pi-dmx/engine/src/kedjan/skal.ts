@@ -22,11 +22,13 @@ export type DmxMotor = Motor<DmxInfo, DmxVal, DmxLjus> & { readonly dirigent: Dm
 /** Motorn med dirigenten, effekten (EffectEngine.render), heartbeat-blocket och output-blocket. */
 export function byggMotor(input: DmxInput, effects: EffectEngine, output: DmxOutput): DmxMotor {
   input.cfg = effects.cfg;   // lampans kalibrering i informationen (ritningen steg 10: effektens ljusform)
-  const ut: EffektUt<DmxLjus> = { ljus: effects.ljus, heartbeat: 1 };   // samma objekt varje tick; heartbeat på (per lampa: ljus.e, Nej-vägen = 0)
+  // samma objekt varje tick; heartbeat på (per lampa: ljus.e, Nej-vägen = 0)
+  const ut: EffektUt<DmxLjus> = { ljus: effects.ljus, heartbeat: 1 };
   return new Motor<DmxInfo, DmxVal, DmxLjus>(
     input,
     new DmxDirigent(effects.cfg),                                                       // DIRIGENT: kedjan/dirigent.ts (steg 8)
-    { steg: (info: DmxInfo, val: DmxVal): EffektUt<DmxLjus> => { ut.ljus = effects.render(info, val); return ut; } },   // EFFEKT: render
+    // EFFEKT: render
+    { steg: (info: DmxInfo, val: DmxVal): EffektUt<DmxLjus> => { ut.ljus = effects.render(info, val); return ut; } },
     new DmxHeartbeat(effects.cfg),                                                      // HEARTBEAT: kedjan/heartbeat.ts (steg 7)
     output,                                                                              // OUTPUT: kedjan/output.ts (steg 6)
   ) as DmxMotor;

@@ -19,12 +19,15 @@ const RK_NAMN = Object.keys(RK).map((s) => s.replace(/_/g, ' '));
 const B = (...k: number[]): number => k.reduce((m, i) => m | (1 << i), 0);
 /** Nycklarnas namn för loggen. */
 export const rokNamn = (m: number): string => RK_NAMN.filter((_, i) => m & (1 << i)).join(' ');
-export const SPARR = B(RK.EJ_STUND, RK.PAUS, RK.LEDIG, RK.VARMEBUDGET);   // spärrarna: saknas bara en spärr fanns anledningen, och loggen säger vilken som föll
+// spärrarna: saknas bara en spärr fanns anledningen, och loggen säger vilken som föll
+export const SPARR = B(RK.EJ_STUND, RK.PAUS, RK.LEDIG, RK.VARMEBUDGET);
 /** Maskinens nycklar (output håller dem): tidsgränserna och värmeskyddet. Resten är beslutets. */
 export const MASKIN = B(RK.HUNGER, RK.PAUS, RK.LEDIG, RK.VARMEBUDGET);
-export const KNIPPOR: readonly { namn: string; n: number }[] = [   // ordningen = vilken knippa som vinner (och som loggen nämner) när flera öppnar samma ruta
+// ordningen = vilken knippa som vinner (och som loggen nämner) när flera öppnar samma ruta
+export const KNIPPOR: readonly { namn: string; n: number }[] = [
   { namn: 'DROP', n: B(RK.DROP, RK.AUTO) | SPARR },
-  { namn: 'KNAPP', n: B(RK.KNAPP, RK.LEDIG, RK.VARMEBUDGET) },   // Rök nu kringgår PAUS (ladan 09-04: knappen tappades tyst inom 2 min efter en drop-rök) och gäller även under en stund
+  // Rök nu kringgår PAUS (ladan 09-04: knappen tappades tyst inom 2 min efter en drop-rök) och gäller även under en stund
+  { namn: 'KNAPP', n: B(RK.KNAPP, RK.LEDIG, RK.VARMEBUDGET) },
   { namn: 'EFFEKT', n: B(RK.EFFEKT) | SPARR },
   { namn: 'HUNGER MINIDROP', n: B(RK.MINIDROP, RK.HUNGER, RK.AUTO) | SPARR },
   { namn: 'HUNGER REFRANG', n: B(RK.REFRANG, RK.HUNGER, RK.AUTO) | SPARR },
@@ -57,6 +60,7 @@ export class Rok {
       if (miss === 0) vill |= 1 << i;
       if ((miss & ~SPARR) === 0) nara |= 1 << i;
     }
-    this.vill = vill; this.nara = nara;
+    this.vill = vill;
+    this.nara = nara;
   }
 }

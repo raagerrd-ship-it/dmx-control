@@ -59,8 +59,15 @@ export class DropRegi {
     this.forra = now;
     this.bakat = d < 0 ? d : 0;
     if (d >= 0) return;
-    this.dropBangUntil += d; this.dropLiftUntil += d; this.miniBangUntil += d; this.miniLiftUntil += d;
-    this.demotedAt += d; this.nearAt += d; this.liftAt += d; this.lastMiniAt += d; this.lastHighAt += d;
+    this.dropBangUntil += d;
+    this.dropLiftUntil += d;
+    this.miniBangUntil += d;
+    this.miniLiftUntil += d;
+    this.demotedAt += d;
+    this.nearAt += d;
+    this.liftAt += d;
+    this.lastMiniAt += d;
+    this.lastHighAt += d;
   }
 
   /** En ruta. inBuildLook: en uppbyggnadslook spelar (stegringen hör till den, inget energilyft). Sant på dropens ruta. */

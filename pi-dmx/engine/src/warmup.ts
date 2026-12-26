@@ -57,13 +57,20 @@ export function warmUpInBackground(cfg: EngineConfig, path: string, done: (r: Wa
         const ms = (off * 1000) / rate;
         an.setVirtualClock(ms);
         const f = an.process(buf);
-        hops++; off += HOP;
-        if (ms >= nextRenderMs) { nextRenderMs += 10; senaste = f; motor.tick(); }   // 100 Hz som live
+        hops++;
+        off += HOP;
+        // 100 Hz som live
+        if (ms >= nextRenderMs) {
+          nextRenderMs += 10;
+          senaste = f;
+          motor.tick();
+        }
       } while (off + HOP <= n && performance.now() - tSlice < BUDGET_MS);
     } catch (e) {
       // Ett kast pa skrapinstansen far ALDRIG doda motorn (ingen uncaughtException-hanterare; vakthunden skulle loopa).
       console.warn(`[warmup] avbruten efter ${hops} hop: ${(e as Error)?.message ?? e}`);
-      done(null); return;
+      done(null);
+      return;
     }
     if (off + HOP <= n) setImmediate(step);
     else done({ hops, ms: performance.now() - t0, secs: n / rate });

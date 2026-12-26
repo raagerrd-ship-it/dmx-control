@@ -11,7 +11,9 @@ export const fyr: EffectDef = {
     const bpm = c.frame.bpm;
     const r = bpm > 0 ? ((c.beatIdx + c.beatFrac) / 8) % 1 : (c.t / 4) % 1, phase = r < 0 ? r + 1 : r;   // 8 slag per varv (utan takt: 4 s)
     const p = phase * n;                                              // strålens position 0..n
-    let d = Math.abs(c.ipos + 0.5 - p); d = Math.min(d, n - d);        // avstånd runt riggen
+    // avstånd runt riggen
+    let d = Math.abs(c.ipos + 0.5 - p);
+    d = Math.min(d, n - d);
     const v = Math.max(0, 1 - d / 1.1);
     const hue = c.mixedSector(Math.floor(c.hueIdx / 16)) / 6;
     return hsv(hue, 1, 0.04 + 0.86 * v * v);

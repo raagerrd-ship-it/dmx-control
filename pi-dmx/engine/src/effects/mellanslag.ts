@@ -9,7 +9,8 @@ export const mellanslag: EffectDef = {
   key: "mellanslag", label: "Mellanslag", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i full fart: ljuset slår på offbeaten mellan kickarna och vandrar en lampa per slag.",
   render(c) {
-    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 27,6 kulörhopp/min - lampan bytte mellan grundfärg och motfärg när offbeaten
+    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 27,6 kulörhopp/min - lampan bytte
+    // mellan grundfärg och motfärg när offbeaten
     // vandrade förbi; nu FAST kulör per plats (varannan i motfärg), mjuk uppgång på "och"-et.
     const n = Math.max(1, c.count), me = c.idx;
     const ph = (c.beatFrac + 0.5) % 1;                                 // tid sedan "och"-et

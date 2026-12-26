@@ -8,7 +8,8 @@ import { halva } from "./rig.js";
 // Svall andas i två grupper, famn blommar på ettan; kaskad bygger takten lampa för lampa och släpper den.
 // 1AN-3AN-STILEN (ägaren 11-19): två kaskader i motfas, en per halva (B speglad) - A fylls på 1-3 och släpper på 4, B fylls på 3-1
 // och släpper på 2. Hamnar ettan på trean byter bara halvorna plats.
-// OMTAGGNING 2026-11-05 (ägaren: "fixa" - dynamik.md varför-tabellen, aldrig vald): lugn-tier men bara high (refrängen sällan lugn) -> även vers och break.
+// OMTAGGNING 2026-11-05 (ägaren: "fixa" - dynamik.md varför-tabellen, aldrig vald): lugn-tier men bara high (refrängen sällan lugn) -> även
+// vers och break.
 export const kaskad: EffectDef = {
   key: "kaskad", label: "Kaskad", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["high", "low", "break"],
   desc: "Lugn refräng: två halvor fylls lampa för lampa i motfas - ena från ettan, andra från trean - och släpper mjukt.",

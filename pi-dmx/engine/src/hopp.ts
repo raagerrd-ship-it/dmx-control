@@ -13,7 +13,8 @@ import type { EngineConfig } from "./config.js";
 
 export interface HoppMotor {
   softenRange(): void;               // dirigentens låtgräns: manuset och paletten glöms (kedjan/dmxDirigent.ts, ritningen steg 8)
-  registerKick?(strength: number): void;   // kicken till INPUT (kedjan/input.ts kick: rutans kickräknare och show-tidens knuff); verktyg utan effekter lämnar den bort
+  // kicken till INPUT (kedjan/input.ts kick: rutans kickräknare och show-tidens knuff); verktyg utan effekter lämnar den bort
+  registerKick?(strength: number): void;
 }
 
 export class Hopp {
@@ -33,13 +34,16 @@ export class Hopp {
     const { analyser, cfg } = this;
     // LATGRANS (analysatorn: boundaryDetector.ts i analyser.ts, som redan gett hinten till tempot och sektionerna) -> mjuk omkalibrering
     // av den lopande dynamiken (auto-rangen far krypa in pa nya latens nivaer inom sekunder i stallet for en minut).
-    // (KARAKTARSSKIFTE och TEMPOVAXLING som lookbyte borttagna 10-12: LÅTMANUS i effects.ts - looken foljer latens sektioner, inte klangen.)
+    // (KARAKTARSSKIFTE och TEMPOVAXLING som lookbyte borttagna 10-12: LÅTMANUS i effects.ts - looken foljer latens sektioner, inte
+    // klangen.)
     const b = analyser.bounds;
     if (b && b.boundaryCount !== this.lastBoundary) {
-      this.lastBoundary = b.boundaryCount; this.motor.softenRange();
+      this.lastBoundary = b.boundaryCount;
+      this.motor.softenRange();
     }
     // frame.dropCount går rakt till effekterna: analysatorns räknare (kedjan steg 8, outDrop-kopian borta).
-    // KLOCKAN (kedjan steg 10N): analysatorn matar taktvägen själv sist i process(), i DMX som i lotus. Här bara utfallet till motorn (cfg.beat, cfg.beatErr).
+    // KLOCKAN (kedjan steg 10N): analysatorn matar taktvägen själv sist i process(), i DMX som i lotus. Här bara utfallet till motorn
+    // (cfg.beat, cfg.beatErr).
     analyser.publishClock(cfg);
     // KICKEN (ritningen steg 2, 11-30, ordagrant ur index.ts): mata bastransienten till motorns INPUT i full 375 Hz så inga slag
     // missas -> show-tiden får en knuff, starkare ju tyngre basen är. Renderingen på kicken (KICK-BYPASS) gör ramen (index.ts).

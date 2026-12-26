@@ -19,11 +19,13 @@ export const twin: EffectDef = {
     const mjuk = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, c.beatFrac * 2));   // mjuk overgang
     const wash = vaxel ? 0.35 + 0.65 * mjuk : 0.65 - 0.45 * mjuk;
     // KLANGEN MED HYSTERES (ladan 10-09, sidokanalfladder): Math.round(centroid*3) fladdrade med klangbruset -> kulorparet hoppade.
-    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 11,6 kulörhopp/min - kulörparet vandrade var 8:e slag och klangsektorn när som helst,
+    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 11,6 kulörhopp/min - kulörparet
+    // vandrade var 8:e slag och klangsektorn när som helst,
     // på tända lampor (diodblinket). Nu byts kulören (vandring + klang) bara när frasen byter (32 slag / 40 s utan takt).
     const pairBase = c.mixedSector(0);   // partiets kulör (12-16; förr frasens nummer + klangsektorn)
     const hue = ((even ? pairBase : pairBase + 3) % 6) / 6;
     // BASGANG (a8 11-07): vems tur avgör rutnätet, hur starkt basens kropp; annars band + punch-matta på alla
-    return hsv(hue, 1, 0.08 + 0.92 * Math.min(1, wash * (0.3 + 0.7 * c.bassBody)));   // STANDARD 2026-11-08 (ladan 11-07: godkänt; backup-tagg backup/fore-tio-standard-20261108)
+    // STANDARD 2026-11-08 (ladan 11-07: godkänt; backup-tagg backup/fore-tio-standard-20261108)
+    return hsv(hue, 1, 0.08 + 0.92 * Math.min(1, wash * (0.3 + 0.7 * c.bassBody)));
   },
 };

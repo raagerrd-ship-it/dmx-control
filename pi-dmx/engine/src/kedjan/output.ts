@@ -52,18 +52,30 @@ const MAP_TOP = 0.95;
  *   CH_MIN_ON_MS 100: en tänd färgkanal hålls med sin senaste andel av lampans ljus (kedjan/heartbeat.ts, ägaren 10-10);
  *   HOLD_MS 120: monokrom dimmer - sista värdet hålls över enstaka nollor (calibrate nedan).
  *  fastLight-effekter hoppar över de två första (effects/types.ts fastLight). */
-export const FADE_MIN_S = 0.25, MIN_ON_MS = 150, CH_MIN_ON_MS = 100;   // FADE_MIN_S = outputs golv mot strobe (LampGuard nedan) och effekternas snabbaste uttoning; de två hålltiderna är standardvärden för heartbeat (kedjan/heartbeat.ts)
+// FADE_MIN_S = outputs golv mot strobe (LampGuard nedan) och effekternas snabbaste uttoning; de två hålltiderna är standardvärden för
+// heartbeat (kedjan/heartbeat.ts)
+export const FADE_MIN_S = 0.25, MIN_ON_MS = 150, CH_MIN_ON_MS = 100;
 const HOLD_MS = 120;
 
 /** Kalibrering per lampa: cal.gamma (1..3) och cal.top (0,5..1); saknas/utanför = standard. */
-const lampGamma = (fx: FixtureConfig | undefined): number => { const g = fx?.cal?.gamma; return g !== undefined && g >= 1 && g <= 3 ? g : GAMMA; };
-const lampTopOf = (fx: FixtureConfig | undefined): number => { const t = fx?.cal?.top; return t !== undefined && t >= 0.5 && t <= 1 ? t : MAP_TOP; };
+const lampGamma = (fx: FixtureConfig | undefined): number => {
+  const g = fx?.cal?.gamma;
+  return g !== undefined && g >= 1 && g <= 3 ? g : GAMMA;
+};
+const lampTopOf = (fx: FixtureConfig | undefined): number => {
+  const t = fx?.cal?.top;
+  return t !== undefined && t >= 0.5 && t <= 1 ? t : MAP_TOP;
+};
 const invOf = (fx: FixtureConfig | undefined): number => 1 / lampGamma(fx);
 /** Gamma-tabell per kurva (1024 steg), byggs en gång per gamma. */
 const LUTS = new Map<number, Uint8Array>();
 function lutFor(g: number): Uint8Array {
   let l = LUTS.get(g);
-  if (!l) { l = new Uint8Array(1024); for (let i = 0; i < 1024; i++) l[i] = Math.round(Math.pow(i / 1023, g) * 255); LUTS.set(g, l); }
+  if (!l) {
+    l = new Uint8Array(1024);
+    for (let i = 0; i < 1024; i++) l[i] = Math.round(Math.pow(i / 1023, g) * 255);
+    LUTS.set(g, l);
+  }
   return l;
 }
 
@@ -97,9 +109,15 @@ export function lampShare(fx: FixtureConfig | undefined, level: number): number 
 /** Håll en tänd lampa synlig: under lampans minsta tända nivå (första DMX-steget -> tändpunkt+1, ägarens 1 %) lyfts alla kanaler
  *  med samma faktor (kulören bevaras). */
 export function keepLit(fx: FixtureConfig | undefined, rgb: [number, number, number]): void {
-  const r = rgb[0], g = rgb[1], b = rgb[2], m = r > g ? (r > b ? r : b) : (g > b ? g : b);   // samma max; läsningarna först (steg 7b: annars deopt när heartbeat optimeras)
+  // samma max; läsningarna först (steg 7b: annars deopt när heartbeat optimeras)
+  const r = rgb[0], g = rgb[1], b = rgb[2], m = r > g ? (r > b ? r : b) : (g > b ? g : b);
   const mL = Math.pow(1 / 255, invOf(fx)) * 1.02;
-  if (m < mL) { const g = mL / Math.max(1e-9, m); rgb[0] *= g; rgb[1] *= g; rgb[2] *= g; }
+  if (m < mL) {
+    const g = mL / Math.max(1e-9, m);
+    rgb[0] *= g;
+    rgb[1] *= g;
+    rgb[2] *= g;
+  }
 }
 /** Kulörtoningen: skriv glidkulören o i rgb med SAMMA LJUS på lampan som rgb (kanalsumman efter lampans kurva). false = går inte
  *  (o skulle behöva höjas: den ger mindre ljus än rgb, eller är svart) - rgb orörd, motorn byter skarpt. o skalas alltså bara ner. */
@@ -108,7 +126,9 @@ export function sameLight(fx: FixtureConfig | undefined, rgb: [number, number, n
   const G = lampGamma(fx), so = o[0] ** G + o[1] ** G + o[2] ** G;
   const k = so > 0 ? ((r ** G + g ** G + b ** G) / so) ** (1 / G) : 0;
   if (k > 1.0001 || k <= 0) return false;
-  rgb[0] = o[0] * k; rgb[1] = o[1] * k; rgb[2] = o[2] * k;
+  rgb[0] = o[0] * k;
+  rgb[1] = o[1] * k;
+  rgb[2] = o[2] * k;
   return true;
 }
 
@@ -135,25 +155,54 @@ interface Lamp {
  *  (heartbeat, kedjan/heartbeat.ts) håller alltid minst ett av dem (nivån vid skarpt kulörbyte, ljuset vid kulörtoning), så golvet griper bara in
  *  om en effekt bryter kontraktet. Då lyfts rutans kulör till golvets nivå (svart ruta: förra rutans kulör). */
 export class LampGuard {
-  private lvl = new Float32Array(64); private light = new Float32Array(64); private prev = new Float32Array(192); private dt = 0.5;   // rutans längd (s): 0,5 = flyttal från start
+  // rutans längd (s): 0,5 = flyttal från start
+  private lvl = new Float32Array(64);
+  private light = new Float32Array(64);
+  private prev = new Float32Array(192);
+  private dt = 0.5;
   /** Rutans längd, en gång per ruta (inte per lampa i step: ett flyttal som argument blir en låda på heapen). */
   tune(dtSec: number): void { this.dt = dtSec; }
   /** BLACKOUT/TESTLÄGE: alla lampor börjar om från noll, annars tänds nivån från före blackouten när den släpps. */
-  nollstall(): void { this.lvl.fill(0); this.light.fill(0); this.prev.fill(0); }
+  nollstall(): void {
+    this.lvl.fill(0);
+    this.light.fill(0);
+    this.prev.fill(0);
+  }
   /** UTTRYCKLIGT SVART (effects.ts, ägaren 11-13 'svart är avstängd'): lampan släcks nu, golvet börjar om från noll. */
-  cut(i: number): void { const o = i * 3; this.lvl[i] = 0; this.light[i] = 0; this.prev[o] = 0; this.prev[o + 1] = 0; this.prev[o + 2] = 0; }
+  cut(i: number): void {
+    const o = i * 3;
+    this.lvl[i] = 0;
+    this.light[i] = 0;
+    this.prev[o] = 0;
+    this.prev[o + 1] = 0;
+    this.prev[o + 2] = 0;
+  }
   step(i: number, fx: FixtureConfig | undefined, rgb: [number, number, number]): void {
     const dtSec = this.dt;
     const G = lampGamma(fx), o = i * 3, l = this.lvl[i];
-    let mT = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]), L = rgb[0] ** G + rgb[1] ** G + rgb[2] ** G;
+    let mT = rgb[0] > rgb[1] ? (rgb[0] > rgb[2] ? rgb[0] : rgb[2]) : (rgb[1] > rgb[2] ? rgb[1] : rgb[2]),
+      L = rgb[0] ** G + rgb[1] ** G + rgb[2] ** G;
     const fl = l * lampFadeK(fx, dtSec, FADE_MIN_S);
     if (l > 0 && mT < fl * 0.999 && L < this.light[i] * Math.exp(-dtSec / FADE_MIN_S) * 0.999) {
-      if (mT > 0) { const k = fl / mT; rgb[0] *= k; rgb[1] *= k; rgb[2] *= k; }
-      else { const k = fl / l; rgb[0] = this.prev[o] * k; rgb[1] = this.prev[o + 1] * k; rgb[2] = this.prev[o + 2] * k; }
-      mT = fl; L = rgb[0] ** G + rgb[1] ** G + rgb[2] ** G;
+      if (mT > 0) {
+        const k = fl / mT;
+        rgb[0] *= k;
+        rgb[1] *= k;
+        rgb[2] *= k;
+      } else {
+        const k = fl / l;
+        rgb[0] = this.prev[o] * k;
+        rgb[1] = this.prev[o + 1] * k;
+        rgb[2] = this.prev[o + 2] * k;
+      }
+      mT = fl;
+      L = rgb[0] ** G + rgb[1] ** G + rgb[2] ** G;
     }
-    this.lvl[i] = mT; this.light[i] = L;
-    this.prev[o] = rgb[0]; this.prev[o + 1] = rgb[1]; this.prev[o + 2] = rgb[2];
+    this.lvl[i] = mT;
+    this.light[i] = L;
+    this.prev[o] = rgb[0];
+    this.prev[o + 1] = rgb[1];
+    this.prev[o + 2] = rgb[2];
   }
 }
 
@@ -170,7 +219,8 @@ export class FixtureOutput {
   build(fixtures: FixtureConfig[]): void {
     if (this.builtFor === fixtures) return;
     this.builtFor = fixtures;
-    this.lamps = []; this.byBase.clear();
+    this.lamps = [];
+    this.byBase.clear();
     // Kanalmaskerna gäller hela universet (överlappande lampor delar kanal).
     const cal = new Uint8Array(512), dimCal = new Uint8Array(512);
     const rolesOf = fixtures.map((fx) => fixtureRoles(fx));
@@ -199,7 +249,11 @@ export class FixtureOutput {
 
   /** Kalibreringens tal via fält, inte argument (10-18: decimaltal som argument packades in varje ruta). Sätts av motorn direkt före
    *  anropet; startvärdena är decimaltal så fälten har decimalform från början. */
-  calMaster = 0.5; calNow = 0.5; calDrop = 0.5; calGolv = 0.5; calTak = 0.5;
+  calMaster = 0.5;
+  calNow = 0.5;
+  calDrop = 0.5;
+  calGolv = 0.5;
+  calTak = 0.5;
 
   /** SISTA STEGET FÖRE UTGÅNG - EN mappning per kanal: 0 = släckt, 1..255 -> kanalens tändpunkt+1 .. lampans tak
    *  (cal.top x master, lampTakDmx; en full drop calDrop öppnar resten upp till 100 %). VARJE färgkanal mappas för sig
@@ -226,15 +280,26 @@ export class FixtureOutput {
           if (raw > 0) {
             const sp = lampTop - on - 1, lo = on + 1 + Math.round(g * sp), hi = on + 1 + Math.round(t * sp);
             out = Math.min(lampTop, lo + Math.round((hi - lo) * (raw - 1) / 254));
-            this.holdVal[ch] = out; this.holdUntil[ch] = nowMs + HOLD_MS;
+            this.holdVal[ch] = out;
+            this.holdUntil[ch] = nowMs + HOLD_MS;
           } else out = nowMs < this.holdUntil[ch] ? this.holdVal[ch] : 0;
           universe[ch] = out;
           continue;
         }
         if (raw === 0) continue;   // färg: noll är noll, ingen hållning
         let v: number;
-        if (c) { const onC = onOf(c, kind, on), sp = lampTop - onC - 1, lo = onC + 1 + Math.round(g * sp), hi = onC + 1 + Math.round(t * sp); v = Math.round(lo + (hi - lo) * (raw - 1) / 254); }
-        else { const lo = 1 + Math.round(g * 254), hi = 1 + Math.round(t * 254); v = Math.round(lo + (hi - lo) * (raw - 1) / 254); }   // okalibrerad lampa: ingen tändpunkt
+        if (c) {
+          const onC = onOf(c, kind, on),
+            sp = lampTop - onC - 1,
+            lo = onC + 1 + Math.round(g * sp),
+            hi = onC + 1 + Math.round(t * sp);
+          v = Math.round(lo + (hi - lo) * (raw - 1) / 254);
+        }
+        // okalibrerad lampa: ingen tändpunkt
+        else {
+          const lo = 1 + Math.round(g * 254), hi = 1 + Math.round(t * 254);
+          v = Math.round(lo + (hi - lo) * (raw - 1) / 254);
+        }
         universe[ch] = v > lampTop ? lampTop : v;
       }
     }
@@ -275,9 +340,24 @@ export class FixtureOutput {
       if (ch < 0 || ch >= 512) continue;
 
       switch (L.roles[i]) {
-        case "r":       { const x = clamp01((r - (L.hasW ? w : 0)) * colorScale); u[ch] = lut[(x * 1023) | 0]; this.intent[ch] = x > 0 ? 1 : 0; break; }
-        case "g":       { const x = clamp01((g - (L.hasW ? w : 0)) * colorScale); u[ch] = lut[(x * 1023) | 0]; this.intent[ch] = x > 0 ? 1 : 0; break; }
-        case "b":       { const x = clamp01((b - (L.hasW ? w : 0)) * colorScale); u[ch] = lut[(x * 1023) | 0]; this.intent[ch] = x > 0 ? 1 : 0; break; }
+        case "r": {
+          const x = clamp01((r - (L.hasW ? w : 0)) * colorScale);
+          u[ch] = lut[(x * 1023) | 0];
+          this.intent[ch] = x > 0 ? 1 : 0;
+          break;
+        }
+        case "g": {
+          const x = clamp01((g - (L.hasW ? w : 0)) * colorScale);
+          u[ch] = lut[(x * 1023) | 0];
+          this.intent[ch] = x > 0 ? 1 : 0;
+          break;
+        }
+        case "b": {
+          const x = clamp01((b - (L.hasW ? w : 0)) * colorScale);
+          u[ch] = lut[(x * 1023) | 0];
+          this.intent[ch] = x > 0 ? 1 : 0;
+          break;
+        }
         case "w":       u[ch] = lut[(clamp01(w * colorScale) * 1023) | 0]; break;
         case "dim":     u[ch] = lut[(clamp01(L.hasColor ? m : dim * m) * 1023) | 0]; break;
         case "strobe":  u[ch] = Math.max(0, Math.min(255, Math.max(strobeVal, specialty?.strobe ?? 0))); break;
@@ -314,7 +394,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   /** Rökmaskinens gränser. */
   readonly rok = new RokMaskin();
   /** Golvet och taket som gäller nu (glider mot cfg.utGolv/utTak, -1 = första rutan). */
-  private golvNu = -1; private takNu = -1;
+  private golvNu = -1;
+  private takNu = -1;
   /** cfg = systemets inställningar (samma objekt som effektmotorns); sandare + slots = sändningen; efter = ramens bokföring efter
    *  sändningen (index.ts: sonden, perf, gc, reservvägens kopia). */
   constructor(private readonly cfg: EngineConfig, private readonly sandare: DmxSandare, private readonly slots: () => number,
@@ -324,7 +405,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     const u = this.universe, cfg = this.cfg, fix = this.fix;
     u.fill(0);
     if (ljus.lage !== 0) {   // blackout/testläge: inget från före får komma tillbaka när läget släpps
-      this.guard.nollstall(); this.rok.avbryt(info.dt * 1000);
+      this.guard.nollstall();
+      this.rok.avbryt(info.dt * 1000);
       if (cfg.fogTrigger) cfg.fogTrigger = false;   // "Rök nu" gäller nu, inte när läget släpps
     }
     if (ljus.lage === 2) testa(u, cfg, fix);         // testläge: rå DMX förbi showen
@@ -345,13 +427,18 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop;
+      fix.calMaster = cfg.master ?? 1;
+      fix.calNow = ljus.nu;
+      fix.calDrop = ljus.drop;
       this.glidGolvTak(ljus.dt);
       fix.calibrate(u, cfg.fixtures);
       // RÖKEN: beslutet kom i ljuset (rok.ts), maskinens gränser här, sist i universumet (vinner över en lampa på samma adress).
       const fog = cfg.fog;
       if (fog) {
-        const r = this.rok; r.now = ljus.nu; r.vagg = ljus.vagg; r.dt = ljus.dtT * 1000;
+        const r = this.rok;
+        r.now = ljus.nu;
+        r.vagg = ljus.vagg;
+        r.dt = ljus.dtT * 1000;
         const spraying = r.step(fog, ljus.rokVill, ljus.rokNara);
         if (fog.enabled) fix.writeFog(u, fog.address, spraying ? fog.level : 0);
       }
@@ -367,7 +454,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     const g = this.cfg.utGolv ?? 0, t = this.cfg.utTak ?? 1, st = dtSec / 2.5;
     this.golvNu = this.golvNu < 0 || Math.abs(g - this.golvNu) <= st ? g : this.golvNu + (g > this.golvNu ? st : -st);
     this.takNu = this.takNu < 0 || Math.abs(t - this.takNu) <= st ? t : this.takNu + (t > this.takNu ? st : -st);
-    this.fix.calGolv = this.golvNu; this.fix.calTak = this.takNu;
+    this.fix.calGolv = this.golvNu;
+    this.fix.calTak = this.takNu;
   }
 
   /** För sidan: rökmaskinens läge, och nollställda drifträknare efter underhåll. */

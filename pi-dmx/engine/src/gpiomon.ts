@@ -15,7 +15,11 @@ export abstract class Gpiomon extends EventEmitter {
   protected abstract rad(rad: string): void;
 
   start(): void { this.stopped = false; this.kor(); }
-  stop(): void { this.stopped = true; this.proc?.kill("SIGTERM"); this.proc = null; }
+  stop(): void {
+    this.stopped = true;
+    this.proc?.kill("SIGTERM");
+    this.proc = null;
+  }
 
   /** --line-buffered: i ett rör håller gpiomon annars på raderna tills 4 kB är fulla, och en knapptryckning är 4 byte. */
   private kor(): void {

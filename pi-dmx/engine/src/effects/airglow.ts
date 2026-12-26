@@ -7,7 +7,9 @@ import { hsv, makeRise } from "./color.js";
 // ambient där alla andra lägen är för aggressiva. Utnyttjar air-bandet som gamla
 // grova trebandet knappt såg. Färgtonen glider mot cyan när air är SUSTAINED
 // (stråkar/pads), tillbaka mot grönt på rena transienter. (Lovable-idé.)
-const rise = makeRise(0.08);   // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): gnistorna ur trebleEnv/airEnv slog på en ruta (hopp 0,032)
+// EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): gnistorna ur trebleEnv/airEnv slog på
+// en ruta (hopp 0,032)
+const rise = makeRise(0.08);
 export const airglow: EffectDef = {
   key: "airglow", label: "Luft-glöd", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["intro", "break"],
   desc: "Nästan mörkt; varje cymbal/shaker/väsljud tänder en gnista i kanten.",

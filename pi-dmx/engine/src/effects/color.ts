@@ -32,13 +32,26 @@ export function hsv(h: number, s: number, v: number): [number, number, number] {
   // EN skrivning till ringen (10-18): sex inlinade out()-anrop gjorde funktionen så stor (274 + 183 byte bytekod) att V8 10 slutade
   // inlina den i effekterna när den väl optimerats - då packades h/s/v in vid varje anrop. Samma värden per gren som förr.
   const k = i % 6, j = k >= 0 && k <= 4 ? k * 3 : 15;   // 15 = default-grenen (5, negativt, NaN) som förr
-  VQPT[0] = v; VQPT[1] = q; VQPT[2] = p; VQPT[3] = t;
-  const o = RING[ringAt]; ringAt = (ringAt + 1) & 31;
-  o[0] = VQPT[SEL[j]]; o[1] = VQPT[SEL[j + 1]]; o[2] = VQPT[SEL[j + 2]]; return o;
+  VQPT[0] = v;
+  VQPT[1] = q;
+  VQPT[2] = p;
+  VQPT[3] = t;
+  const o = RING[ringAt];
+  ringAt = (ringAt + 1) & 31;
+  o[0] = VQPT[SEL[j]];
+  o[1] = VQPT[SEL[j + 1]];
+  o[2] = VQPT[SEL[j + 2]];
+  return o;
 }
 /** MJUK PULS (ägaren i ladan 11-01: 'de får gärna köra men med mjuka stigningen och ner igen'): stiger mjukt (smoothstep) på `rise`
  *  slag, klingar ut exponentiellt på `tau`. f = fasen sedan slaget (0..1). Delas av refrängeffekterna. */
-export const soft = (f: number, rise: number, tau: number) => { if (f < rise) { const x = f / rise; return x * x * (3 - 2 * x); } return Math.exp(-(f - rise) / tau); };
+export const soft = (f: number, rise: number, tau: number) => {
+  if (f < rise) {
+    const x = f / rise;
+    return x * x * (3 - 2 * x);
+  }
+  return Math.exp(-(f - rise) / tau);
+};
 
 /** MJUK UPPGÅNG FÖR RÅA ENVELOPES (11-02): onset/trumenveloper hoppar från 0 till fullt på en ruta (AV/PÅ). En smoother per effekt
  *  håller ett värde per lampa och låter det STIGA med tidskonstanten `riseS`; nedgången följer direkt (motorns uttoning tar fallet).
@@ -48,7 +61,9 @@ export function makeRise(riseS: number) {
   const steg = (i: number, now: number, x: number): number => {
     const prev = val[i] ?? 0, dt = Math.max(0, Math.min(0.2, (now - (at[i] ?? now)) / 1000));
     const y = x <= prev ? x : prev + (x - prev) * Math.min(1, dt / riseS);
-    val[i] = y; at[i] = now; return y;
+    val[i] = y;
+    at[i] = now;
+    return y;
   };
   return Object.assign(steg, { nolla: (): void => { val.length = 0; at.length = 0; } });
 }
@@ -66,7 +81,14 @@ export function hsvToRgb(h: number, s: number, v: number): [number, number, numb
   // EN skrivning till ringen (10-18): sex inlinade out()-anrop gjorde funktionen så stor (274 + 183 byte bytekod) att V8 10 slutade
   // inlina den i effekterna när den väl optimerats - då packades h/s/v in vid varje anrop. Samma värden per gren som förr.
   const k = i % 6, j = k >= 0 && k <= 4 ? k * 3 : 15;   // 15 = default-grenen (5, negativt, NaN) som förr
-  VQPT[0] = v; VQPT[1] = q; VQPT[2] = p; VQPT[3] = t;
-  const o = RING[ringAt]; ringAt = (ringAt + 1) & 31;
-  o[0] = VQPT[SEL[j]]; o[1] = VQPT[SEL[j + 1]]; o[2] = VQPT[SEL[j + 2]]; return o;
+  VQPT[0] = v;
+  VQPT[1] = q;
+  VQPT[2] = p;
+  VQPT[3] = t;
+  const o = RING[ringAt];
+  ringAt = (ringAt + 1) & 31;
+  o[0] = VQPT[SEL[j]];
+  o[1] = VQPT[SEL[j + 1]];
+  o[2] = VQPT[SEL[j + 2]];
+  return o;
 }

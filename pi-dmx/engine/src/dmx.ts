@@ -52,11 +52,18 @@ export class DmxSender {
     if (this.closed) return;
     const s = new Socket();
     s.connect(this.sockPath);
-    s.on("connect", () => { this.connected = true; if (this.tappad) logHealth("info", "dmx", "förbindelsen med hjälparen tillbaka"); this.tappad = false; });
+    s.on("connect", () => {
+      this.connected = true;
+      if (this.tappad) logHealth("info", "dmx", "förbindelsen med hjälparen tillbaka");
+      this.tappad = false;
+    });
     s.on("error", () => { this.connected = false; });   // 'close' följer och driver den enda reconnecten
     s.on("close", () => {
       this.connected = false;
-      if (!this.closed && !this.tappad) { this.tappad = true; logHealth("err", "dmx", "ingen förbindelse med hjälparen: lamporna får inget ljus"); }
+      if (!this.closed && !this.tappad) {
+        this.tappad = true;
+        logHealth("err", "dmx", "ingen förbindelse med hjälparen: lamporna får inget ljus");
+      }
       this.scheduleReconnect();
     });
     this.sock = s;
@@ -93,10 +100,12 @@ export class DmxSender {
   /** Motorn stoppas: allt släcks (nollor på 512 kanaler, i egen buffert), sedan stängs sockeln. */
   close() {
     this.closed = true;
-    const s = this.sock; this.sock = null;
+    const s = this.sock;
+    this.sock = null;
     if (!s) return;
     if (!this.connected) { s.destroy(); return; }
-    const noll = Buffer.alloc(514); noll[1] = 512 >> 8;
+    const noll = Buffer.alloc(514);
+    noll[1] = 512 >> 8;
     s.end(noll);
   }
 }

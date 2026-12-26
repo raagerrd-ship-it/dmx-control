@@ -15,7 +15,12 @@ export class DmxSond {
   constructor(private readonly cfg: EngineConfig) {}
 
   /** Skriv kanalerna chs (0 = första) i de närmaste rutorna. Raden kommer i loggen när alla är tagna. */
-  start(chs: number[], frames: number): void { this.chs = chs; this.rows = []; this.t0 = performance.now(); this.left = frames; }
+  start(chs: number[], frames: number): void {
+    this.chs = chs;
+    this.rows = [];
+    this.t0 = performance.now();
+    this.left = frames;
+  }
 
   sample(universe: Uint8Array): void {
     if (this.left <= 0) return;
