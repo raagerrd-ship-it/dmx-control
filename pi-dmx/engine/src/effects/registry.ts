@@ -19,7 +19,6 @@ import { mono } from "./mono.js";
 import { aurora } from "./aurora.js";
 import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
-import { twin } from "./twin.js";
 import { drumkit } from "./drumkit.js";
 import { pendel } from "./pendel.js";
 import { backbeat } from "./backbeat.js";
@@ -65,7 +64,7 @@ import { linjalen } from "./linjalen.js";
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
   drops, party, chase, wave, breathe, snap, mono, aurora,
-  eq, gallop, twin, drumkit,
+  eq, gallop, drumkit,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   pendel, backbeat, eko,
   varannan,
