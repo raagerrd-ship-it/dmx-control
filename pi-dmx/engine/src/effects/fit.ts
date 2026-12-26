@@ -23,7 +23,6 @@ export interface Fit { punch: number; bass: number; bright: number; beat: number
 export const FIT: Partial<Record<Mode, Fit>> = {
   // ── Nya lugna ──
   pendel:    { punch: 0.15, bass: 0.30, bright: 0.30, beat: 0.55 },   // lugn MEN taktlåst
-  viska:     { punch: 0.70, bass: 0.35, bright: 0.60, beat: 0.30 },   // lever på perkussion trots låg energi
   // ── Nya fart ──
   backbeat:  { punch: 0.90, bass: 0.75, bright: 0.45, beat: 0.85 },   // kräver tydlig kick+virvel
   eko:       { punch: 0.55, bass: 0.45, bright: 0.40, beat: 0.95 },   // meningslös utan takt

@@ -24,7 +24,6 @@ import { twin } from "./twin.js";
 import { drumkit } from "./drumkit.js";
 import { duel } from "./duel.js";
 import { pendel } from "./pendel.js";
-import { viska } from "./viska.js";
 import { backbeat } from "./backbeat.js";
 import { eko } from "./eko.js";
 import { sopa } from "./sopa.js";
@@ -79,7 +78,7 @@ export const EFFECTS: EffectDef[] = [
   eq, gallop, twin, drumkit,
   duel,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  pendel, viska, backbeat, eko,
+  pendel, backbeat, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning,
@@ -132,7 +131,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   chase:    ["laser"],
   aurora:   ["hazer", "uv"],
   wave:     ["hazer"],
-  viska:    ["uv"],
   nedrakning: ["hazer", "blinder"],
   upptakt:  ["hazer"],
   andrum:   ["hazer"],
@@ -212,7 +210,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   grannar:  { needsBeat: 0.35 },
   // Bas-effekter → kräver låg-end
   // Luft/diskant-effekter → kräver diskant
-  viska:    { needsBright: 0.35 },
   aurora:   { needsBright: 0.30 },
   // Rytm-effekter → kräver en hyfsat tydlig takt
   eko:      { needsBeat: 0.35 },
