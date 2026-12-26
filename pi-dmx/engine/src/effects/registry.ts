@@ -35,7 +35,6 @@ import { upptakt } from "./upptakt.js";
 import { fyllning } from "./fyllning.js";
 import { pingpong } from "./pingpong.js";
 import { virvel } from "./virvel.js";
-import { fyr } from "./fyr.js";
 import { rullandning } from "./rullandning.js";
 import { basgang } from "./basgang.js";
 import { frasraknare } from "./frasraknare.js";
@@ -81,7 +80,7 @@ export const EFFECTS: EffectDef[] = [
   pendel, backbeat, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
-  andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning,
+  andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, rullandning,
   // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
   // fullt på varje slag utan att följa energin.
   sopa,
