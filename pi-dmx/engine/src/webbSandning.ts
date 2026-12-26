@@ -2,6 +2,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Frame } from "./analyser.js";
 import type { EngineConfig } from "./config.js";
+import { Felgrans } from "./felgrans.js";
 import { logHealth } from "./healthLog.js";
 import { ljudprogram } from "./ljudprogram.js";
 import type { ServerDeps } from "./server.js";
@@ -94,6 +95,7 @@ const r3 = (v: number | undefined) => (typeof v === "number" ? Math.round(v * 10
  * går fram. Använd cfg.beat.anchorMs och INTE frame.kickAnchorMs, som hoppar till varje ny kick och ger sporadiska blink.
  */
 export class Matarflakt {
+  private readonly grans = new Felgrans("sidan", "sidans mätare");
   private lastBeatIdx = -1;
   private frameDrops = 0;         // analyspaket släppta pga full sendbuffert (diagnostik)
   private lastDropLogMs = 0;
@@ -110,7 +112,12 @@ export class Matarflakt {
   /** Startas av första telefonen och stoppar sig själv när den sista har gått. */
   start(): void { if (!this.timer) { this.subTick = 0; this.timer = setInterval(() => this.tick(), 25); } }
 
+  /** Ett fel här rör bara sidans mätare, så det får aldrig fälla ljuset. */
   private tick(): void {
+    try { this.matare(); } catch (e) { this.grans.fel(e); }
+  }
+
+  private matare(): void {
     const { deps } = this;
     const frame = deps.getLatestFrame();
     if (!frame) return;

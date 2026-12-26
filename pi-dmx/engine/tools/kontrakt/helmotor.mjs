@@ -162,6 +162,44 @@ prov("långt tryck på vredet släcker", cfg.mode === "blackout", cfg.mode);
 await vanta(120);
 prov("blackout är svart", lyser(ramar.at(-1)) === 0, `${lyser(ramar.at(-1))}`);
 await sag({ type: "setMode", mode: "smart" });
+// Ett fel i ett hopp eller i sidans mätare får inte fälla motorn. Ett fel i varje hopp ska göra det.
+{
+  const las = async (f) => import(pathToFileURL(join(dist, f)).href),
+    fall = [];
+  process.on("uncaughtException", (e) => fall.push([performance.now(), e.message]));
+  const { Hopp } = await las("hopp.js"), { InputMeter } = await las("inputMeter.js"), { LongRecord } = await las("longRecord.js"), { Matarflakt } = await las("webbSandning.js");
+  /** Byter en metod mot en som kastar `antal` gånger, sedan den riktiga. */
+  const kasta = (P, metod, antal, vad) => {
+    const riktig = P[metod];
+    let kvar = antal;
+    P[metod] = function (...a) {
+      if (kvar-- > 0) throw new Error(vad);
+      return riktig.apply(this, a);
+    };
+    return () => { P[metod] = riktig; };
+  };
+  const logg = async (vad) => (await (await fetch(`http://127.0.0.1:${PORT}/api/health-log`)).text()).split(vad).length - 1;
+  for (const [namn, P, metod, antal] of [["analysen", Hopp.prototype, "analys", 1], ["kopplingen", Hopp.prototype, "koppla", 1], ["ingångsmätaren", InputMeter.prototype, "push", 400], ["långinspelningen", LongRecord.prototype, "push", 400], ["sidans mätare", Matarflakt.prototype, "ram", 20]]) {
+    fall.length = 0;
+    const vad = `provfel ${metod} ${antal}`, ater = kasta(P, metod, antal, vad);
+    await vanta(1300);
+    ater();
+    prov(`fel i ${namn} fäller inte motorn`, fall.length === 0, `motorn hade fallit ${fall.length} gånger`);
+    prov(`fel i ${namn}: ljuset lyser`, Math.max(...sedan(500).map(lyser)) > 100, "mörkt");
+    const n = await logg(vad);
+    prov(`fel i ${namn} syns i loggen en gång`, n === 1, `${n} rader`);
+  }
+  post.length = 0;
+  await vanta(300);
+  prov("sidans mätare går igen", post.some((m) => m.type === "frame"), "ingen ram");
+  fall.length = 0;
+  const fran = performance.now(), ater = kasta(Hopp.prototype, "analys", 1e9, "provfel hela tiden");
+  await vanta(2500);
+  ater();
+  prov("fel i varje hopp startar om motorn efter cirka en sekund", fall.length > 0 && fall[0][0] - fran > 700 && fall[0][0] - fran < 2300, fall.length ? `efter ${Math.round(fall[0][0] - fran)} ms` : "motorn står kvar utan ljus");
+  process.removeAllListeners("uncaughtException");
+  await vanta(1200);
+}
 // Stoppet: en ändring som inte hunnit sparas skrivs, och allt släcks
 const spelar = await (await fetch(`http://127.0.0.1:${PORT}/api/longrec`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"seconds":60}' })).json();
 await vanta(10500);

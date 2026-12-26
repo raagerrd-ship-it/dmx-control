@@ -9,8 +9,8 @@
 import type { Frame } from "./analyser.js";
 import type { EngineConfig } from "./config.js";
 import type { DmxSond } from "./dmxsond.js";
+import { Felgrans } from "./felgrans.js";
 import { gcWhenDark } from "./gcDark.js";
-import { logHealth } from "./healthLog.js";
 import type { DmxSandare } from "./kedjan/output.js";
 import { renderBegin, renderEnd } from "./perfStats.js";
 import { isLogOn } from "./quiet.js";
@@ -34,7 +34,7 @@ export class Ramloop {
    *  den gissar aldrig fram en ny bild, för den har ingen giltig indata att gissa ur. */
   private lastUniverse: Uint8Array | null = null;
   private fadeUniverse = new Uint8Array(0);
-  private felIRad = 0;
+  private readonly grans = new Felgrans("ljus", "en ruta", FEL_GE_UPP);
   private renderDiag = false;   // halsomatningen bara vid felsokning; satt per rendering, läst i efter()
 
   /** tick = motorns ruta, morkMs = hur länge riggen varit mörk av tystnad (gcDark.ts). */
@@ -66,11 +66,10 @@ export class Ramloop {
     try {
       // MOTORN (kedjan/motor.ts): INPUT → DIRIGENT → EFFEKT (effects.render) → HEARTBEAT → OUTPUT (kedjan/output.ts: dmx.send)
       this.tick();
-      this.felIRad = 0;
+      this.grans.ok();
     } catch (e) {
       // ETT FEL I EN RUTA: lamporna står kvar på förra ramen och nästa ruta räknas som vanligt. En omstart vore 4 s mörker.
-      if (this.felIRad++ === 0) logHealth("err", "ljus", `fel i en ruta: ${(e as Error)?.stack ?? e}`.slice(0, 400));
-      if (this.felIRad >= FEL_GE_UPP) throw e;
+      this.grans.fel(e);
     }
   }
 

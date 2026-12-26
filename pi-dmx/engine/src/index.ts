@@ -21,6 +21,7 @@ import { activeSlots } from "./config.js";
 import { DmxSender } from "./dmx.js";
 import { DmxSond } from "./dmxsond.js";
 import { EffectEngine } from "./effects.js";
+import { Felgrans } from "./felgrans.js";
 import { Hopp } from "./hopp.js";
 import { applyInputRouting, valdIngang, vaktaInspelningen } from "./ingang.js";
 import { InputMeter } from "./inputMeter.js";
@@ -89,7 +90,21 @@ const capture = new AudioCapture({
 
 const HOP_MS = (cfg.fft.hop / cfg.audio.rate) * 1000;
 health.setAnalyserBudgetMs(HOP_MS);   // en hop far kosta hogst en hop-period
+// ETT FEL I ETT HOPP: ljuset går vidare på förra hoppets svar. Fel i varje hopp i en sekund startar om motorn (felgrans.ts).
+// Inspelningen och ingångsmätaren ligger bredvid ljuset och får aldrig fälla det.
+const hoppGrans = new Felgrans("ljud", "ljudanalysen", Math.round(1000 / HOP_MS));
+const bredvidGrans = new Felgrans("ljud", "inspelningen eller ingångsmätaren");
 capture.on("chunk", (samples: Float32Array) => {
+  let kick = false;
+  try { kick = ettHopp(samples); hoppGrans.ok(); } catch (e) { hoppGrans.fel(e); }
+  try {
+    longRec.push(samples);     // langinspelningen (knappen i /setup; en null-koll i vila, se longRecord.ts)
+    inputMeter.push(samples);  // ingångsmätaren (/setup; en jämförelse i vila)
+  } catch (e) { bredvidGrans.fel(e); }
+  if (kick) ram.kick();
+});
+/** Ljudet genom analysatorn och kopplingen. Svar: kom en kick? */
+function ettHopp(samples: Float32Array): boolean {
   // MATNING BARA VID FELSOKNING (agaren): runtimeHealth ar ren diagnostik (/api/health-log); watchdogens /health
   // bygger pa lastChunkAt och paverkas inte. PUT /api/debug/verbose {enabled:true} slar pa tidtagningen.
   const diag = isLogOn();
@@ -102,12 +117,10 @@ capture.on("chunk", (samples: Float32Array) => {
     health.noteAnalyser(anMs);   // kostnad mot hop-budgeten (avgor om DMX ocksa behover worker-delningen)
     health.noteChunk();
   }
-  longRec.push(samples);     // langinspelningen (knappen i /setup; en null-koll i vila, se longRecord.ts)
-  inputMeter.push(samples);  // ingångsmätaren (/setup; en jämförelse i vila)
   ram.ljud(frame);
   hopp.koppla(frame);   // latgransen, klockans utfall och kicken (registerKick) till motorn (hopp.ts)
-  if (frame.kick) ram.kick();
-});
+  return frame.kick;
+}
 vaktaInspelningen(capture, cfg);
 ram.start();
 
