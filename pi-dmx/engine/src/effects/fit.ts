@@ -56,7 +56,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   duel:      { punch: 0.80, bass: 0.70, bright: 0.60, beat: 0.40 },   // kick vs luft
   // ── Sektions-/signaleffekter: stod utan passform (NEUTRAL 0,5) och rankades darfor bort - stegring/nedrakning/
   //    vagbrytare/fyrverkeri valdes ALDRIG pa ladans mixar trots att build var 16 % av tiden. Nu egen rad var. ──
-  stegring:  { punch: 0.40, bass: 0.50, bright: 0.45, beat: 0.60 },   // uppbyggnad: takten ar allt
   nedrakning:{ punch: 0.60, bass: 0.50, bright: 0.40, beat: 0.85 },   // raknar slag - kraver takt
   vagbrytare:{ punch: 0.50, bass: 0.50, bright: 0.50, beat: 0.90 },   // en vag per TAKT
   fyrverkeri:{ punch: 0.75, bass: 0.60, bright: 0.55, beat: 0.60 },
