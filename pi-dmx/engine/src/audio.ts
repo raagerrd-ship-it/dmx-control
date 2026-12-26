@@ -51,7 +51,10 @@ export class AudioCapture extends EventEmitter {
    *  Nu: tyst efter 400 ms (vardsta uppmatta normala lucka 341 ms) och de rena respawnerna sker direkt. Felet kvarstar,
    *  tappet krymper till ~0,5 s. */
   private static readonly FIRST_RESPAWN_MS = 30;
-  private lastDataAt = 0;
+  /** En nystartad arecord som aldrig levererar något är också tyst. Den får längre tid på sig: ljudkortet ska öppnas först. */
+  private static readonly FIRST_DATA_MS = 3000;
+  private startedAt = 0;    // när processen startades (ms, performance.now: klockan ställs om när boxen får nät)
+  private lastDataAt = 0;   // senaste ljudet från den, 0 = inget än
   private stallTimer: NodeJS.Timeout | null = null;
   /** Se toMonoFloat32: återanvänd mono-buffert, giltig bara under 'chunk'-handlern. */
   private readonly mono: Float32Array;
@@ -117,18 +120,17 @@ export class AudioCapture extends EventEmitter {
     this.recoveries = 0;
     this.safeMode = false;
     if (this.respawnTimer) { clearTimeout(this.respawnTimer); this.respawnTimer = null; }
-    this.lastDataAt = 0;
     if (this.proc) this.proc.kill("SIGKILL");   // 'exit'-handlern respawnar
     else this.spawnArecord();
   }
 
   /** Dödar en levande men tyst arecord. Respawn sker via 'exit'-handlern. */
   private checkStall() {
-    if (this.stopped || !this.proc || this.lastDataAt === 0) return;
-    const gap = Date.now() - this.lastDataAt;
-    if (gap < AudioCapture.STALL_MS) return;
-    this.emit("stall", gap);
-    this.lastDataAt = 0;          // ingen andra dödsstöt innan nästa process levererat
+    if (this.stopped || !this.proc) return;
+    const gap = performance.now() - (this.lastDataAt || this.startedAt);
+    if (gap < (this.lastDataAt ? AudioCapture.STALL_MS : AudioCapture.FIRST_DATA_MS)) return;
+    this.emit("stall", Math.round(gap));
+    this.lastDataAt = 0; this.startedAt = performance.now();   // en ny dödsstöt tidigast efter FIRST_DATA_MS
     this.proc.kill("SIGKILL");    // TERM kan hänga i samma ALSA-anrop som tystnade
   }
 
@@ -155,7 +157,7 @@ export class AudioCapture extends EventEmitter {
 
   private spawnArecord() {
     this.leftover = AudioCapture.EMPTY;
-    this.firstDataAt = 0;
+    this.firstDataAt = 0; this.lastDataAt = 0; this.startedAt = performance.now();
     const args = [
       "-D", this.opts.device,
       "-f", "S16_LE",
@@ -183,7 +185,7 @@ export class AudioCapture extends EventEmitter {
     this.proc = p;
 
     p.stdout.on("data", (buf: Buffer) => {
-      const now = Date.now();
+      const now = performance.now();
       this.lastDataAt = now;
       // FRISK CAPTURE = oavbruten leverans i 5 s. Först då nollställs trappan:
       // annars räcker en enda chunk mellan två stall för att nollställa den, och

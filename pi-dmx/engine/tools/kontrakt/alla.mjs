@@ -10,6 +10,7 @@ if (!dist) {
 }
 const kor = (fil) => new Promise((ok) => { let s = ""; const p = spawn(process.execPath, [join(HAR, fil), dist]); p.stdout.on("data", (d) => { s += d; }); p.stderr.on("data", (d) => { s += d; }); p.on("exit", (kod) => { console.log(`\n${s.trim()}`); ok(kod === 0); }); });
 console.log(`Provar ${dist} (${availableParallelism()} kärnor)`);
-const ok = await Promise.all(["hjalpare.mjs", "rok.mjs", "minne.mjs", "effekter.mjs", "server.mjs", "helmotor.mjs"].map(kor));
+const ok = [await kor("helmotor.mjs")];   // ensam: den går i realtid
+ok.push(...await Promise.all(["hjalpare.mjs", "rok.mjs", "minne.mjs", "effekter.mjs", "server.mjs", "inspelning.mjs"].map(kor)));
 ok.push(await kor("../analysatorprov/prov.mjs"));   // takt och drop, efteråt: den tar alla kärnor. Oförändrad analysator = 0 s
 console.log(`\n${ok.every(Boolean) ? "ALLT GRÖNT" : "RÖTT: lägg inte ut"} (${((performance.now() - t0) / 1000).toFixed(0)} s)`); process.exit(ok.every(Boolean) ? 0 : 1);

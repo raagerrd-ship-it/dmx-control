@@ -15,6 +15,7 @@ Sista raden är `ALLT GRÖNT` (slutkod 0) eller `RÖTT: lägg inte ut` (slutkod 
 | `rok.mjs` | Hela kedjan från dirigent till output, och reservticken i `index.js`. Rökkanalen är 0 i blackout, testlägen och reservticken, stunderna röker inte av sig själva, och riggen blir aldrig mer än 12 DMX-steg ljusare efter ett släpp än utan mörkret. |
 | `server.mjs` | Sidans server: varje rutt och varje meddelande, som ägare och som gäst, mot `server.facit.txt`. En ändring som är menad: kör med `--skriv` och läs skillnaden i git innan den sparas. |
 | `helmotor.mjs` | Hela `index.js` i realtid med låtsat ljudkort, låtsade knappar och låtsad hjälpare: ljus av ljud, mörkt utan ljud, knapp, vred och sidans reglage, och att stoppet sparar och släcker. |
+| `inspelning.mjs` | `audio.ts` mot en låtsad arecord som tystnar, aldrig kommer igång eller kommer tillbaka: hela återhämtningstrappan. |
 | `hjalpare.mjs` | Den riktiga `dmx-helper/main.c`, byggd med MSVC: 512 nollor när motorn dödas, hänger sig eller stoppas, och när hjälparen stoppas. UART:en, realtiden och ARM provas inte. |
 
 **KÄNT** är ett fel som väntar på ägarens ord. Det skrivs ut varje gång men stoppar inte. Ta bort raden i `KANDA` när felet är rättat.
