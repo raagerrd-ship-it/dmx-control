@@ -53,7 +53,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   //    vagbrytare/fyrverkeri valdes ALDRIG pa ladans mixar trots att build var 16 % av tiden. Nu egen rad var. ──
   nedrakning:{ punch: 0.60, bass: 0.50, bright: 0.40, beat: 0.85 },   // raknar slag - kraver takt
   vagbrytare:{ punch: 0.50, bass: 0.50, bright: 0.50, beat: 0.90 },   // en vag per TAKT
-  fyrverkeri:{ punch: 0.75, bass: 0.60, bright: 0.55, beat: 0.60 },
   andrum:    { punch: 0.15, bass: 0.50, bright: 0.25, beat: 0.30 },
   sopa:      { punch: 0.35, bass: 0.45, bright: 0.45, beat: 0.25 },
   varannan:  { punch: 0.60, bass: 0.55, bright: 0.40, beat: 0.90 },

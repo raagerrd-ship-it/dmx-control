@@ -42,7 +42,6 @@ import { pingpong } from "./pingpong.js";
 import { virvel } from "./virvel.js";
 import { fyr } from "./fyr.js";
 import { rullandning } from "./rullandning.js";
-import { fyrverkeri } from "./fyrverkeri.js";
 import { basgang } from "./basgang.js";
 import { frasraknare } from "./frasraknare.js";
 import { vidga } from "./vidga.js";
@@ -94,7 +93,7 @@ export const EFFECTS: EffectDef[] = [
   pendel, viska, backbeat, stege, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
-  andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
+  andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning,
   // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
   // fullt på varje slag utan att följa energin.
   sopa,
@@ -149,7 +148,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   nedrakning: ["hazer", "blinder"],
   upptakt:  ["hazer"],
   rulle:    ["hazer"],
-  fyrverkeri: ["blinder"],   // ingen strobe: lampans egen blixttakt är ~10 Hz och regeln är högst 3/s
   andrum:   ["hazer"],
   frasraknare:["blinder"],
   ripple:     ["blinder"],
