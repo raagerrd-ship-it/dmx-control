@@ -40,8 +40,8 @@ import { warmUpInBackground } from "./warmup.js";
 
 const cfg = await startConfig();
 // Re-apply the chosen codec input routing (the boot service restores the aux
-// default; this honors a persisted mic choice).
-applyInputRouting(valdIngang(cfg));
+// default; this honors a persisted mic choice). Inspelningen startar när den är klar (capture.start längre ner).
+const ingangKlar = applyInputRouting(valdIngang(cfg));
 
 // DELAD ANALYSATOR (analyser.ts/split.ts): tempo/gridfas/sektion gar alltid i en egen trad pa en egen karna —
 // motivet ar matningen 15,6 % av hoppen over budget (0,99 ms snitt, toppar 235 ms mot 2,67 ms).
@@ -117,7 +117,9 @@ ram.start();
 // 1 Hz-sampling av hälsomåtten (event-loop-lag mäts som schemats egen försening).
 setInterval(() => { if (isLogOn()) health.sample(); }, 1000);   // diagnostik bara vid felsokning
 
-capture.start();
+// FÖRST INGÅNGEN, SEDAN INSPELNINGEN (2026-12-26): alsactl och amixer ställde om kodeken medan arecord just hade öppnat den, och
+// arecord dog med Input/output error vid varje start. Väntar högst 2 s (ingang.ts ROUTING_MAX_MS).
+void ingangKlar.then(() => capture.start());
 
 const servrar: Server[] = [];
 let knappar: ReturnType<typeof startaKnappar> | null = null;   // startas sist

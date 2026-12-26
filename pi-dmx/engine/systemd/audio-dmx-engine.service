@@ -25,8 +25,10 @@ WorkingDirectory=/opt/audio-dmx-engine
 # antal scavenges styrs av hur lange process() ar ooptimerad, inte av flaggorna.
 # No --enable-source-maps: it parses every module's map at startup (slower cold
 # boot on the SD card) and this is production — stack traces map to dist anyway.
+# --no-memory-reducer (2026-12-26): V8:s minnesstadare tvingar stora stadningar nar motorn skapar lite skrap. Maste sta har: i koden
+# (setFlagsFromString) biter den bara pa workern, och NODE_OPTIONS vagrar den. Pa boxen ligger raden i heap.conf, se tools/ladan_minne.py.
 # (Omoptimering efter 100 anrop satts i koden, src/v8Tiering.ts - foljer med deployen.)
-ExecStart=/opt/node24/bin/node --max-old-space-size=96 --min-semi-space-size=4 --max-semi-space-size=4 dist/index.js
+ExecStart=/opt/node24/bin/node --no-memory-reducer --max-old-space-size=96 --min-semi-space-size=4 --max-semi-space-size=4 dist/index.js
 Environment=NODE_ENV=production
 Environment=UV_THREADPOOL_SIZE=2
 Environment=PORT=80
