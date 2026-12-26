@@ -7,6 +7,7 @@ export const sopa: EffectDef = {
   key: "sopa", label: "Svep", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low"],
   desc: "En ljusstråle sveper fram och tillbaka i en färg.",
   render(c) {
+    c.want.toggle = true;   // ingen grundnivå: utan den lyser hela riggen nästan jämnt och strålen syns inte
     const head = (Math.sin(c.wavePhase * 0.5) * 0.5 + 0.5) * (c.count - 1);
     const d = c.pos - head;   // lampans riktiga plats: i ordningen som växlar (ipos) hoppade strålen mellan sidorna
     const beam = Math.exp(-d * d * 0.7);
