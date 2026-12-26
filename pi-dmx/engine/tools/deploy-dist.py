@@ -76,14 +76,15 @@ if os.path.exists(wl):
 # SETUP-UI:T (2026-09-27): deploy-dist.py kopierade bara dist/*.js; public/index.html nadde Pi:n enbart via install.sh (rsync, kraver
 # git pa boxen). Nu foljer public/index.html med i en full deploy (utan filargument) nar md5 skiljer -> /opt/audio-dmx-engine/public/.
 # Statisk fil som fastify laser fran disk per anrop: ingen omstart behovs, sa den raknas inte in i `todo`.
-pl = os.path.normpath(os.path.join(HERE, '..', 'public', 'index.html'))
-if os.path.exists(pl) and not EXPLICIT_FILES:
-    pd = open(pl, 'rb').read().replace(b'\r\n', b'\n'); rc, out, _ = run("md5sum /opt/audio-dmx-engine/public/index.html 2>/dev/null")
-    if out.split()[:1] != [hashlib.md5(pd).hexdigest()]:
-        with sf.open('/tmp/index.html', 'wb') as fh: fh.write(pd)
-        rc, out, _ = sudo(f"mkdir -p /opt/audio-dmx-engine/public && ([ -f /opt/audio-dmx-engine/public/index.html ] && cp /opt/audio-dmx-engine/public/index.html /opt/audio-dmx-engine/public/index.html.bak-{ts}; true) && cp /tmp/index.html /opt/audio-dmx-engine/public/index.html && chmod 644 /opt/audio-dmx-engine/public/index.html && echo ok")
-        print(f"public/index.html -> Pi:n ({len(pd)//1000} kB, ingen omstart kravs): {out.strip() or 'FEL'}")
-    else: print("public/index.html oforandrad pa Pi:n")
+# effektkartor.json (12-26): kartorna bakom info-knapparna i /setup, samma vag.
+for namn in ('index.html', 'effektkartor.json'):
+    pl = os.path.normpath(os.path.join(HERE, '..', 'public', namn)); pa_pi = f'/opt/audio-dmx-engine/public/{namn}'
+    if not os.path.exists(pl) or EXPLICIT_FILES: continue
+    pd = open(pl, 'rb').read().replace(b'\r\n', b'\n'); rc, out, _ = run(f"md5sum {pa_pi} 2>/dev/null")
+    if out.split()[:1] == [hashlib.md5(pd).hexdigest()]: print(f"public/{namn} oforandrad pa Pi:n"); continue
+    with sf.open(f'/tmp/{namn}', 'wb') as fh: fh.write(pd)
+    rc, out, _ = sudo(f"mkdir -p /opt/audio-dmx-engine/public && ([ -f {pa_pi} ] && cp {pa_pi} {pa_pi}.bak-{ts}; true) && cp /tmp/{namn} {pa_pi} && chmod 644 {pa_pi} && echo ok")
+    print(f"public/{namn} -> Pi:n ({len(pd)//1000} kB, ingen omstart kravs): {out.strip() or 'FEL'}")
 removed = []
 for pat in REMOVES:
     # [ -e ] fangar bade fil och katalog; en glob utan traff lamnas orord (mv far aldrig se monstret).

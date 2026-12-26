@@ -19,6 +19,9 @@ moments (`moment.ts`, `lab*.ts`) — all lamp physics lives only in `output.ts`,
 driven by each lamp's calibration `cfg.fixtures[i].cal` (`on`/`onR..onW`, `full`,
 `gamma`, `top`). New lamps = calibrate them, no code change.
 
+New or changed effect: redraw the maps behind the info buttons on `/setup` with `node tools/effektkartor/rita.mjs <dist> <recordings>`
+(writes `public/effektkartor.json`). An effect without a map still works; the page says that the map is missing.
+
 ## Asking for special fixtures
 
 Colour comes back as your return value. Everything else — strobe, blinder, UV,

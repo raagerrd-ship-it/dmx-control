@@ -88,6 +88,11 @@
     audio { width:100%; margin-top:8px; } summary { min-height:44px; line-height:44px; cursor:pointer; color:var(--dim); } #healthLogList { font:12px/1.5 ui-monospace,monospace; color:var(--dim); user-select:text; -webkit-user-select:text; overflow-wrap:anywhere; }
     /* effektlistan */
     .rotrow > button { flex:1; min-width:0; padding:8px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; } .rotrow small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .rotrow.playing b, .rotrow.selected b { color:var(--ok); } .rotrow b { font-weight:500; } .rotrow.playing b::after { content:" spelas"; font-size:12px; }
+    .rotrow.oppen small { display:block; } .rotrow .ikon { flex:none; width:44px; padding:0; text-align:center; background:none; color:var(--dim); } .rotrow.oppen .ikon { background:var(--lager); color:var(--fg); }
+    /* effektens karta (info-knappen): en rad per lampa, tiden åt höger, linjen skiljer ställningarna */
+    .karta { padding:2px 0 14px; } .karta > div { position:relative; height:128px; margin-left:18px; background:#000; } .karta img { display:block; width:100%; height:100%; image-rendering:pixelated; }
+    .karta > div::after { content:""; position:absolute; left:0; right:0; top:calc(50% - 1px); height:2px; background:#fff; } .karta i { position:absolute; left:-18px; width:12px; text-align:right; font:11px/16px system-ui; color:var(--dim); }
+    .karta p { display:flex; justify-content:space-between; gap:12px; margin:6px 0 0 18px; font-size:13px; color:var(--dim); }
     /* ställningens lampor */
     .stang2 { display:flex; flex-wrap:wrap; justify-content:space-around; gap:8px; margin:6px 0 14px; } .stang2 span { display:grid; justify-items:center; gap:6px; font-size:13px; } .stang2 button, .fasten b { border:0; border-radius:50%; background:#f8c05a; color:#1a1206; } .stang2 button { width:52px; height:52px; font:700 17px system-ui; cursor:pointer; }
     .prickar { display:flex; justify-content:center; gap:14px; margin:12px 0; } .prickar i { width:40px; height:40px; border-radius:50%; border:2px solid #45455a; display:grid; place-items:center; font-style:normal; font-weight:600; color:var(--dim); } .prickar .nu { border-color:var(--fg); color:var(--fg); } .prickar .gjord { background:var(--ok); border-color:var(--ok); color:var(--bg); }
@@ -185,7 +190,7 @@
         <div class="sl"><label for="lvlLookFade">Övertoning<output id="lvlLookFadeV">–</output></label><input type="range" min="0" max="2000" step="50" id="lvlLookFade"><small class="not">Mellan två effekter. Drop och minidrop slår alltid direkt.</small></div>
       </div>
       <div data-p="show" data-f="Effekter">
-        <p class="not"><span id="fxCount"></span> Tryck på namnet för att köra bara den.</p>
+        <p class="not"><span id="fxCount"></span> Tryck på namnet för att köra bara den, och på i för att se hur den lyser.</p>
         <div class="kn"><button id="fxAuto">Ljuset väljer själv</button></div>
         <div class="kn"><button id="fxAlla">Alla</button><button id="fxInga">Inga</button></div>
         <h3>Lugna</h3><div id="calmList"></div><h3>Fart</h3><div id="fastList"></div><h3>Full fart</h3><div id="fullList"></div>
@@ -536,11 +541,26 @@ function renderRotList(elId, list) {
   for (const [m, label, desc] of list) {
     const row = document.createElement("div");
     row.className = "rad rotrow"; row.dataset.mode = m;
-    row.innerHTML = `<button type="button"><b>${label}</b><small>${desc || ""}</small></button><input type="checkbox" aria-label="${label} i showen">`;
+    row.innerHTML = `<button type="button"><b>${label}</b><small>${desc || ""}</small></button><button type="button" class="ikon" aria-label="Visa hur ${label} lyser" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button><input type="checkbox" aria-label="${label} i showen">`;
     row.querySelector("button").onclick = () => { curMode = curMode === m ? "smart" : m; send({ type: "setMode", mode: curMode }); renderCategories(); };
+    row.querySelector(".ikon").onclick = () => visaKarta(row);
     row.querySelector("input").onchange = (e) => { curRotation[m] = e.target.checked; send({ type: "setRotation", mode: m, value: e.target.checked }); fxAntal(); };
     el.appendChild(row);
   }
+}
+/** Effektens karta under raden, en öppen åt gången. Bara en bild ur en fil på boxen (tools/effektkartor/rita.mjs): inget skickas till motorn. */
+let kartor = null;
+async function visaKarta(row) {
+  const stang = row.classList.contains("oppen");
+  document.querySelector(".karta")?.remove();
+  for (const r of rotRader) { r.classList.toggle("oppen", r === row && !stang); r.querySelector(".ikon").setAttribute("aria-expanded", String(r === row && !stang)); }
+  if (stang) return;
+  const el = document.createElement("div"); el.className = "karta"; row.after(el);
+  try { kartor ??= await fetch("/effektkartor.json").then((r) => r.json()); } catch { /* ingen kontakt: nästa tryck försöker igen */ }
+  const k = kartor?.[row.dataset.mode], tid = k && String(k.sek).replace(".", ",");
+  el.innerHTML = k ? `<div>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="top:${(n - 1) * 16}px">${n}</i>`).join("")}<img src="data:image/png;base64,${k.png}" alt="Åtta lampor under ${tid} sekunder"></div><p><span>Lampa 1 till 8 i ${k.parti}</span><span>${tid} s</span></p>`
+    : `<p>${kartor ? "Effekten har ingen karta än." : "Kartan gick inte att hämta. Tryck på i igen."}</p>`;
+  el.scrollIntoView({ block: "nearest" });
 }
 const fxAuto = document.getElementById("fxAuto");
 fxAuto.onclick = () => { curMode = "smart"; send({ type: "setMode", mode: "smart" }); renderCategories(); };
