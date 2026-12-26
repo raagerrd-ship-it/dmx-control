@@ -17,7 +17,7 @@ import { DropRegi } from "./dmxDropRegi.js";
 import { isBuildLook, isDropLook, LookFraga, LookVal } from "./dmxLookVal.js";
 import type { DmxInfo } from "./input.js";
 import type { DirigentBlock } from "./motor.js";
-import { testlage } from "./output.js";
+import { testlage } from "./testlagen.js";
 
 /** Säker takt: låset har hållit så här länge (ms) med tempot inom andelen. Släpper direkt. */
 export const TAKT_SAKER = { ms: 2000, andel: 0.05 };

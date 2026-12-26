@@ -8,9 +8,9 @@
  *   KALIBRERINGEN    calibrate: tändpunkt+1 .. lampans tak, dimmern konstant (sektionstaket och rampen är effektens sedan steg 10)
  *   GOLV OCH TAK     ägarens två rattar (12-02, cfg.utGolv/utTak): inom lampans kalibrerade område mappas en tänd kanal om till
  *                    golvet..taket (i samma räkning som kalibreringen). Släckt förblir släckt: vad som lyser är effektens sak.
- *   RÖKMASKINEN      RokMaskin: maskinens gränser (längsta puff, paus, hunger-pausen, ledig, värmebudget, uppvärmning, på/av) och
+ *   RÖKMASKINEN      rokmaskin.ts: maskinens gränser (längsta puff, paus, hunger-pausen, ledig, värmebudget, uppvärmning, på/av) och
  *                    rökkanalen. BESLUTET om när det ska röka (knipporna) ligger i rok.ts och kommer hit i ljuset (rokVill/rokNara).
- *   TESTLÄGEN        identifiera, kalibrering, stegtest, walk-test (rå DMX förbi showen)
+ *   TESTLÄGEN        testlagen.ts: identifiera, kalibrering, stegtest, walk-test (rå DMX förbi showen)
  *   SÄNDNINGEN       sandare.send (index.ts: DmxSender; bänken: universumet tillbaka)
  * Reservvägen (ljudet borta: tona ner sista ramen) ligger kvar i ramen (index.ts), utanför kedjan, som lotus mic-safe-mode.
  * keepLit, lampLevel, lampFadeK och sameLight är lampans kalibrering som effekten och heartbeat frågar om (de ligger här, anropen där).
@@ -30,11 +30,11 @@
 import type { EngineConfig, FixtureConfig } from "../config.js";
 import { fixtureRoles } from "../config.js";
 import { doubleFields } from "../doubleFields.js";
-import { isLogOn } from "../quiet.js";
-import { KNIPPOR, MASKIN, SPARR, RK, rokNamn } from "../rok.js";
 import type { DmxLjus } from "../effects.js";
 import type { DmxInfo } from "./input.js";
 import type { OutputBlock } from "./motor.js";
+import { nollstallDrift, RokMaskin, type FogStatus } from "./rokmaskin.js";
+import { testa } from "./testlagen.js";
 
 /** Specialsignaler som inte är färg: rök, UV, blinder osv. Motorn sätter dem,
  *  output-tjänsten placerar dem på rätt kanal. */
@@ -240,7 +240,7 @@ export class FixtureOutput {
     }
   }
 
-  /** Rökkanalen (beslutet bor i rok.ts, maskinens gränser i RokMaskin nedan). */
+  /** Rökkanalen (beslutet bor i rok.ts, maskinens gränser i rokmaskin.ts). */
   writeFog(u: Uint8Array, address: number, level: number): void {
     const ch = address - 1;
     if (ch >= 0 && ch < 512) u[ch] = Math.max(0, Math.min(255, (level + 0.5) | 0));
@@ -297,99 +297,6 @@ const onOf = (c: NonNullable<FixtureConfig["cal"]>, kind: number, on: number): n
   (kind === K_R ? c.onR : kind === K_G ? c.onG : kind === K_B ? c.onB : c.onW) ?? on;
 const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x;
 
-/* ─────────────────────────────── RÖKMASKINEN (ritningen steg 6) ─────────────────────────────── */
-
-/** Maskinens tidsgränser och värmeskydd (flyttade ordagrant ur rok.ts 11-30). */
-const HUNGER_MS = 300000;   // HUNGER-PAUSEN: minidrop/refräng får röka först när maskinen stått still 5 min (ägaren i ladan 10-04: "har rökmaskinen inte kört på kanske 5 min, gör det enklare att köra en puff"), räknat tidigast från motorstart
-const VARME_MAX = 45000;    // VARMEBUDGET: databladet säger 40–50 s sprutning i sträck
-const VARME_ATER = 0.15;    // vila dränerar 15 % av realtid
-
-/** RÖKMASKINENS GRÄNSER (ritningen steg 6, ägaren 11-30: "samma för röken i output, så är det ju bara kalibrering, tex tidsgränser mm").
- *  Beslutet (rok.ts) lämnar vilka knippor som vill röka den här rutan (vill) och vilka vars anledning finns (nara: bara spärrar
- *  saknas). Maskinen håller sina egna nycklar: HUNGER (5 min sedan förra puffen), PAUS (cooldownMs), LEDIG (ingen puff pågår),
- *  VARMEBUDGET (puffen ryms i värmekontot). Den första önskade knippan vars maskinnycklar hålls startar en puff (burstMs lång,
- *  nödstopp vid VARME_MAX). Uppvärmningen är ingen nyckel: bara klockan för UI:t (warmStartMs). Koden är ordagrant den som låg i
- *  rok.ts Rok.step; nycklarna och knippornas ordning är desamma, så puffarna och loggraderna blir desamma. */
-export class RokMaskin {
-  /** Rutans klocka och steg (ms) via fält, inte argument (decimaltal som argument packas in varje ruta, se calMaster). */
-  now = 0.5; dt = 0.5;          // now = performance.now(): gränserna får inte flytta sig när väggklockan ställs om (ingen RTC på boxen)
-  vagg = 0.5;                   // väggklockan (Date.now()), bara för fog.warmStartMs som sparas på disk
-  private until = 0;            // pågående puff till (ms)
-  private last = -1e9;          // senaste puffens start
-  private start = performance.now();   // motorstart: hungern räknas tidigast härifrån
-  private heat = 0;             // värmekonto (ms)
-  private on = false;           // maskinen var påslagen förra rutan
-  private nej = -1;             // senast loggade nekande (en loggrad per ändring)
-
-  /** EN RUTA: sant = maskinen sprutar. vill/nara = beslutets knippor (bit i = KNIPPOR[i], rok.ts). */
-  step(fog: NonNullable<EngineConfig["fog"]>, vill: number, nara: number): boolean {
-    const now = this.now, dt = this.dt;
-    if (!fog.enabled) {
-      if (this.on) { this.on = false; fog.warmStartMs = 0; this.until = 0; }   // avstängd: glöm uppvärmningen och släpp pågående puff, annars fastnar rök-kanalen tänd
-      return false;
-    }
-    if (!this.on) { this.on = true; if (!fog.warmStartMs) fog.warmStartMs = this.vagg; }   // påslagen: uppvärmningsklockan startar (bara om den saknas, så en omstart ärver den riktiga påslagstiden)
-    const spraying = now < this.until;
-    if (spraying) { this.heat += dt; fog.sprayMs = (fog.sprayMs ?? 0) + dt; }   // drifträknare (vätska + värmearbete)
-    else this.heat = Math.max(0, this.heat - dt * VARME_ATER);
-    if (spraying && this.heat >= VARME_MAX) this.until = 0;   // nödstopp
-    const held = (now - Math.max(this.last, this.start) > HUNGER_MS ? 1 << RK.HUNGER : 0)   // HUNGER       ingen puff på 5 min (räknat tidigast från motorstart)
-      | (now - this.last > fog.cooldownMs ? 1 << RK.PAUS : 0)                             // PAUS         längre än cooldownMs sedan förra puffen startade
-      | (!spraying ? 1 << RK.LEDIG : 0)                                                   // LEDIG        ingen puff pågår
-      | (this.heat + fog.burstMs <= VARME_MAX ? 1 << RK.VARMEBUDGET : 0);                 // VARMEBUDGET  puffen ryms i värmekontot
-    let door = -1, fall = -1;   // fall = första knippan där bara spärrar saknas
-    for (let i = 0; i < KNIPPOR.length && door < 0; i++) {
-      const mm = KNIPPOR[i].n & MASKIN & ~held;   // maskinens nycklar som saknas
-      if ((vill >> i) & 1 && mm === 0) door = i; else if (fall < 0 && (nara >> i) & 1 && (mm & ~SPARR) === 0) fall = i;
-    }
-    if (door >= 0) {
-      this.until = now + fog.burstMs; this.last = now; fog.bursts = (fog.bursts ?? 0) + 1;
-      if (isLogOn()) console.log(`[rok] knippa ${KNIPPOR[door].namn}: ${rokNamn(KNIPPOR[door].n)}`);
-    }
-    // Loggens saknade nycklar: beslutets spärr (EJ STUND, den enda spärren i beslutet) när knippan inte var önskad, och maskinens.
-    const fn = fall >= 0 ? KNIPPOR[fall].n : 0, miss = fall >= 0 ? ((vill >> fall) & 1 ? 0 : fn & ~MASKIN & SPARR) | (fn & MASKIN & ~held) : 0;
-    const nej = door < 0 && fall >= 0 ? fall * 2048 + miss : -1;
-    if (nej !== this.nej) {
-      this.nej = nej;
-      if (nej >= 0 && isLogOn()) console.log(`[rok] ${KNIPPOR[fall].namn} föll på ${rokNamn(miss)}`);
-    }
-    return now < this.until;
-  }
-
-  /** BLACKOUT/TESTLÄGE: pågående puff avbryts (den återupptas inte), värmekontot vilar. */
-  avbryt(dtMs: number): void { this.until = 0; this.heat = Math.max(0, this.heat - dtMs * VARME_ATER); }
-
-  /** För UI:t: sprutar maskinen nu, och värmekontot 0..1. */
-  state(nowMs: number): { spraying: boolean; heat: number } {
-    return { spraying: nowMs < this.until, heat: Math.min(1, this.heat / VARME_MAX) };
-  }
-}
-
-/** Rökmaskinens tillstånd, för UI:t. */
-export interface FogStatus {
-  /** heating = uppvärmningsklockan går, ready = redo, spraying = puff pågår. */
-  state: "heating" | "ready" | "spraying";
-  warmLeftMs: number;   // kvar av uppvärmningen (0 när klar)
-  heat: number;         // termisk budget som är förbrukad, 0..1
-  sprayMs: number;      // ackumulerad röktid sedan service
-  bursts: number;       // antal puffar sedan service
-  /** Namnet på en armatur vars kanaler rök-adressen krockar med, annars null. */
-  conflict: string | null;
-}
-
-/* ─────────────────────────────── TESTLÄGEN (ritningen steg 6) ─────────────────────────────── */
-
-/** Vilket testläge som är på (0 = inget; 1 identifiera, 2 kalibrering, 3 stegtest, 4 walk-test). Effekten frågar här och går ut
- *  före showen (som förr: render returnerade före lamporna), output kör testet. */
-export function testlage(cfg: EngineConfig): number {
-  const n = cfg.fixtures.length, id = cfg.identify, ct = cfg.calTest, lt = cfg.levelTest, wt = cfg.walkTest;
-  if (id && id.index >= 0 && id.index < n) return 1;
-  if (ct && ct.index >= 0 && ct.index < n) return 2;
-  if (lt && lt.values.length) return 3;
-  if (wt && wt.index >= 0 && wt.index < n && wt.channel >= 0) return 4;
-  return 0;
-}
-
 /** Sändaren: DmxSender i index.ts (send(universum, antal kanaler)), i bänken en som tar emot universumet. */
 export interface DmxSandare { send(universe: Uint8Array, slots: number): void }
 
@@ -420,7 +327,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       this.guard.nollstall(); this.rok.avbryt(info.dt * 1000);
       if (cfg.fogTrigger) cfg.fogTrigger = false;   // "Rök nu" gäller nu, inte när läget släpps
     }
-    if (ljus.lage === 2) this.testa(u);           // testläge: rå DMX förbi showen
+    if (ljus.lage === 2) testa(u, cfg, fix);         // testläge: rå DMX förbi showen
     else if (ljus.lage === 0) {                   // lamporna (lage 1 = blackout: mörkt)
       const guard = this.guard, rgb = ljus.rgb, svart = ljus.svart, specialty = ljus.specialty;
       guard.tune(ljus.dt);
@@ -438,12 +345,8 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
       fix.build(cfg.fixtures);
       // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
-      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop; {   // GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter golvet och taket, moment.ts STUND_GOLV_TAK) nås på högst 2,5 s, som stundernas
-        // övertoning - ljuset hoppar inte. Stilla värden = exakt cfg:s tal.
-        const g = cfg.utGolv ?? 0, t = cfg.utTak ?? 1, st = ljus.dt / 2.5;
-        this.golvNu = this.golvNu < 0 || Math.abs(g - this.golvNu) <= st ? g : this.golvNu + (g > this.golvNu ? st : -st);
-        this.takNu = this.takNu < 0 || Math.abs(t - this.takNu) <= st ? t : this.takNu + (t > this.takNu ? st : -st);
-        fix.calGolv = this.golvNu; fix.calTak = this.takNu; }
+      fix.calMaster = cfg.master ?? 1; fix.calNow = ljus.nu; fix.calDrop = ljus.drop;
+      this.glidGolvTak(ljus.dt);
       fix.calibrate(u, cfg.fixtures);
       // RÖKEN: beslutet kom i ljuset (rok.ts), maskinens gränser här, sist i universumet (vinner över en lampa på samma adress).
       const fog = cfg.fog;
@@ -458,100 +361,16 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     this.efter(u);
   }
 
-  /** TESTLÄGEN (identifiera, kalibrering, stegtest, walk-test): förbi show/VU/kalibrering (ordagrant ur effects.ts renderTestModes). */
-  private testa(universe: Uint8Array): void {
-    const cfg = this.cfg, t = testlage(cfg);
-    if (t === 1) {
-      const id = cfg.identify!;
-      this.fix.build(cfg.fixtures);   // lampan kan vara ny eller ha fått ny adress sedan senaste showrutan
-      this.fix.writeFixture(universe, cfg.fixtures[id.index], [1, 1, 1], 1);
-      return;
-    }
-
-    // Kalibrerings-test: tvinga MÅL-lampan till ett RÅTT DMX-värde på ljuskanalerna
-    // (bypassar show, VU och cal-remap) så exakt tänd/släck-punkt kan hittas för
-    // hand. Övriga lampor släckta. Transient — sätts från /setup-slidern.
-    if (t === 2) {
-      const ct = cfg.calTest!;
-      const cf = cfg.fixtures[ct.index];
-      const roles = fixtureRoles(cf);
-      const cbase = cf.address - 1;
-      const val = Math.max(0, Math.min(255, Math.round(ct.value)));
-      const chSel = ct.channel ?? "all";   // vilken färg testet driver (kalibrera per färg)
-      for (let i = 0; i < roles.length; i++) {
-        const role = roles[i];
-        if (role !== "r" && role !== "g" && role !== "b" && role !== "w" && role !== "dim") continue;
-        const ch = cbase + i;
-        if (ch < 0 || ch >= 512) continue;
-        // Driv bara vald färg (all = alla lika). dim = enfärgs-dimmer → alltid.
-        // full = FULLPUNKT: vitt (färgerna på 255) och DIM = reglaget; lampa utan DIM: färgerna = reglaget.
-        if (chSel === "full") universe[ch] = role === "dim" || !roles.includes("dim") ? val : 255;
-        else universe[ch] = (chSel === "all" || role === chSel || role === "dim") ? val : 0;
-      }
-      return;
-    }
-
-    // STEGTEST (ladan 10-01): alla lampor samtidigt, DIM = values[i], vald farg pa 255 (lampa utan DIM: fargen = values[i]).
-    // Raa DMX-varden forbi show/VU/kalibrering - for att mata lampornas ljuskurva med ogat.
-    if (t === 3) {
-      const lt = cfg.levelTest!;
-      universe.fill(0);
-      const chSel = lt.channel ?? "all";
-      for (let f = 0; f < cfg.fixtures.length; f++) {
-        const fx = cfg.fixtures[f]; const roles = fixtureRoles(fx); const base = fx.address - 1;
-        const v = Math.max(0, Math.min(255, Math.round(lt.values[Math.min(f, lt.values.length - 1)])));
-        const hasDim = roles.includes("dim");
-        for (let i = 0; i < roles.length; i++) {
-          const role = roles[i]; const ch = base + i; if (ch < 0 || ch >= 512) continue;
-          if (role === "dim") universe[ch] = v;
-          else if (role === "r" || role === "g" || role === "b" || role === "w") { const cv = lt.colorValues ? lt.colorValues[Math.min(f, lt.colorValues.length - 1)] : 255; universe[ch] = (chSel === "all" || role === chSel) ? (hasDim ? cv : v) : 0; }
-        }
-      }
-      return;
-    }
-
-    // Walk-test: tänd EN rå DMX-kanal på mål-fixturen till 255 (allt annat 0)
-    // så användaren kan avgöra vad kanalen gör och gissa 3/4/7-kanals-preset.
-    if (t === 4) {
-      const wt = cfg.walkTest!;
-      const wf = cfg.fixtures[wt.index];
-      const ch = (wf.address - 1) + wt.channel;
-      if (ch >= 0 && ch < 512) universe[ch] = 255;
-    }
+  /** GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter golvet och taket, moment.ts STUND_RATTAR) nås
+   *  på högst 2,5 s, som stundernas övertoning - ljuset hoppar inte. Stilla värden = exakt cfg:s tal. */
+  private glidGolvTak(dtSec: number): void {
+    const g = this.cfg.utGolv ?? 0, t = this.cfg.utTak ?? 1, st = dtSec / 2.5;
+    this.golvNu = this.golvNu < 0 || Math.abs(g - this.golvNu) <= st ? g : this.golvNu + (g > this.golvNu ? st : -st);
+    this.takNu = this.takNu < 0 || Math.abs(t - this.takNu) <= st ? t : this.takNu + (t > this.takNu ? st : -st);
+    this.fix.calGolv = this.golvNu; this.fix.calTak = this.takNu;
   }
 
-  /** Rökmaskinens tillstånd för UI:t. null = inte ansluten. (Flyttat ur effects.ts.) */
-  getFogStatus(): FogStatus | null {
-    const fog = this.cfg.fog;
-    if (!fog?.enabled) return null;
-    const now = Date.now();
-    const warmLeftMs = fog.warmStartMs ? Math.max(0, (fog.warmupMs ?? 600000) - (now - fog.warmStartMs)) : 0, rs = this.rok.state(performance.now());
-    // ADRESSKROCK. Rök-kanalen skrivs SIST i universumet (efter ballistiken, för
-    // att få instant på/av) → den VINNER över en armatur som delar adressen, och
-    // lampan slocknar utan förklaring. Vi flyttar den INTE automatiskt: ett tyst
-    // adressbyte är värre än problemet, för då stämmer inte DIP-switcharna längre.
-    // Vi säger till och låter ägaren välja.
-    let conflict: string | null = null;
-    for (const fx of this.cfg.fixtures) {
-      const top = fx.address + fixtureRoles(fx).length - 1;
-      if (fog.address >= fx.address && fog.address <= top) { conflict = fx.name; break; }
-    }
-    return {
-      conflict,
-      state: rs.spraying ? "spraying" : warmLeftMs > 0 ? "heating" : "ready",
-      warmLeftMs,
-      heat: rs.heat,
-      sprayMs: fog.sprayMs ?? 0,
-      bursts: fog.bursts ?? 0,
-    };
-  }
-
-  /** Nollställ drifträknarna efter underhåll (påfylld tank / rengöring). */
-  resetFogService(): void {
-    const fog = this.cfg.fog;
-    if (!fog) return;
-    fog.sprayMs = 0;
-    fog.bursts = 0;
-    fog.serviceAtMs = Date.now();
-  }
+  /** För sidan: rökmaskinens läge, och nollställda drifträknare efter underhåll. */
+  getFogStatus(): FogStatus | null { return this.rok.status(this.cfg); }
+  resetFogService(): void { nollstallDrift(this.cfg); }
 }

@@ -6,7 +6,8 @@
 import { isLogOn } from "./quiet.js";
 import type { ChannelRole, EngineConfig, Mode } from "./config.js";
 import { antalLampor } from "./config.js";
-import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, testlage, type SpecialtyValues } from "./kedjan/output.js";   // frågor om lampans ljus, och testlägena
+import { lampLevel, lampShare, lampTakDmx, lampOnDmx, sameLight, type SpecialtyValues } from "./kedjan/output.js";   // frågor om lampans ljus
+import { testlage } from "./kedjan/testlagen.js";
 import { Rok } from "./rok.js";   // rökbeslutet
 import { SILENCE_LEVEL, BASS_SPAN_DB, type Frame } from "./analyser.js";
 import { Energi, B_SPAN_DB } from "./kedjan/energi.js";

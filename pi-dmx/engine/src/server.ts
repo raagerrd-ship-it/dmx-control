@@ -13,7 +13,7 @@ import fastifyWebsocket from "@fastify/websocket";
 import { fileURLToPath } from "node:url";
 import type { EngineConfig, Mode } from "./config.js";
 import { PLATS_CM, STALLNING_LUCKA_CM } from "./config.js";
-import type { FogStatus } from "./kedjan/output.js";
+import type { FogStatus } from "./kedjan/rokmaskin.js";
 import type { Frame } from "./analyser.js";
 import { EFFECT_META } from "./effects/registry.js";
 import { logHealth } from "./healthLog.js";
