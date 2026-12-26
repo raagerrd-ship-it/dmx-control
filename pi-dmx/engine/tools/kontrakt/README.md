@@ -13,6 +13,8 @@ Sista raden är `ALLT GRÖNT` (slutkod 0) eller `RÖTT: lägg inte ut` (slutkod 
 | `minne.mjs` | Varje effekt börjar likadant om den spelade ett starkt parti för 20 min sedan som om den aldrig spelat. Rött: effekten har variabler utanför `render` som inte nollas i dess `nolla()`. Vilken lampa som står på tur får skilja i Virvel, Sångaren, Sökljuset och Minnet (`TUR`). |
 | `../analysatorprov/` | Takten och droppen i ägarens inspelningar, mot den analysator som senast godkändes. Tar drygt 3 min när analysatorn ändrats, annars 0 s. |
 | `rok.mjs` | Hela kedjan från dirigent till output, och reservticken i `index.js`. Rökkanalen är 0 i blackout, testlägen och reservticken, stunderna röker inte av sig själva, och riggen blir aldrig mer än 12 DMX-steg ljusare efter ett släpp än utan mörkret. |
+| `server.mjs` | Sidans server: varje rutt och varje meddelande, som ägare och som gäst, mot `server.facit.txt`. En ändring som är menad: kör med `--skriv` och läs skillnaden i git innan den sparas. |
+| `helmotor.mjs` | Hela `index.js` i realtid med låtsat ljudkort, låtsade knappar och låtsad hjälpare: ljus av ljud, mörkt utan ljud, knapp, vred och sidans reglage, och att stoppet sparar och släcker. |
 | `hjalpare.mjs` | Den riktiga `dmx-helper/main.c`, byggd med MSVC: 512 nollor när motorn dödas, hänger sig eller stoppas, och när hjälparen stoppas. UART:en, realtiden och ARM provas inte. |
 
 **KÄNT** är ett fel som väntar på ägarens ord. Det skrivs ut varje gång men stoppar inte. Ta bort raden i `KANDA` när felet är rättat.

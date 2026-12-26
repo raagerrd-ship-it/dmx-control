@@ -151,6 +151,7 @@ const serverDeps = {
   cycleMode: () => { nastaLage(cfg); andrat(); return cfg.mode; },
   onConfigChanged: () => {
     scheduleSave(cfg);
+    knappar?.synkaVredet();   // nästa vridning fortsätter från sidans reglage
     ram.slots = slotsFor();
   },
 };
