@@ -34,7 +34,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   breathe:   { punch: 0.10, bass: 0.55, bright: 0.20, beat: 0.20 },   // andas med sektionsenergin
   aurora:    { punch: 0.10, bass: 0.20, bright: 0.80, beat: 0.10 },   // klangdrivet skimmer
   mono:      { punch: 0.20, bass: 0.60, bright: 0.20, beat: 0.10 },   // eld/glöd, varm
-  airglow:   { punch: 0.10, bass: 0.10, bright: 0.90, beat: 0.10 },   // luftig shimmer
   twin:      { punch: 0.15, bass: 0.35, bright: 0.35, beat: 0.70 },   // taktlast vaxelsang
   // ── Fart: flödande/rytmiska ──
   wave:      { punch: 0.30, bass: 0.40, bright: 0.60, beat: 0.30 },
