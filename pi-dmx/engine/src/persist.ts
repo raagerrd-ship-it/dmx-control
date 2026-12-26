@@ -3,27 +3,62 @@
  * fixture changes survive reboots. Debounced saves — no thrashing when the
  * user drags sliders.
  *
- * CRASH-SAFE for a rental unit: writes are atomic (temp file + rename) so a
+ * CRASH-SAFE for a rental unit: writes are atomic (temp file, fsync, rename) so a
  * power cut mid-save can never leave a truncated/corrupt config that would
  * drop the fixture addresses. The previous good config is kept as `.bak`, and
  * load falls back main → bak → defaults if the live file is missing/corrupt.
  */
 
-import { readFile, writeFile, mkdir, rename, copyFile } from "node:fs/promises";
+import { readFile, open, mkdir, rename, copyFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { EngineConfig } from "./config.js";
 import { defaultConfig, lamporForst } from "./config.js";
 
 export const CONFIG_PATH = process.env.CONFIG_PATH ?? "/var/lib/audio-dmx-engine/config.json";
 
-/** Parse + shallow-merge over defaults. Returns null if invalid (bad JSON or
+type Falt = Record<string, unknown>;
+const sort = (v: unknown): string => Array.isArray(v) ? "lista" : v === null ? "null" : typeof v;
+const arObjekt = (v: unknown): v is Falt => sort(v) === "object";
+const heltal = (...v: unknown[]): boolean => v.every(Number.isInteger);
+
+/** Fält i en inläst fil som har fel sort: fel typ mot standardvärdet, även ett steg ner (audio.rate, fog.address), eller ett ben som inte går
+ *  att läsa. Saknade fält är inga fel. */
+export function trasigaFalt(c: Falt): string[] {
+  const ut: string[] = [];
+  for (const [k, std] of Object.entries(defaultConfig)) {
+    const v = c[k];
+    if (v === undefined || std === null || (k === "modeButton" && v === null)) continue;
+    if (sort(v) !== sort(std)) ut.push(k);
+    else if (arObjekt(std) && arObjekt(v)) for (const [k2, s2] of Object.entries(std)) if (v[k2] !== undefined && sort(v[k2]) !== sort(s2)) ut.push(`${k}.${k2}`);
+  }
+  const ben = (v: unknown, ...namn: string[]) => arObjekt(v) && typeof v.chip === "string" && heltal(...namn.map((n) => v[n]));
+  if (c.modeButton && !ut.some((f) => f.startsWith("modeButton")) && !ben(c.modeButton, "line")) ut.push("modeButton");
+  if (c.intensityKnob && !ben(c.intensityKnob, "clk", "dt")) ut.push("intensityKnob");
+  if (c.momentButtons && !(Array.isArray(c.momentButtons) && c.momentButtons.every((b) => ben(b, "line")))) ut.push("momentButtons");
+  return ut;
+}
+
+/** Standardvärden där filen saknar något eller har fel sort: motorn ska alltid starta. Rotationens lista fylls inte på, den är ägarens. */
+function medStandard(stored: Falt): EngineConfig {
+  const std = structuredClone(defaultConfig) as unknown as Falt, c = { ...stored };
+  const fel = trasigaFalt(c);
+  if (fel.length) console.error(`[persist] trasiga fält, standard i stället: ${fel.join(", ")}`);
+  for (const f of fel) {
+    const [k, k2] = f.split(".");
+    if (k2) { c[k] = { ...(c[k] as Falt) }; delete (c[k] as Falt)[k2]; } else delete c[k];
+  }
+  for (const k of ["audio", "fft", "detection", "fog"]) if (c[k]) c[k] = { ...(std[k] as Falt), ...(c[k] as Falt) };
+  return { ...std, ...c } as unknown as EngineConfig;
+}
+
+/** Parse + merge over defaults. Returns null if invalid (bad JSON or
  *  no fixtures array — a config missing its fixtures is treated as corrupt so
  *  we fall back to the backup instead of silently losing the addresses). */
 function tryParse(raw: string): EngineConfig | null {
   try {
     const stored = JSON.parse(raw);
-    const cfg = { ...structuredClone(defaultConfig), ...stored } as EngineConfig;
-    if (!Array.isArray(cfg.fixtures)) return null;
+    if (!arObjekt(stored) || (stored.fixtures !== undefined && !Array.isArray(stored.fixtures))) return null;
+    const cfg = medStandard(stored);
     cfg.fixtures = lamporForst(cfg.fixtures);
     return cfg;
   } catch {
@@ -66,7 +101,8 @@ async function skriv(path: string, innehall: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const data = JSON.stringify(innehall, null, 2);
   const tmp = `${path}.${process.pid}.${++saveSeq}.tmp`;
-  await writeFile(tmp, data, "utf8");
+  const f = await open(tmp, "w");
+  try { await f.writeFile(data, "utf8"); await f.sync(); } finally { await f.close(); }   // på kortet före bytet, annars kan ett strömavbrott ge en tom fil
   await copyFile(path, `${path}.bak`).catch(() => {});   // first save has no prior — ignore
   await rename(tmp, path);
 }

@@ -3,9 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { spawn } from "node:child_process";
 import { copyFileSync } from "node:fs";
 import type { EngineConfig } from "./config.js";
-import { defaultConfig } from "./config.js";
 import { logHealth } from "./healthLog.js";
-import { CONFIG_PATH, ersattConfig, lasSparning, slappSparning, utanOvergaende } from "./persist.js";
+import { CONFIG_PATH, ersattConfig, lasSparning, slappSparning, trasigaFalt, utanOvergaende } from "./persist.js";
 import { MAX_ENHETER, sanitizeFixtures } from "./webbLampor.js";
 import { PKG_VERSION } from "./version.js";
 
@@ -51,9 +50,8 @@ export function configRutter(app: FastifyInstance, cfg: EngineConfig): void {
     // Samma kontroll som när lamporna sparas från sidan, och varje känt fält ska ha rätt sort: motorn startar om på filen.
     const lampor = sanitizeFixtures(incoming.fixtures);
     if (!lampor) return reply.code(400).send({ error: `en enhet i filen är trasig, eller så är de fler än ${MAX_ENHETER}` });
-    const sort = (v: unknown) => Array.isArray(v) ? "lista" : v === null ? "null" : typeof v;
-    const trasigt = Object.entries(defaultConfig).find(([k, v]) => v !== null && k in incoming && !(k === "modeButton" && incoming[k] === null) && sort(incoming[k]) !== sort(v));
-    if (trasigt) return reply.code(400).send({ error: `fältet ${trasigt[0]} i filen är trasigt` });
+    const [trasigt] = trasigaFalt(incoming);
+    if (trasigt) return reply.code(400).send({ error: `fältet ${trasigt} i filen är trasigt` });
     incoming.fixtures = lampor;
     try {
       // Behåll nuvarande som .import-<ts>-backup ifall användaren ångrar sig.
