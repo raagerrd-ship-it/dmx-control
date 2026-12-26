@@ -9,7 +9,7 @@ import { doubleFields } from "../doubleFields.js";
 import { FIT, fitDistance, fitScore } from "../effects/fit.js";
 import { EFFECT_MAP, TIER, TOGGLE_POOL, meetsRequirements, sectionPool } from "../effects/registry.js";
 
-const BUILD_LOOKS: Mode[] = ['upptakt', 'nedrakning', 'fyllning', 'pingpong', 'virvel', 'gryning', 'flod', 'siren', 'stjarnor', 'hiss'];
+const BUILD_LOOKS: Mode[] = ['nedrakning', 'fyllning', 'pingpong', 'virvel', 'gryning', 'flod', 'siren', 'stjarnor', 'hiss'];
 /** Tänder få lampor: aldrig i refrängen. */
 const SPARSAM: Mode[] = ['basgang', 'chase', 'eko', 'vidga', 'varannan', 'nedrakning', 'eq'];
 /** Glesa refränglooker: aldrig efter ett drop eller i full fart. */
