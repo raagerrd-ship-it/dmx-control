@@ -27,7 +27,6 @@ import { drumkit } from "./drumkit.js";
 import { split } from "./split.js";
 import { duel } from "./duel.js";
 import { airglow } from "./airglow.js";
-import { drift } from "./drift.js";
 import { pendel } from "./pendel.js";
 import { viska } from "./viska.js";
 import { backbeat } from "./backbeat.js";
@@ -96,7 +95,7 @@ export const EFFECTS: EffectDef[] = [
   eq, gallop, twin, ripple, drumkit, split,
   duel, airglow,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
+  pendel, viska, backbeat, tick, stege, eko, hjarta,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
@@ -150,7 +149,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   chase:    ["laser"],
   aurora:   ["hazer", "uv"],
   wave:     ["hazer"],
-  drift:    ["hazer", "uv"],
   airglow:  ["uv"],
   viska:    ["uv"],
   pulse:    ["hazer"],
@@ -240,7 +238,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   // Luft/diskant-effekter → kräver diskant
   airglow:  { needsBright: 0.40 },
   viska:    { needsBright: 0.35 },
-  drift:    { needsBright: 0.30 },
   aurora:   { needsBright: 0.30 },
   // Rytm-effekter → kräver en hyfsat tydlig takt
   ripple:   { needsBeat: 0.35 },
