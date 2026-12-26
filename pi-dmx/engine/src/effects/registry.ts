@@ -53,33 +53,16 @@ import { linjalen } from "./linjalen.js";
 
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
-  drops, party, chase, wave, breathe, snap, mono,
-  eq, gallop, drumkit,
-  // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  backbeat, eko,
-  varannan,
-  // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
-  vagbrytare, nedrakning, fyllning,
+  // Refräng
+  drops, party, snap, gallop, drumkit, vagbrytare, kickregn, tryckvag, dansparet, minnet,
+  // Vers
+  chase, wave, eko, varannan, backbeat, vidga, sopa, pump, kaskad, eq, linjalen,
+  // Intro och break
+  breathe, mono, ankomst, startskott, blixtnedslag, sangare, sokljus, glesna, morkerslag, urladdning,
+  // Uppbyggnad
+  nedrakning, fyllning, siren, stjarnor, hiss,
   // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
   // fullt på varje slag utan att följa energin.
-  sopa,
-  // Effekter som läser analysatorns egna signaler: förvarning (expectHighInMs), basgång (basnoter), tyngdlyft (levelVsHighDb),
-  // frasräknare (sectionBars).
-  // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
-  vidga,
-  // En effekt per ruta i tier x sektion.
-  ankomst, kickregn,
-  // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
-  startskott, siren,
-  // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
-  stjarnor, kaskad, glesna, blixtnedslag, pump, hiss, morkerslag, urladdning,
-  // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
-  // med passform bas >= 0,6, punch >= 0,75, beat >= 0,8 (se bassStrong i effects.ts).
-  tryckvag,
-  // Ägarens favoriter (se ovan)
-  sangare, dansparet, minnet, sokljus,
-  // Åtta lampor (ägaren i ladan: "vers effekt ... den är snygg")
-  linjalen,
   // PLACERINGEN (ägaren: "lägg även till nya som kan dra nytta av placering"): läser högtalarnas avstånd, läget och grannarna
   ljudvag, mote, grannar,
 ];
@@ -178,7 +161,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   ljudvag:  { needsPunch: 0.35, needsBeat: 0.35 },
   mote:     { needsBeat: 0.35 },
   grannar:  { needsBeat: 0.35 },
-  // Bas-effekter → kräver låg-end
   // Luft/diskant-effekter → kräver diskant
   // Rytm-effekter → kräver en hyfsat tydlig takt
   eko:      { needsBeat: 0.35 },

@@ -39,7 +39,7 @@ npm run build          # tsc, output in dist/
 # Run the whole chain over the bundled 74 s recording (about 3 s):
 node tools/dmxDump.mjs "$PWD/dist" warmup/warmup.wav 30
 # Lock one effect:
-DUMP_MODE=tick node tools/dmxDump.mjs "$PWD/dist" warmup/warmup.wav 30
+DUMP_MODE=mote node tools/dmxDump.mjs "$PWD/dist" warmup/warmup.wav 30
 ```
 
 `dmxDump` prints one checksum and one light sum per lamp. The same code and the same recording give
@@ -59,7 +59,7 @@ Three edits, all in `pi-dmx/engine/src/`:
 2. Import it and add it to `EFFECTS` in `effects/registry.ts`.
 3. Add its key to the `Mode` union in `config.ts`.
 
-Copy `effects/tick.ts` as a template. The full list of fields and tags is in
+Copy `effects/mote.ts` as a template. The full list of fields and tags is in
 [pi-dmx/docs/EXTENDING.md](pi-dmx/docs/EXTENDING.md).
 
 ## Rules that are easy to break
