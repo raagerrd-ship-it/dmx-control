@@ -150,7 +150,7 @@ const MEDDELANDEN: Record<string, Gor> = {
   fogNow(_msg, { cfg }) { cfg.fogTrigger = true; },            // engångs-puff (motorn nollställer flaggan)
   fogService(_msg, deps) { deps.resetFogService(); },          // tank påfylld / rengjord → nollställ räknarna
 
-  /** Ringen runt vredet (avstängd tillsvidare, index.ts). */
+  /** Ringen runt vredet (avstängd tillsvidare, startconfig.ts). */
   setRing(msg, { cfg }) {
     const r = objekt(msg.ring), cur = cfg.intensityRing;
     if (!r || !cur) return;

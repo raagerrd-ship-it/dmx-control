@@ -7,8 +7,6 @@ import type { Moment } from "./moment.js";
 
 export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "stegring" | "andrum" | "sug" | "vagbrytare" | "nedrakning" | "upptakt" | "fyllning" | "pingpong" | "virvel" | "fyr" | "rullandning" | "fyrverkeri" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "bounce" | "mono" | "aurora" | "pulse" | "eq" | "gallop" | "twin" | "ripple" | "gravity" | "drumkit" | "split" | "duel" | "airglow" | "tide" | "drift" | "pendel" | "viska" | "backbeat" | "tick" | "stege" | "eko" | "hjarta" | "sopa" | "varannan" | "forvarning" | "basgang" | "tyngdlyft" | "frasraknare" | "vidga" | "svall" | "gryning" | "ankomst" | "glimt" | "rulle" | "kickregn" | "efterskalv" | "motor" | "flod" | "famn" | "spaning" | "startskott" | "siren" | "skuggor" | "stjarnor" | "mullra" | "kaskad" | "droppar" | "uppvarmning" | "dunk" | "glesna" | "dyning" | "blixtnedslag" | "mellanslag" | "pump" | "hiss" | "tratt" | "morkerslag" | "urladdning" | "slagga" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
 
-/** Hyresgäst-stämning: ETT val ställer in hela riggens känsla (se moods.ts). */
-
 /**
  * A fixture is placed at `address` and occupies channels in a defined role
  * order. Preset "rgb"/"rgbw"/"dimmer" expand to standard layouts; "custom"
@@ -87,7 +85,6 @@ export interface EngineConfig {
    *  pulseBoost  0..0.5     — extra ljusstyrka på beat-frame, ebbar ut ~150 ms.
    *  blackoutFadeMs 0..3000 — mjuk fade när blackout slås på (0 = snap). */
   intensityRing?: { bus: number; device: number; maxBright: number; pulseBoost: number; blackoutFadeMs: number } | null;
-  /** Which codec input feeds the show: line on the P1 AUX header or the mic path. */
   /**
    * VILKEN INGÅNGSKANAL BÄR SIGNALEN?
    *   "mix"   — medelvärde av L och R (rätt för en riktig stereokälla)
@@ -100,6 +97,7 @@ export interface EngineConfig {
    * MÄTT: en 8000-amplituds ton på bara vänster gav topp 0.122 mot 0.244 med båda.
    */
   audioChannel?: "mix" | "left" | "right" | "auto";
+  /** Which codec input feeds the show: line on the P1 AUX header or the mic path. */
   audioInput: "aux" | "mic";
   /** LÅST INGÅNGSNIVÅ (inputMeter.ts, /setup "Ingångsnivå"): nivån ägaren fann bra med en låt med fart, och mixerns inställning i ägarens
    *  egna ord. Bara en anteckning + referens för mätaren - ändrar ingen förstärkning. */
@@ -110,12 +108,8 @@ export interface EngineConfig {
   /** Energi (lokal) väljer läge i smart-läget. */
   energyDrivesMode: boolean;
   master: number;         // 0..1 master brightness
-  /** LÄGSTA NIVÅ (2026-09-27, ägaren: "justera lägsta tröskel på input för att sätta lägsta tröskel på
-   *  lamporna"): hur många dB UNDER låtens tak ljuset når golvet — LIVE_LEVEL-fönstret i effects.ts.
-   *  Högre värde = tystare musik ger fortfarande ljus. 4..20 dB, standard 10 (ladans live-värde).
-   *  PRIORITET: env LIVE_WIN_DB vinner om den är satt (drop-in), annars detta fält, annars 10. */
   /** SLÄCKGRÄNS: under denna frame.level (0..1) räknas det som tystnad och riggen tonas ut
-   *  (tiden styrs av DMX_SILENCE_MS / DMX_SILENCE_RELEASE_S). 0,01..0,20, standard 0,05.
+   *  (hur länge det ska vara tyst först: silenceHoldS). 0,01..0,20, standard 0,05.
    *  Enda källan (env-ratten DMX_SILENCE_LEVEL borttagen 2026-10-11); saknas fältet gäller 0,05. */
   silenceLevel?: number;
   /** "Lägsta nivå" (2026-10-10, ägaren i ladan: "så den lyser på lite tystare partier"): energins golv 0..0,5 - energin dämpar
@@ -170,8 +164,7 @@ export interface EngineConfig {
    *  (R/G/B/W/Dim/Strobe/Auto/inget). Används av /setup för att gissa preset
    *  (rgb/rgbw/rgb7) — DMX är enkelriktat, användaren är sensorn. */
   walkTest?: { index: number; channel: number } | null;
-  /** Transient beat clock (BPM + wall-clock anchor) — not persisted. */
-  /** Taktklockan. Fasen (anchorMs) knuffas löpande av PLL:en mot faktiska trumslag;
+  /** Taktklockan (BPM och ankare i väggtid), sparas inte. Fasen (anchorMs) knuffas löpande av PLL:en mot faktiska trumslag;
    *  confidence avgör om takten alls får användas — se beatClock.ts. */
   beat?: { anchorMs: number; bpm: number; confidence?: number } | null;
   /** Transient PLL-fasfel (-0.25..0.25 av en takt), utjämnat — för UI:ts beat-synk-

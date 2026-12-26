@@ -9,7 +9,7 @@ import { Slagstart } from "../kedjan/slagstart.js";
 import type { Frame } from "../analyser.js";
 import type { DmxInfo } from "../kedjan/input.js";
 import type { DmxVal } from "../kedjan/dmxDirigent.js";
-import { doubleFields } from "../effects.js";
+import { doubleFields } from "../doubleFields.js";
 import { familySector } from "./palette.js";
 import type { EffectContext } from "./types.js";
 

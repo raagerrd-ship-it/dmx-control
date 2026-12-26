@@ -2,6 +2,7 @@
  *  och inte i blackout eller testläge. Basvallen (information om låten) räknas i analysatorn (frame.bassSurge); här bara avklingningen.
  *  Skäl och historik: docs/effekter/radata.md */
 import type { EngineConfig } from "../config.js";
+import { doubleFields } from "../doubleFields.js";
 import type { DmxInfo } from "../kedjan/input.js";
 
 export class RaData {
@@ -12,11 +13,8 @@ export class RaData {
   trebleEnv = 0; airEnv = 0;   // diskantens och luftens anslag, 120 ms ner
   kickAt = 0; kickEnv = 0; beatOk = false;   // sätts av effektmotorn före steg: senaste kicken (ms), kick- och taktpulsen, säker takt
 
-  /** Talfälten som decimaltal från start (effects.ts doubleFields). */
-  constructor() {
-    const r = this as unknown as Record<string, unknown>;
-    for (const k of Object.keys(r)) { const v = r[k]; if (typeof v === 'number') { r[k] = 0.5; r[k] = v; } }
-  }
+  /** Talfälten som decimaltal från start (doubleFields.ts). */
+  constructor() { doubleFields(this); }
 
   /** En ruta. */
   steg(info: DmxInfo, cfg: EngineConfig): void {

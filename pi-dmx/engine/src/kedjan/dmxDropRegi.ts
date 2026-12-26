@@ -3,7 +3,7 @@
  *  effekten läser, och spärrarna mellan dem. Uttoningarna är effektens. Anteckningar: docs/dirigent/dmxDropRegi.md */
 import type { EngineConfig } from "../config.js";
 import type { Frame } from "../analyser.js";
-import { doubleFields } from "../effects.js";
+import { doubleFields } from "../doubleFields.js";
 import { isLogOn } from "../quiet.js";
 
 const DROP_BANG_MS = 700;   // det vita i dropen. Ägarens regel: kortas aldrig

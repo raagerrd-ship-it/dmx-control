@@ -8,7 +8,7 @@ export const ankomst: EffectDef = {
   key: "ankomst", label: "Ankomst", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i fart: en lampa slår på varje slag och flyttar en plats per takt.",
   render(c) {
-    const n = Math.max(1, c.count), me = c.idx, slot = c.lamp;
+    const n = Math.max(1, c.count), me = c.idx;
     const pos = ((Math.floor(c.beatIdx / 4) % n) + n) % n;
     if (me !== pos) return hsv(0, 0, 0);
     const grow = Math.min(1, c.sectionAgeMs / 16000);

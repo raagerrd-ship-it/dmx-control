@@ -18,6 +18,7 @@ import { EffektRam } from "./kedjan/effektram.js";   // övertoningen mellan eff
 import { EffektTakt } from "./effects/takt.js";   // allt som stegar på slaget eller kicken
 import { RaData } from "./effects/radata.js";   // rå data till effekterna
 import { hsvToRgb, hsv as hsvFx } from "./effects/color.js";
+import { doubleFields } from "./doubleFields.js";
 import { MomentLayer } from "./moment.js";
 import type { EffectContext, EffectDef } from "./effects/types.js";
 
@@ -27,12 +28,6 @@ const DROP_LIFT_FALL_MS = 3000;   // och efter en drop
  *  "i refräng vill man ha takten så den känns så mycket som möjligt"). */
 const SEC_CEIL = 0.65, SEC_CEIL_BUILD = 0.85;
 const ZERO3: [number, number, number] = [0, 0, 0];   // ingen effekt: svart (kopieras, ändras aldrig)
-/** TALFÄLTEN SOM DECIMALTAL FRÅN START: ett fält som startar som heltal och senare får ett decimaltal byter objektets form, och då kastar
- *  V8 all optimerad kod som läser det. Varje tal skrivs en gång som decimaltal; värdet är orört. */
-export function doubleFields(o: object): void {
-  const r = o as Record<string, unknown>;
-  for (const k of Object.keys(r)) { const v = r[k]; if (typeof v === 'number') { r[k] = 0.5; r[k] = v; } }
-}
 
 /** LJUSET SOM EFFEKTEN LÄMNAR: motorn för det till heartbeat och output. Samma objekt varje ruta, inget skräp. */
 export class DmxLjus {

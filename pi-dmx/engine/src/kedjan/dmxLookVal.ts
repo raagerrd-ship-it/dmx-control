@@ -5,7 +5,7 @@
  *  Körs bara vid lookbyten, så skräp är tillåtet i valj(). Anteckningar: docs/dirigent/dmxLookVal.md */
 import type { EngineConfig, Mode } from "../config.js";
 import type { Frame } from "../analyser.js";
-import { doubleFields } from "../effects.js";
+import { doubleFields } from "../doubleFields.js";
 import { FIT, fitDistance, fitScore } from "../effects/fit.js";
 import { EFFECT_MAP, TIER, TOGGLE_POOL, meetsRequirements, sectionPool } from "../effects/registry.js";
 

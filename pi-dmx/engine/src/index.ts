@@ -185,11 +185,6 @@ console.log(`audio-dmx-engine listening on ${servrar[0].app.server.address()}`);
 
 knappar = startaKnappar(cfg, andrat);
 
-// WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). knobRing.ts togs bort 2026-12-14 (laddades inte; spi-device
-// laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ filen ur taggen
-// backup/fore-dodkod-20261214 och ringblocket ur git (före 10-18).
-cfg.intensityRing = null;
-
 // Rökens drifträknare tickar i RENDERLOOPEN, inte via config-meddelanden — utan
 // det här skulle de bara nå flashen av en slump (nästa gång någon råkar röra en
 // inställning). Spara var 5:e minut, och bara när något faktiskt rökt sedan

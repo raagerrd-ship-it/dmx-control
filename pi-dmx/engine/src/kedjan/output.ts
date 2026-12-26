@@ -29,6 +29,7 @@
 
 import type { EngineConfig, FixtureConfig } from "../config.js";
 import { fixtureRoles } from "../config.js";
+import { doubleFields } from "../doubleFields.js";
 import { isLogOn } from "../quiet.js";
 import { KNIPPOR, MASKIN, SPARR, RK, rokNamn } from "../rok.js";
 import type { DmxLjus } from "../effects.js";
@@ -389,12 +390,6 @@ export function testlage(cfg: EngineConfig): number {
   return 0;
 }
 
-/** TALFÄLTEN SOM DECIMALTAL FRÅN START (som effects.ts doubleFields): formen rätt från början, värdet orört. */
-function dubbla(o: object): void {
-  const r = o as Record<string, unknown>;
-  for (const k of Object.keys(r)) { const v = r[k]; if (typeof v === 'number') { r[k] = 0.5; r[k] = v; } }
-}
-
 /** Sändaren: DmxSender i index.ts (send(universum, antal kanaler)), i bänken en som tar emot universumet. */
 export interface DmxSandare { send(universe: Uint8Array, slots: number): void }
 
@@ -416,7 +411,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
   /** cfg = systemets inställningar (samma objekt som effektmotorns); sandare + slots = sändningen; efter = ramens bokföring efter
    *  sändningen (index.ts: sonden, perf, gc, reservvägens kopia). */
   constructor(private readonly cfg: EngineConfig, private readonly sandare: DmxSandare, private readonly slots: () => number,
-    private readonly efter: (universe: Uint8Array) => void) { dubbla(this.rok); }
+    private readonly efter: (universe: Uint8Array) => void) { doubleFields(this.rok); }
 
   steg(ljus: DmxLjus, info: DmxInfo): void {
     const u = this.universe, cfg = this.cfg, fix = this.fix;

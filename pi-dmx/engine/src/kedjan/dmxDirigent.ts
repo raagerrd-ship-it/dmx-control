@@ -8,7 +8,7 @@
 import type { EngineConfig, Mode } from "../config.js";
 import type { Frame } from "../analyser.js";
 import { beatIndex, GRID_EARLY_MS, hasBeat as beatLocked } from "../beatClock.js";
-import { doubleFields } from "../effects.js";
+import { doubleFields } from "../doubleFields.js";
 import { ALL_SECTORS, PALETTES } from "../effects/palette.js";
 import { EFFECT_MAP, TIER } from "../effects/registry.js";
 import { SHOW_LEAD_DEFAULT } from "../effects/takt.js";
@@ -348,7 +348,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     if (door >= KNIPPOR.length) return look.smartMode;
     const kn = KNIPPOR[door];
     const before = look.switchCount;
-    const { tier, tierName } = q;
+    const { tier } = q;
     this.switchKnippa = kn.namn;
     q.landning = kn.typ === 'land';
     q.drop = kn.typ === 'drop';

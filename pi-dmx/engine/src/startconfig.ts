@@ -19,16 +19,10 @@ export async function startConfig(): Promise<EngineConfig> {
   if (LEGACY_MODES[cfg.mode as string]) cfg.mode = LEGACY_MODES[cfg.mode as string];
   if (cfg.mode !== "smart" && cfg.mode !== "blackout" && !EFFECT_MAP.has(cfg.mode)) cfg.mode = "smart";
   cfg.fft.hop = 128;   // analys 375 Hz (beprövad tuning); render och DMX separat 200 Hz
-  // Migrera äldre intensityRing utan de nya fälten (maxBright/pulseBoost/blackoutFadeMs).
-  if (cfg.intensityRing) {
-    const r = cfg.intensityRing as Partial<NonNullable<typeof cfg.intensityRing>>;
-    cfg.intensityRing = {
-      bus: r.bus ?? 0, device: r.device ?? 0,
-      maxBright: r.maxBright ?? 0.40,
-      pulseBoost: r.pulseBoost ?? 0.18,
-      blackoutFadeMs: r.blackoutFadeMs ?? 400,
-    };
-  }
+  // WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). knobRing.ts togs bort 2026-12-14 (laddades inte; spi-device
+  // laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ filen ur taggen
+  // backup/fore-dodkod-20261214 och ringblocket ur git (före 10-18).
+  cfg.intensityRing = null;
   glomGammalUppvarmning(cfg);
   return cfg;
 }
