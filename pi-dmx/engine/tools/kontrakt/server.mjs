@@ -20,7 +20,7 @@ syncBuiltinESMExports(); console.log = console.warn = console.error = () => {};
 const imp = (f) => import(pathToFileURL(join(dist, f)).href), { startServer } = await imp("server.js"), { defaultConfig } = await imp("config.js"), { pin } = await imp("pin.js");
 const cfg = structuredClone(defaultConfig); let andrat = 0, frame = null, frisk = true;
 const deps = {
-  cfg, getLatestFrame: () => frame, getActiveMode: () => "wave", getHealthy: () => frisk, getFailReason: () => "audio", recoverAudio: () => program.push("recoverAudio"), getDmxConnected: () => true, getDmx: () => "AAA=",
+  cfg, getLatestFrame: () => frame, getActiveMode: () => "wave", getFailReason: () => frisk ? "" : "audio", recoverAudio: () => program.push("recoverAudio"), getDmxConnected: () => true, getDmx: () => "AAA=",
   getFogStatus: () => null, resetFogService: () => program.push("resetFogService"), probeDmx: (c, n) => program.push(`probeDmx ${c} ${n}`), onConfigChanged: () => { andrat++; },
   cycleMode: () => { cfg.mode = cfg.mode === "smart" ? "wave" : "smart"; return cfg.mode; },
   longRecord: { start: (s) => ({ active: true, target: s }), stop: () => ({ active: false }), status: () => ({ active: false }), mark: (k) => ({ ok: true, kind: k }), editMark: (i, k) => ({ i, k }), lastPath: () => "" },
@@ -96,6 +96,11 @@ const kod = String(randomInt(1000, 9999)), fel = kod === "1000" ? "1001" : "1000
 const oppna = async (k) => { const r = await a.app.inject({ method: "POST", url: "/api/pin", payload: { kod: k }, remoteAddress: IP.gäst }); return r; };
 { const r = await oppna(kod), kaka = String(r.headers["set-cookie"]).split(";")[0]; rad("gäst skriver rätt kod", `${r.statusCode} ${r.body}`); await http("gäst", "GET", "/api/longrec", undefined, { cookie: kaka }); await http("gäst", "GET", "/setup", undefined, { cookie: kaka }); await http("gäst", "GET", "/api/longrec", undefined, { cookie: kaka.slice(0, -1) + (kaka.endsWith("0") ? "1" : "0") }); }
 for (let i = 1; i <= 6; i++) { const r = await oppna(fel); rad(`gäst skriver fel kod, gång ${i}`, `${r.statusCode} ${r.body}`); } { const r = await oppna(kod); rad("gäst skriver rätt kod efter fem fel", `${r.statusCode} ${r.body}`); }
+
+// Sextio fel i timmen från alla tillsammans, även när telefonen byter adress hela tiden. Klockan flyttas en timme efteråt
+{ const fran = (n, k) => pin.oppna(k, `fd00::${n}`); let n = 0; while (n < 2000 && fran(n, fel).fel === "Fel kod") n++; rad("fel koder från nya adresser", `stopp ${n < 60 ? "inom" : "EFTER"} sextio, rätt kod då: ${"kaka" in fran(9999, kod) ? "öppnar" : "väntar"}`); const riktig = Date.now; Date.now = () => riktig() + 3601_000; rad("en timme senare", "kaka" in fran(9999, kod) ? "öppnar" : "väntar"); Date.now = riktig; }
+// Ett jättemeddelande från en gäst stänger den förbindelsen, och servern svarar som vanligt
+{ const w = new WebSocket(`ws://127.0.0.1:${a.app.server.address().port}/ws`); await new Promise((ok) => { w.on("open", ok); }); w.on("error", () => {}); const slut = new Promise((ok) => { w.on("close", ok); setTimeout(() => ok("öppen"), 1500); }); w.send(Buffer.alloc(1 << 20, 32)); rad("gäst skickar 1 MB", `förbindelsen ${await slut}, sidan ${(await a.app.inject({ url: "/health" })).statusCode}`); }
 
 // 5. SPARA OCH LÄSA IN: filen på kortet efteråt
 const paKortet = () => fs.readdirSync(mapp).filter((f) => f !== "pin.json").sort().map((f) => f + (f === "config.json" ? `: ${fs.readFileSync(CFG, "utf8").replace(/\s+/g, "").slice(0, 260)}` : "")).join(", ");

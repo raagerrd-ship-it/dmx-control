@@ -63,6 +63,9 @@ export interface Server {
   broadcastConfig: () => void;
 }
 
+/** Största meddelandet från sidan (byte). Lamplistan med 64 enheter är cirka 20 kB. Utan gräns kunde en gäst fylla motorns minne. */
+const MAX_MSG = 128 * 1024;
+
 export async function startServer(
   deps: ServerDeps,
   port = 80,
@@ -71,7 +74,7 @@ export async function startServer(
   const app = (tls ? Fastify({ logger: false, https: tls }) : Fastify({ logger: false })) as unknown as FastifyInstance;
   const broadcast = () => broadcastConfig(deps.cfg);
 
-  await app.register(fastifyWebsocket);
+  await app.register(fastifyWebsocket, { options: { maxPayload: MAX_MSG } });   // större: förbindelsen stängs innan något läses
   kopplaServer(app);
   // ÄGARENS KOD (pin.ts): allt under /api, /wifi och /factory-reset som inte är gästens nekas utan koden.
   app.addHook("onRequest", async (req, reply) => {

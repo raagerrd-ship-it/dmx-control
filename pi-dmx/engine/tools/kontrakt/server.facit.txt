@@ -522,6 +522,12 @@ gäst skriver fel kod, gång 6
     400 {"ok":false,"error":"För många försök. Vänta 5 min."}; ändrat: inget; sparas 0
 gäst skriver rätt kod efter fem fel
     400 {"ok":false,"error":"För många försök. Vänta 5 min."}; ändrat: inget; sparas 0
+fel koder från nya adresser
+    stopp inom sextio, rätt kod då: väntar; ändrat: inget; sparas 0
+en timme senare
+    öppnar; ändrat: inget; sparas 0
+gäst skickar 1 MB
+    förbindelsen 1009, sidan 200; ändrat: inget; sparas 0
 ägare POST /api/config/import {"config":{"fixtures":"x","master":0.5}}
     400 {"error":"config saknar fixtures[]"}; ändrat: inget; sparas 0
     på kortet: config.json: {"gammal":1}
