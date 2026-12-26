@@ -95,7 +95,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   mellanslag: { punch: 0.75, bass: 0.55, bright: 0.45, beat: 0.90 },   // intro, offbeat
   pump:       { punch: 0.80, bass: 0.50, bright: 0.40, beat: 0.90 },   // vers, sidechain
   hiss:       { punch: 0.60, bass: 0.40, bright: 0.65, beat: 0.70 },   // uppbyggnad, klattrar
-  tratt:      { punch: 0.75, bass: 0.50, bright: 0.45, beat: 0.80 },   // uppbyggnad, kicken i mitten
   morkerslag: { punch: 0.50, bass: 0.40, bright: 0.40, beat: 0.75 },   // break, hal pa slaget
   urladdning: { punch: 0.55, bass: 0.40, bright: 0.40, beat: 0.70 },   // break, tid
   // refräng/drop: tydlig bas och takt
@@ -135,7 +134,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   svall: 0.7, famn: 0.6, gryning: 0.6, flod: 0.8, ankomst: 1.0, spaning: 0.8, kickregn: 1.0, startskott: 0.8, rulle: 1.0, siren: 0.7,
   glimt: 0.8, efterskalv: 0.7, skuggor: 0.8, motor: 0.8,
   stjarnor: 0.7, mullra: 0.6, kaskad: 1.0, droppar: 0.9, uppvarmning: 0.8, dunk: 0.8, glesna: 0.8, dyning: 0.8,
-  blixtnedslag: 1.0, mellanslag: 1.0, pump: 0.6, hiss: 1.0, tratt: 0.7, morkerslag: 0.8, urladdning: 0.6,
+  blixtnedslag: 1.0, mellanslag: 1.0, pump: 0.6, hiss: 1.0, morkerslag: 0.8, urladdning: 0.6,
   slagga: 0.3, tryckvag: 0.8, ljudvag: 0.8, mote: 1.0, grannar: 1.0,
   sangare: 0.9, sokljus: 1.0, dansparet: 1.0, minnet: 1.0, linjalen: 1.0,
 };
