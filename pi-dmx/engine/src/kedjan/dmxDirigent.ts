@@ -176,6 +176,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
       return v;
     }
     const drop = this.regi.steg(frame, now, isBuildLook(this.look.smartMode));
+    this.gapUntil += this.regi.bakat; this.landAbsorbUntil += this.regi.bakat;   // klockan ställd bakåt: spärrarna följer med, som i regin
     if (this.cfg.mode === "smart") {
       v.effekt = this.stegLook(info, frame, drop);
     } else {

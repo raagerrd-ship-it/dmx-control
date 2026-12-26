@@ -48,6 +48,8 @@ export class DropRegi {
   private lastHighAt = LONG_AGO;
 
   private forra = 0;   // förra rutans klocka
+  /** Så mycket ställdes klockan bakåt den här rutan (ms, 0 eller negativt). */
+  bakat = 0;
 
   constructor(private readonly cfg: EngineConfig) { doubleFields(this); }
 
@@ -55,6 +57,7 @@ export class DropRegi {
   private foljKlockan(now: number): void {
     const d = now - this.forra;
     this.forra = now;
+    this.bakat = d < 0 ? d : 0;
     if (d >= 0) return;
     this.dropBangUntil += d; this.dropLiftUntil += d; this.miniBangUntil += d; this.miniLiftUntil += d;
     this.demotedAt += d; this.nearAt += d; this.liftAt += d; this.lastMiniAt += d; this.lastHighAt += d;
