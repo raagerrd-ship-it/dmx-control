@@ -18,7 +18,7 @@ const DROP_GLES: Mode[] = ['dansparet', 'minnet'];
 const CALM_ONLY: Mode[] = ['aurora'];
 const CALM_BPM = 90;
 /** Looker som spelar vänstra halvan mot den högra (effects/rig.ts halva). */
-const HALVOR: Mode[] = ["fyllning", "kaskad", "snap", "startskott", "svall", "vagbrytare"];
+const HALVOR: Mode[] = ["fyllning", "kaskad", "snap", "startskott", "vagbrytare"];
 
 const DROP_BEAT_MIN = 0.8;   // dropens look ska visa takten tydligt
 const EKO_BASS = 0.85;   // så tydlig basgång ger eko
