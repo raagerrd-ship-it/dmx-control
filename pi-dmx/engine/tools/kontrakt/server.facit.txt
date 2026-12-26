@@ -187,9 +187,9 @@ ny telefon
 ägare säger {"type":"setRotationAll","value":true}
     fick config, den andra porten config; ändrat: rotation={"drops":true,"party":true,"chase":true,"wave":true,"breathe":true,"snap":true,"bounce":true,"mono":true,"aurora":true,"pulse":true,"eq":true,"gallop":true,"twin":true,"ripple":true,"gravity":true,"drumkit":true,"split":true,"duel":true,"airglow":true,"tide":true,"drift":true,"pendel":true,"viska":true,"backbeat":true,"tick":true,"stege":true,"eko":true,"hjarta":true,"varannan":true,"stegring":true,"andrum":true,"sug":true,"vagbrytare":true,"nedrakning":true,"upptakt":true,"fyllning":true,"pingpong":true,"virvel":true,"fyr":true,"rullandning":true,"fyrverkeri":true,"sopa":true,"forvarning":true,"basgang":true,"tyngdlyft":true,"frasraknare":true,"vidga":true,"svall":true,"gryning":true,"ankomst":true,"glimt":true,"rulle":true,"kickregn":true,"efterskalv":true,"motor":true,"flod":true,"famn":true,"spaning":true,"startskott":true,"siren":true,"skuggor":true,"stjarnor":true,"mullra":true,"kaskad":true,"droppar":true,"uppvarmning":true,"dunk":true,"glesna":true,"dyning":true,"blixtnedslag":true,"mellanslag":true,"pump":true,"hiss":true,"tratt":true,"morkerslag":true,"urladdning":true,"slagga":true,"tryckvag":true,"sangare":true,"dansparet":true,"minnet":true,"sokljus":true,"linjalen":true,"ljudvag":true,"mote":true,"grannar":true}; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"rgb7","cal":{"off":0,"on":16,"onR":300,"full":85,"gamma":1.777,"top":0.9},"plats":{"stallning":"A","plats":2},"lage":{"x":1.4,"y":2,"z":3},"bands":["bass","bass","x"],"skräp":1},{"name":"UV","address":40,"preset":"custom","roles":["uv"]},{"name":"Par","address":8,"preset":"rgb7"}]}
-    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7","bands":["bass"],"cal":{"off":0,"on":16,"onR":255,"full":85,"gamma":1.78,"top":0.9},"plats":{"stallning":"A","plats":2},"lage":{"x":1,"y":2,"z":3}},{"name":"Par","address":8,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}] identify=null; sparas 1
+    fick config, den andra porten config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7","bands":["bass"],"cal":{"off":0,"on":16,"onR":255,"full":85,"gamma":1.78,"top":0.9},"plats":{"stallning":"A","plats":2},"lage":{"x":1,"y":2,"z":3}},{"name":"Par","address":8,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}] identify=null; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[{"name":"UV","address":40,"preset":"custom","roles":["uv"]},{"name":"Par","address":8,"preset":"rgb7"}]}
-    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Par","address":8,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}]; sparas 1
+    fick config, den andra porten config; ändrat: fixtures=[{"name":"Par","address":8,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}]; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":0,"preset":"rgb7"}]}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":508,"preset":"rgb7"}]}
@@ -205,13 +205,13 @@ ny telefon
 ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"}]}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[{"name":7,"address":1,"preset":"rgb7","cal":{"off":0,"on":0},"plats":{"stallning":"C","plats":1},"lage":{"x":1,"y":"2","z":3}}]}
-    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Fixture","address":1,"preset":"rgb7"}]; sparas 1
+    fick config, den andra porten config; ändrat: fixtures=[{"name":"Fixture","address":1,"preset":"rgb7"}]; sparas 1
 ägare säger {"type":"setFixtures","fixtures":"x"}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[]}
-    fick config,config, den andra porten config,config; ändrat: fixtures=[]; sparas 1
+    fick config, den andra porten config; ändrat: fixtures=[]; sparas 1
 ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}]}
-    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}]; sparas 1
+    fick config, den andra porten config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}]; sparas 1
 ägare säger {"type":"setLage","lage":[{"x":1,"y":2,"z":3},null,{"x":9999,"y":0,"z":0}],"rum":{"HV":{"x":-200.4,"z":1},"HH":{"x":1000000,"z":1},"X":{"x":1,"z":1}},"vinkel":{"A":45.4,"B":91},"vanster":"B"}
     fick config, den andra porten config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7","lage":{"x":1,"y":2,"z":3}},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}] rum={"HV":{"x":-200,"z":1}} vinkel={"A":45} stallningVanster="B"; sparas 1
 ägare säger {"type":"setLage","lage":[{"x":1,"y":2,"z":3}],"vanster":"C"}
@@ -219,31 +219,31 @@ ny telefon
 ägare säger {"type":"setLage"}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"identifyOne","index":1}
-    fick config,config, den andra porten config,config; ändrat: identify={"index":1}; sparas 0
+    fick config, den andra porten config; ändrat: identify={"index":1}; sparas 0
 ägare säger {"type":"identifyOne","index":9}
     fick config, den andra porten config; ändrat: identify=null; sparas 0
 ägare säger {"type":"identifyAll","stepMs":60000}
-    fick config,config, den andra porten config,config; ändrat: identify={"index":0}; sparas 0
+    fick config, den andra porten config; ändrat: identify={"index":0}; sparas 0
 ägare säger {"type":"identifyStop"}
     fick config, den andra porten config; ändrat: identify=null; sparas 0
 ägare säger {"type":"setCalTest","index":1,"value":300,"channel":"r"}
-    fick config,config, den andra porten config,config; ändrat: calTest={"index":1,"value":255,"channel":"r"}; sparas 1
+    fick config, den andra porten config; ändrat: calTest={"index":1,"value":255,"channel":"r"}; sparas 1
 ägare säger {"type":"setCalTest","index":1,"value":"x","channel":"x"}
-    fick config,config, den andra porten config,config; ändrat: calTest={"index":1,"value":0,"channel":"all"}; sparas 1
+    fick config, den andra porten config; ändrat: calTest={"index":1,"value":0,"channel":"all"}; sparas 1
 ägare säger {"type":"setCalTest","index":99}
     fick config, den andra porten config; ändrat: calTest=null; sparas 1
 ägare säger {"type":"setCalTest","index":-1}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"setLevelTest","values":[10,300,"x"],"channel":"g","colorValues":[1,999]}
-    fick config,config, den andra porten config,config; ändrat: walkTest=null levelTest={"values":[10,255,0],"channel":"g","colorValues":[1,255]}; sparas 1
+    fick config, den andra porten config; ändrat: walkTest=null levelTest={"values":[10,255,0],"channel":"g","colorValues":[1,255]}; sparas 1
 ägare säger {"type":"setLevelTest","values":[5],"channel":"full"}
-    fick config,config, den andra porten config,config; ändrat: levelTest={"values":[5],"channel":"all"}; sparas 1
+    fick config, den andra porten config; ändrat: levelTest={"values":[5],"channel":"all"}; sparas 1
 ägare säger {"type":"setLevelTest","values":[]}
     fick config, den andra porten config; ändrat: levelTest=null; sparas 1
 ägare säger {"type":"setLevelTest"}
     fick config, den andra porten config; ändrat: inget; sparas 1
 ägare säger {"type":"setWalkTest","index":1,"channel":3}
-    fick config,config, den andra porten config,config; ändrat: walkTest={"index":1,"channel":3}; sparas 1
+    fick config, den andra porten config; ändrat: walkTest={"index":1,"channel":3}; sparas 1
 ägare säger {"type":"setWalkTest","index":1,"channel":32}
     fick config, den andra porten config; ändrat: walkTest=null; sparas 1
 ägare säger {"type":"setWalkTest","index":-1,"channel":0}
@@ -528,6 +528,10 @@ en timme senare
     öppnar; ändrat: inget; sparas 0
 gäst skickar 1 MB
     förbindelsen 1009, sidan 200; ändrat: inget; sparas 0
+gäst skickar 3000 meddelanden
+    förbindelsen 1008, configer till de andra få; ändrat: mode="smart"; sparas 200
+sparat medan någon drar
+    ja; ändrat: inget; sparas 0
 porten är upptagen
     EADDRINUSE; ändrat: inget; sparas 0
 ägare POST /api/config/import {"config":{"fixtures":"x","master":0.5}}
@@ -541,6 +545,12 @@ porten är upptagen
     på kortet: config.json: {"gammal":1}
 ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5,"momentButtons":[null]}}
     400 {"error":"fältet momentButtons i filen är trasigt"}; ändrat: inget; sparas 0
+    på kortet: config.json: {"gammal":1}
+ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5,"fft":{"size":500}}}
+    400 {"error":"fältet fft.size i filen är trasigt"}; ändrat: inget; sparas 0
+    på kortet: config.json: {"gammal":1}
+ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5,"audio":{"rate":0}}}
+    400 {"error":"fältet audio.rate i filen är trasigt"}; ändrat: inget; sparas 0
     på kortet: config.json: {"gammal":1}
 ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":0,"preset":"rgb7"}],"master":0.5}}
     400 {"error":"en enhet i filen är trasig, eller så är de fler än 64"}; ändrat: inget; sparas 0
@@ -584,4 +594,4 @@ gäst POST /factory-reset
 sidans ram
     {"type":"frame","level":0.123,"inNow":-10,"inPeak":-6,"inState":"bra","energy":0.2,"kick":true,"gain":1,"bpm":120,"bpmConfidence":0.5,"intensity":0.5,"dropCount":3,"buildUp":0,"inRiser":false,"inZone":true,"profile":{"punch":0.111,"bass":1,"bright":0,"beat":0},"beat":false,"beatErr":0,"mode":"wave","activeIntensity":0.5,"mainDb":null,"activeMoment":"fest","fog":null,"dmx":"AAA=","dmxOk":true}; ändrat: master=0.8; sparas 2
 långsam telefon
-    skickat medan den är full 0, sedan config och frame, configer 1; ändrat: inget; sparas 0
+    skickat medan den är full 0, sedan config och frame, configer en eller två; ändrat: inget; sparas 0

@@ -49,7 +49,9 @@ const agare = await telefon(a, IP.ägare), gast = await telefon(b, IP.gäst);
 { const c = new WebSocket(`ws://127.0.0.1:${a.app.server.address().port}/ws`), fick = []; await new Promise((ok) => c.on("message", (d) => { fick.push(d.toString()); if (fick.length === 3) ok(); })); c.close();
   rad("ny telefon", `fick ${fick.map((s) => JSON.parse(s).type)}; ${fick[1]}; effekter ${JSON.parse(fick[0]).effects.length}`); }
 await agare.fick(); await gast.fick();
-const sag = async (vem, m) => { const c = vem === "ägare" ? agare : gast; c.sag(m); const f = await c.fick(), andra = await (c === agare ? gast : agare).fick(); rad(`${vem} säger ${typeof m === "string" ? m : JSON.stringify(m)}`, `fick ${f}, den andra porten ${andra}`); };
+// Configen skickas direkt, och en gång till efter 50 ms om den ändrades under tiden: en eller två räknas lika
+const en = (s) => String(s).replace(/(config)(,config)+/g, "$1");
+const sag = async (vem, m) => { const c = vem === "ägare" ? agare : gast; c.sag(m); await new Promise((ok) => setTimeout(ok, 60)); const f = await c.fick(), andra = await (c === agare ? gast : agare).fick(); rad(`${vem} säger ${typeof m === "string" ? m : JSON.stringify(m)}`, `fick ${en(f)}, den andra porten ${en(andra)}`); };
 
 // 1. MEDDELANDENA: rätt värde, för stort, för litet, fel sort
 const TAL = ["setIntensity", "setMaster", "setSilenceHold", "setLookFade", "setFadeMin", "setMinOn", "setChMinOn", "setEnergyFloor", "setUtTak", "setUtGolv", "setVerseCeil", "setSilenceLevel"];
@@ -102,13 +104,18 @@ for (let i = 1; i <= 6; i++) { const r = await oppna(fel); rad(`gäst skriver fe
 // Ett jättemeddelande från en gäst stänger den förbindelsen, och servern svarar som vanligt
 { const w = new WebSocket(`ws://127.0.0.1:${a.app.server.address().port}/ws`); await new Promise((ok) => { w.on("open", ok); }); w.on("error", () => {}); const slut = new Promise((ok) => { w.on("close", ok); setTimeout(() => ok("öppen"), 1500); }); w.send(Buffer.alloc(1 << 20, 32)); rad("gäst skickar 1 MB", `förbindelsen ${await slut}, sidan ${(await a.app.inject({ url: "/health" })).statusCode}`); }
 
+// En telefon som skickar tusentals meddelanden kopplas bort, och de andra får configen högst var 50:e ms
+{ let configer = 0; const lyssna = (d) => { if (JSON.parse(d).type === "config") configer++; }; agare.on("message", lyssna); const w = new WebSocket(`ws://127.0.0.1:${a.app.server.address().port}/ws`); await new Promise((ok) => { w.on("open", ok); }); w.on("error", () => {}); const slut = new Promise((ok) => { w.on("close", ok); setTimeout(() => ok("öppen"), 1500); });
+  for (let i = 0; i < 3000; i++) w.send('{"type":"setIntensity","value":0.5}'); const k = await slut; await new Promise((ok) => setTimeout(ok, 120)); agare.off("message", lyssna); rad("gäst skickar 3000 meddelanden", `förbindelsen ${k}, configer till de andra ${configer < 30 ? "få" : configer}`); }
+// Ett reglage som dras hela tiden sparas ändå
+{ const { scheduleSave, flushSave } = await imp("persist.js"), fil = CFG + ".drag"; for (let i = 0; i < 56; i++) { scheduleSave({ fixtures: [] }, fil); await new Promise((ok) => setTimeout(ok, 100)); } rad("sparat medan någon drar", fs.existsSync(fil) ? "ja" : "nej"); await flushSave(); fs.rmSync(fil, { force: true }); fs.rmSync(fil + ".bak", { force: true }); }
 // Upptagen port: startServer säger ifrån, och index.js spelar vidare och försöker igen
 rad("porten är upptagen", await startServer(deps, a.app.server.address().port).then(() => "öppnades ändå", (e) => e.code));
 
 // 5. SPARA OCH LÄSA IN: filen på kortet efteråt
 const paKortet = () => fs.readdirSync(mapp).filter((f) => f !== "pin.json").sort().map((f) => f + (f === "config.json" ? `: ${fs.readFileSync(CFG, "utf8").replace(/\s+/g, "").slice(0, 260)}` : "")).join(", ");
 fs.writeFileSync(CFG, '{"gammal":1}'); const bra = { fixtures: [fx({}), { name: "UV", address: 40, preset: "custom", roles: ["uv"] }], master: 0.5 };
-for (const p of [{ config: { ...bra, fixtures: "x" } }, { config: { ...bra, master: "x" } }, { config: { ...bra, audio: { rate: "48000" } } }, { config: { ...bra, momentButtons: [null] } }, { config: { ...bra, fixtures: [fx({ address: 0 })] } }, [], { config: bra }]) { await http("ägare", "POST", "/api/config/import", p); rader.push(ren(`    på kortet: ${paKortet()}`)); }
+for (const p of [{ config: { ...bra, fixtures: "x" } }, { config: { ...bra, master: "x" } }, { config: { ...bra, audio: { rate: "48000" } } }, { config: { ...bra, momentButtons: [null] } }, { config: { ...bra, fft: { size: 500 } } }, { config: { ...bra, audio: { rate: 0 } } }, { config: { ...bra, fixtures: [fx({ address: 0 })] } }, [], { config: bra }]) { await http("ägare", "POST", "/api/config/import", p); rader.push(ren(`    på kortet: ${paKortet()}`)); }
 // En trasig fil på kortet: motorn startar ändå, med standardvärden där filen är fel, eller med reserven
 { const { loadConfig } = await imp("persist.js"), prova = async (vad, c) => { fs.writeFileSync(CFG + ".t", typeof c === "string" ? c : JSON.stringify(c)); fs.writeFileSync(CFG + ".t.bak", JSON.stringify({ fixtures: [], master: 0.3 })); const l = await loadConfig(CFG + ".t"); rad(`filen på kortet: ${vad}`, JSON.stringify([l.audio, l.fft, l.modeButton, l.momentButtons, l.intensityKnob, l.fog.address, l.fixtures.length, l.master])); };
   for (const [vad, c] of [["hel", { ...bra, audio: { device: "hw:X", rate: 44100, channels: 1 }, momentButtons: [{ chip: "g", line: 5, moment: "tal" }] }], ["tomma delar", { ...bra, audio: {}, fft: {}, fog: {} }], ["fel sort", { ...bra, audio: "x", fft: { hop: "a" }, fog: { address: null }, master: [] }], ["trasiga ben", { ...bra, modeButton: {}, momentButtons: [null], intensityKnob: { chip: "g", clk: 1 } }], ["ingen knapp", { ...bra, modeButton: null }], ["trasig lampa", { fixtures: [null] }], ["avhuggen", '{"fixtures":[{'], ["inte ett objekt", "7"]]) await prova(vad, c);
@@ -122,7 +129,7 @@ await http("gäst", "POST", "/api/config/import", { config: bra }); await http("
 { const ut = [], seg = { readyState: 1, bufferedAmount: 9999, send: (s) => ut.push(JSON.parse(s).type) }; const post = []; agare.on("message", (d) => post.push(JSON.parse(d)));
   a.app.websocketServer.clients.add(seg); frame = { level: 0.123456, energy: 0.2, kick: true, gain: 1, bpm: 120, bpmConfidence: 0.5, intensity: 0.5, dropCount: 3, buildUp: 0, inRiser: false, levelInZone: true, profile: { punch: 0.11111, bass: 1, bright: 0, beat: 0 } };
   await new Promise((ok) => setTimeout(ok, 160)); agare.sag({ type: "setMaster", value: 0.9 }); agare.sag({ type: "setMaster", value: 0.8 }); await agare.fick(); const iKo = ut.length; seg.bufferedAmount = 0; await new Promise((ok) => setTimeout(ok, 160)); a.app.websocketServer.clients.delete(seg);
-  const ram = post.find((m) => m.type === "frame"); rad("sidans ram", JSON.stringify(ram)); rad("långsam telefon", `skickat medan den är full ${iKo}, sedan ${[...new Set(ut)].join(" och ")}, configer ${ut.filter((t) => t === "config").length}`); }
+  const ram = post.find((m) => m.type === "frame"); rad("sidans ram", JSON.stringify(ram)); rad("långsam telefon", `skickat medan den är full ${iKo}, sedan ${[...new Set(ut)].join(" och ")}, configer ${((n) => n === 1 || n === 2 ? "en eller två" : n)(ut.filter((t) => t === "config").length)}`); }
 
 const nu = rader.join("\n") + "\n";
 if (process.argv.includes("--skriv")) { fs.writeFileSync(FACIT, nu); skriv(`skrev ${FACIT}`); process.exit(0); }

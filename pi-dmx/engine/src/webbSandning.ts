@@ -57,10 +57,16 @@ function flushState(c: Telefon): void {
   p.clear();
 }
 
-/** Aktuell config till alla anslutna telefoner, på båda portarna. */
+const CONFIG_MS = 50;   // configen skickas högst så ofta: det görs i samma tråd som ljuset
+let configVantar: NodeJS.Timeout | null = null, configIgen = false;
+
+/** Aktuell config till alla anslutna telefoner, på båda portarna. Direkt, och ändras den tätt kommer den senaste efter CONFIG_MS. */
 export function broadcastConfig(cfg: EngineConfig): void {
+  if (configVantar) { configIgen = true; return; }
   const s = configMsg(cfg);
   for (const a of servrar) for (const c of telefoner(a)) sendState(c, "config", s);
+  configVantar = setTimeout(() => { configVantar = null; if (configIgen) { configIgen = false; broadcastConfig(cfg); } }, CONFIG_MS);
+  configVantar.unref();
 }
 
 // Mätarvärdena skickas 20 Hz till mobilen. Ett rått 0.42837192612 kostar 13

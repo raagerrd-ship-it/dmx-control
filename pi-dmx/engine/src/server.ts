@@ -63,6 +63,8 @@ export interface Server {
 
 /** Största meddelandet från sidan (byte). Lamplistan med 64 enheter är cirka 20 kB. Utan gräns kunde en gäst fylla motorns minne. */
 const MAX_MSG = 128 * 1024;
+/** Så många meddelanden i sekunden får en telefon skicka (sidans reglage skickar högst ett per ruta, 60), och så många får vara anslutna. */
+const MAX_PER_S = 200, MAX_TELEFONER = 64;
 
 export async function startServer(
   deps: ServerDeps,
@@ -122,7 +124,9 @@ export async function startServer(
 
   const matare = new Matarflakt(app, deps);
   app.register(async (f) => {
-    f.get("/ws", { websocket: true }, (sock: Telefon & { on(h: "message", fn: (raw: Buffer) => void): void }, req) => {
+    f.get("/ws", { websocket: true }, (sock: Telefon & { on(h: "message", fn: (raw: Buffer) => void): void; close(kod: number): void }, req) => {
+      if (app.websocketServer.clients.size > MAX_TELEFONER) { sock.close(1013); return; }
+      let sekund = 0, antal = 0;
       // Send initial state — effekt-katalogen (en sanningskälla för UI-listorna)
       // följt av configen.
       sock.send(JSON.stringify({ type: "effects", effects: EFFECT_META }));
@@ -131,19 +135,25 @@ export async function startServer(
       matare.start();
 
       sock.on("message", (raw) => {
+        const nu = performance.now();
+        if (nu - sekund >= 1000) { sekund = nu; antal = 0; }
+        if (++antal > MAX_PER_S) { if (antal === MAX_PER_S + 1) sock.close(1008); return; }
+        let msg;
+        try { msg = JSON.parse(raw.toString()); } catch { return; }
+        if (!msg || typeof msg !== "object") return;
         try {
-          const msg = JSON.parse(raw.toString());
           if (!pin.msg(msg, req.headers.cookie, req.socket.remoteAddress)) { sock.send('{"type":"pin"}'); return; }   // ägarens kod saknas eller har gått ut
           if (!utfor(msg, deps, sock)) return;
           deps.onConfigChanged?.();
           broadcast();   // Echo back — koalescerat: en långsam klient får bara den senaste configen.
-        } catch { /* ignore malformed */ }
+        } catch (e) { logHealth("err", "sidan", `${String(msg.type).slice(0, 30)}: ${(e as Error).message}`); }
       });
     });
   });
 
+  // :: och inte 0.0.0.0 (12-21 (ägaren i ladan: "ja"): den tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
   try { await app.listen({ port, host: "::" }); }
-  catch (e) { await app.close(); throw e; }   // 12-21 (ägaren i ladan: "ja"): :: tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
+  catch (e) { await app.close(); throw e; }
   logHealth("info", "server", `HTTP redo på port ${port} (v${PKG_VERSION})`);
 
   return { app, broadcastConfig: broadcast };

@@ -9,7 +9,7 @@
  * load falls back main → bak → defaults if the live file is missing/corrupt.
  */
 
-import { readFile, open, mkdir, rename, copyFile } from "node:fs/promises";
+import { readFile, open, mkdir, rename, copyFile, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { EngineConfig } from "./config.js";
 import { defaultConfig, lamporForst } from "./config.js";
@@ -21,8 +21,8 @@ const sort = (v: unknown): string => Array.isArray(v) ? "lista" : v === null ? "
 const arObjekt = (v: unknown): v is Falt => sort(v) === "object";
 const heltal = (...v: unknown[]): boolean => v.every(Number.isInteger);
 
-/** Fält i en inläst fil som har fel sort: fel typ mot standardvärdet, även ett steg ner (audio.rate, fog.address), eller ett ben som inte går
- *  att läsa. Saknade fält är inga fel. */
+/** Fält i en inläst fil som har fel sort: fel typ mot standardvärdet, även ett steg ner (audio.rate, fog.address), ett ljudformat som
+ *  motorn inte kan starta med, eller ett ben som inte går att läsa. Saknade fält är inga fel. */
 export function trasigaFalt(c: Falt): string[] {
   const ut: string[] = [];
   for (const [k, std] of Object.entries(defaultConfig)) {
@@ -31,6 +31,9 @@ export function trasigaFalt(c: Falt): string[] {
     if (sort(v) !== sort(std)) ut.push(k);
     else if (arObjekt(std) && arObjekt(v)) for (const [k2, s2] of Object.entries(std)) if (v[k2] !== undefined && sort(v[k2]) !== sort(s2)) ut.push(`${k}.${k2}`);
   }
+  const ljud = arObjekt(c.audio) ? c.audio : {}, fft = arObjekt(c.fft) ? c.fft : {};
+  for (const [falt, v, ok] of [["audio.rate", ljud.rate, [44100, 48000, 96000]], ["audio.channels", ljud.channels, [1, 2]], ["fft.size", fft.size, [512]]] as const)
+    if (typeof v === "number" && !(ok as readonly number[]).includes(v)) ut.push(falt);
   const ben = (v: unknown, ...namn: string[]) => arObjekt(v) && typeof v.chip === "string" && heltal(...namn.map((n) => v[n]));
   if (c.modeButton && !ut.some((f) => f.startsWith("modeButton")) && !ben(c.modeButton, "line")) ut.push("modeButton");
   if (c.intensityKnob && !ben(c.intensityKnob, "clk", "dt")) ut.push("intensityKnob");
@@ -87,6 +90,8 @@ export async function loadConfig(path = CONFIG_PATH): Promise<EngineConfig> {
 
 let saveTimer: NodeJS.Timeout | null = null;
 let saveNow: (() => void) | null = null;   // den väntande sparningen
+let vantatSedan = 0;                       // när den började vänta (ms)
+const SENAST_MS = 5000;                    // drar någon i ett reglage hela tiden sparas det ändå så här ofta
 let saveSeq = 0;
 let inFlight: Promise<void> = Promise.resolve();
 let last = false;   // filen är utbytt och väntar på omstart: motorns egna inställningar får inte skrivas över den
@@ -102,14 +107,15 @@ async function skriv(path: string, innehall: unknown): Promise<void> {
   const data = JSON.stringify(innehall, null, 2);
   const tmp = `${path}.${process.pid}.${++saveSeq}.tmp`;
   const f = await open(tmp, "w");
-  try { await f.writeFile(data, "utf8"); await f.sync(); } finally { await f.close(); }   // på kortet före bytet, annars kan ett strömavbrott ge en tom fil
+  try { await f.writeFile(data, "utf8"); await f.sync(); } catch (e) { await unlink(tmp).catch(() => {}); throw e; } finally { await f.close(); }   // på kortet före bytet, annars kan ett strömavbrott ge en tom fil
   await copyFile(path, `${path}.bak`).catch(() => {});   // first save has no prior — ignore
-  await rename(tmp, path);
+  try { await rename(tmp, path); } catch (e) { await unlink(tmp).catch(() => {}); throw e; }
 }
 
 export function scheduleSave(cfg: EngineConfig, path = CONFIG_PATH, delayMs = 500) {
   if (last) return;
   if (saveTimer) clearTimeout(saveTimer);
+  if (!saveNow) vantatSedan = performance.now();
   saveNow = () => {
     saveNow = null;
     // Serialize saves: clearTimeout only cancels a PENDING timer, not a save
@@ -119,7 +125,7 @@ export function scheduleSave(cfg: EngineConfig, path = CONFIG_PATH, delayMs = 50
     // the same `.tmp` (the exact corruption the atomic-rename design prevents).
     inFlight = inFlight.then(() => skriv(path, utanOvergaende(cfg))).catch((e) => console.error("[persist] save failed:", e));
   };
-  saveTimer = setTimeout(saveNow, delayMs);
+  saveTimer = setTimeout(saveNow, Math.max(0, Math.min(delayMs, vantatSedan + SENAST_MS - performance.now())));
 }
 
 /** Vid stopp (SIGTERM): skriv en väntande ändring nu, så en omstart strax efter en flytt i 3D-bilden inte tappar den. */
