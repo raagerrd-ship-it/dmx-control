@@ -37,7 +37,6 @@ import { siren } from "./siren.js";
 import { stjarnor } from "./stjarnor.js";
 import { kaskad } from "./kaskad.js";
 import { droppar } from "./droppar.js";
-import { dunk } from "./dunk.js";
 import { glesna } from "./glesna.js";
 import { blixtnedslag } from "./blixtnedslag.js";
 import { tryckvag } from "./tryckvag.js";
@@ -78,7 +77,7 @@ export const EFFECTS: EffectDef[] = [
   // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
   startskott, siren,
   // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
-  stjarnor, kaskad, droppar, dunk, glesna, blixtnedslag, pump, hiss, morkerslag, urladdning,
+  stjarnor, kaskad, droppar, glesna, blixtnedslag, pump, hiss, morkerslag, urladdning,
   // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
   // med passform bas >= 0,6, punch >= 0,75, beat >= 0,8 (se bassStrong i effects.ts).
   tryckvag,

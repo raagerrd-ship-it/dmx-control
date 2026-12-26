@@ -58,7 +58,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   stjarnor:   { punch: 0.45, bass: 0.30, bright: 0.55, beat: 0.55 },   // lugn uppbyggnad, tindrar utan takt
   kaskad:     { punch: 0.40, bass: 0.40, bright: 0.40, beat: 0.70 },   // lugn refrang, en lampa per slag
   droppar:    { punch: 0.40, bass: 0.55, bright: 0.35, beat: 0.50 },   // lugn refrang, basnoter
-  dunk:       { punch: 0.85, bass: 0.55, bright: 0.35, beat: 0.70 },   // intro, basslagets styrka
   glesna:     { punch: 0.50, bass: 0.35, bright: 0.45, beat: 0.80 },   // break, slaget glesnar
   blixtnedslag:{ punch: 0.85, bass: 0.35, bright: 0.60, beat: 0.80 },  // intro, virveln
   pump:       { punch: 0.80, bass: 0.50, bright: 0.40, beat: 0.90 },   // vers, sidechain
@@ -99,7 +98,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   basgang: 1.0, frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
   // Utan post får en effekt neutral passform och ingen rumsbonus, och då väljs den nästan aldrig.
   ankomst: 1.0, kickregn: 1.0, startskott: 0.8, siren: 0.7,
-  stjarnor: 0.7, kaskad: 1.0, droppar: 0.9, dunk: 0.8, glesna: 0.8,
+  stjarnor: 0.7, kaskad: 1.0, droppar: 0.9, glesna: 0.8,
   blixtnedslag: 1.0, pump: 0.6, hiss: 1.0, morkerslag: 0.8, urladdning: 0.6,
   tryckvag: 0.8, ljudvag: 0.8, mote: 1.0, grannar: 1.0,
   sangare: 0.9, sokljus: 1.0, dansparet: 1.0, minnet: 1.0, linjalen: 1.0,
