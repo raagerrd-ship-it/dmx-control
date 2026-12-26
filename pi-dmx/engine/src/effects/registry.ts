@@ -40,7 +40,6 @@ import { sopa } from "./sopa.js";
 import { varannan } from "./varannan.js";
 import { stegring } from "./stegring.js";
 import { andrum } from "./andrum.js";
-import { sug } from "./sug.js";
 import { vagbrytare } from "./vagbrytare.js";
 import { nedrakning } from "./nedrakning.js";
 import { upptakt } from "./upptakt.js";
@@ -103,7 +102,7 @@ export const EFFECTS: EffectDef[] = [
   drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
-  stegring, andrum, sug, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
+  stegring, andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
   // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
   // fullt på varje slag utan att följa energin.
   sopa,
@@ -159,7 +158,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   viska:    ["uv"],
   pulse:    ["hazer"],
   stegring: ["uv", "hazer", "blinder"],
-  sug:      ["hazer", "blinder", "uv"],
   nedrakning: ["hazer", "blinder"],
   upptakt:  ["hazer"],
   rulle:    ["hazer"],
