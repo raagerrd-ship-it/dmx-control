@@ -48,6 +48,7 @@ import { dansparet } from "./dansparet.js";
 import { minnet } from "./minnet.js";
 import { sokljus } from "./sokljus.js";
 import { linjalen } from "./linjalen.js";
+import { karusell } from "./karusell.js";
 import { smitta } from "./smitta.js";
 
 /** ÄGARENS FAVORITER (i ladan: "lägg till de vi tyckte var bra"): sångaren och sökljuset (lugnt), dansparet och minnet (refräng). */
@@ -67,7 +68,7 @@ export const EFFECTS: EffectDef[] = [
   // PLACERINGEN (ägaren: "lägg även till nya som kan dra nytta av placering"): läser högtalarnas avstånd, läget och grannarna
   ljudvag, mote, grannar,
   // NYA 12-26 (ägaren: "är effekterna för lika, rensa och hitta på nya"): figurer som ingen annan effekt har
-  smitta,
+  smitta, karusell,
 ];
 
 /** Specialrolls-mappning: vilka fixture-roller (hazer/uv/blinder/strobe/laser/co2)
@@ -164,6 +165,7 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   ljudvag:  { needsPunch: 0.35, needsBeat: 0.35 },
   mote:     { needsBeat: 0.35 },
   grannar:  { needsBeat: 0.35 },
+  karusell: { needsBeat: 0.35 },
   smitta:   { needsBeat: 0.35 },
   // Luft/diskant-effekter → kräver diskant
   // Rytm-effekter → kräver en hyfsat tydlig takt
