@@ -28,7 +28,6 @@ import { varannan } from "./varannan.js";
 import { vagbrytare } from "./vagbrytare.js";
 import { nedrakning } from "./nedrakning.js";
 import { fyllning } from "./fyllning.js";
-import { pingpong } from "./pingpong.js";
 import { rullandning } from "./rullandning.js";
 import { basgang } from "./basgang.js";
 import { frasraknare } from "./frasraknare.js";
@@ -67,7 +66,7 @@ export const EFFECTS: EffectDef[] = [
   pendel, backbeat, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
-  vagbrytare, nedrakning, fyllning, pingpong, rullandning,
+  vagbrytare, nedrakning, fyllning, rullandning,
   // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
   // fullt på varje slag utan att följa energin.
   sopa,
