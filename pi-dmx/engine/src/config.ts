@@ -5,7 +5,7 @@ import type { Moment } from "./moment.js";
  * over WebSocket and we can persist to /var/lib/audio-dmx-engine/config.json.
  */
 
-export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "vagbrytare" | "nedrakning" | "fyllning" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "mono" | "eq" | "gallop" | "drumkit" | "backbeat" | "eko" | "sopa" | "varannan" | "vidga" | "ankomst" | "kickregn" | "startskott" | "siren" | "stjarnor" | "kaskad" | "glesna" | "blixtnedslag" | "pump" | "hiss" | "morkerslag" | "urladdning" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
+export type Mode = "smart" | "smitta" | "linjalen" | "ljudvag" | "mote" | "grannar" | "vagbrytare" | "nedrakning" | "fyllning" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "mono" | "eq" | "gallop" | "drumkit" | "backbeat" | "eko" | "sopa" | "varannan" | "vidga" | "ankomst" | "kickregn" | "startskott" | "siren" | "stjarnor" | "kaskad" | "glesna" | "blixtnedslag" | "pump" | "hiss" | "morkerslag" | "urladdning" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
 
 /**
  * A fixture is placed at `address` and occupies channels in a defined role
