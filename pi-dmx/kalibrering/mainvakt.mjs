@@ -1,12 +1,14 @@
 // MAIN-VAKTEN: VOLYMTAKET - EGEN MODUL (2026-12-26, ägaren: "du behöver inte sätta limitern, utan justera bara ner master volymen").
 // Går Main på mixern över gränsen drar boxen ner den till gränsen. Den höjer aldrig med flit.
 // GRÄNSEN i dB är ett tal på ett ställe: mainvakt.json, { "grans": 0 }. Läses om varannan sekund, ingen omstart behövs.
-// Saknas filen gäller GRANS_STANDARD. Ägaren 12-26: "-30 nu som test. sen kan vi sätta den på 0 dB tillsvidare" (Main går till +10).
+// Saknas filen gäller GRANS_STANDARD (schema.mjs). Hyrarens schema kan sätta den lägre. Ägaren 12-26: "-30 nu som test. sen kan vi sätta den på 0 dB tillsvidare" (Main går till +10).
 // SÅ GÖR DEN: mixerns USB-ljud läses hela tiden och Main räknas ut var halv sekund över 3 s, med samma räkning som main.mjs (en källa).
 //   Över gränsen med mer än MARG (räkningens fel) två gånger i följd: Main ställs på gränsen. Sedan 4 s väntan medan fönstret byts ut.
 // MIXERN TAR BARA ETT ABSOLUT LÄGE och svarar inte. Är räkningen fel (kanalernas reglage eller skicken till MON flyttade) kan Main i själva
 //   verket stå UNDER gränsen, och då höjer kommandot. Därför jämförs USB-ljudet 1 s före och 1 s efter: blev det starkare tas höjningen
 //   tillbaka direkt, och felet räknas bort tills vakten eller mixern startar om.
+// GRÄNSEN SÄNKS (schemat byter): står Main över den nya tonas den ner TON dB i sekunden i mixerns egna steg (0,6 dB), inget hopp. Drar någon
+//   ner själv under tiden slutar toningen. Höjs gränsen rörs inte Main.
 // GÖR INGENTING när läget är okänt: tyst, ingen mixer, monitorvakten av, ingången klipper, 4 s efter att Monitor flyttats, och när ingången
 //   ligger mer än ZON under den låsta nivån (svag musik, eller MON neddragen för hand).
 //   MON uppdragen för hand gör räkningen för låg: då släpper vakten igenom tills monitorvakten rättat MON (en till två minuter).
@@ -16,29 +18,30 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { hittaMixer, stallNiva, NIVA } from "./mixer.mjs";
+import { hittaMixer, stallNiva, nivaTillCc, NIVA } from "./mixer.mjs";
 import { raknaMain } from "./main.mjs";
+import { gransNu } from "./schema.mjs";
 
-export const GRANS_STANDARD = 0;
 const MARG = 2;          // dB över gränsen innan den griper in: räkningen har visat upp till 1,5 dB fel
 const ZON = 6;           // dB under den låsta ingångsnivån som ännu går att lita på (toppen den senaste sekunden, så att en neddragen MON syns direkt)
 const HOJT = 2;          // dB starkare efter kommandot = det höjde
 const FRAGA_MS = 500, VANTA = 8, KOLL = 5;   // frågor: 4 s väntan efter ett kommando, kollen efter 1,5 s
+const TON = 0.2;         // dB i sekunden: 10 dB tar knappt en minut
 const BLOCK = 12, SEK1 = 4;                  // USB-ljudet i kvartssekunder: 3 s som ingångsmätaren, och den senaste sekunden
 
 /** Vakten utan klocka och omvärld. `las()` ger { usbDb, usb1Db, ing, monitor }, `stall(db)` ställer Main, `grans()` ger gränsen. Svar: { db, skal } till sidan. */
 export function skapaVakt({ las, stall, grans, logg = () => {} }) {
-  const v = { fel: 0, over: 0, vanta: 0, stabil: 0, mon: null, fore: null, nu: [],
-    nolla() { v.fel = 0; v.over = 0; v.vanta = 0; v.stabil = 0; v.fore = null; },
+  const v = { fel: 0, over: 0, vanta: 0, stabil: 0, mon: null, fore: null, nu: [], g: null, ton: null,
+    nolla() { v.fel = 0; v.over = 0; v.vanta = 0; v.stabil = 0; v.fore = null; v.ton = null; },
     async tick() {
-      const l = await las(), m = raknaMain(l), g = grans();
+      const l = await las(), m = raknaMain(l), mot = grans(), g = v.ton === null ? mot : Math.max(v.ton, mot);   // under toningen är gränsen på väg ner
       if (l.monitor !== v.mon) { v.mon = l.monitor; v.stabil = 0; }
       v.nu.push(l.ing && Number.isFinite(l.ing.nowDb) ? l.ing.nowDb : -120); if (v.nu.length > 3) v.nu.shift();
       if (v.vanta > 0) {
         v.vanta--;
         if (v.vanta === KOLL && v.fore && Number.isFinite(l.usb1Db) && l.usb1Db - v.fore.usb1Db > HOJT) {
-          const hojt = l.usb1Db - v.fore.usb1Db, ratt = Math.max(NIVA.min, g - hojt);
-          v.fel += v.fore.db - ratt; v.vanta = VANTA; v.fore = null;
+          const hojt = l.usb1Db - v.fore.usb1Db, ratt = Math.max(NIVA.min, v.fore.till - hojt);
+          v.fel += v.fore.db - ratt; v.vanta = VANTA; v.fore = null; v.ton = null; v.g = mot;
           logg(`räkningen var fel: Main stod på cirka ${ratt.toFixed(1)} dB, ställs tillbaka dit`);
           await stall(ratt);
         }
@@ -47,9 +50,21 @@ export function skapaVakt({ las, stall, grans, logg = () => {} }) {
       if (m.db === null) { v.over = 0; v.stabil = 0; return m; }
       const db = m.db - v.fel, mal = l.ing.cal && l.ing.cal.peakDb;
       if (++v.stabil <= 8) { v.over = 0; return { db, skal: null }; }   // 4 s musik med stilla Monitor: båda fönstren är fulla
-      if (!(Number.isFinite(mal) && Math.max(...v.nu) >= mal - ZON) || db <= g + MARG) { v.over = 0; return { db, skal: null }; }
+      if (!(Number.isFinite(mal) && Math.max(...v.nu) >= mal - ZON)) { v.over = 0; return { db, skal: null }; }
+      if (v.g !== null && mot < v.g && v.ton === null && db > mot) {      // gränsen sänktes: första steget kollas som ett vanligt kommando
+        v.ton = Math.max(mot, Math.min(db, v.g) - MARG / 2);
+        logg(`gränsen sänkt till ${mot}: Main tonas ner från cirka ${db} dB`);
+        v.g = mot; v.over = 0; v.vanta = VANTA; v.fore = { db, usb1Db: l.usb1Db, till: v.ton };
+        await stall(v.ton); return { db, skal: null };
+      }
+      v.g = mot;
+      if (v.ton !== null) {
+        if (v.ton <= mot || db < v.ton - MARG - 1) v.ton = null;          // framme, eller någon har dragit ner själv
+        else if (db <= g + MARG) { const fore = nivaTillCc(v.ton); v.ton = Math.max(mot, v.ton - TON * FRAGA_MS / 1000); v.over = 0; if (nivaTillCc(v.ton) !== fore) await stall(v.ton); return { db, skal: null }; }
+      }
+      if (db <= g + MARG) { v.over = 0; return { db, skal: null }; }
       if (++v.over < 2) return { db, skal: null };
-      v.over = 0; v.vanta = VANTA; v.fore = { db, usb1Db: l.usb1Db };
+      v.over = 0; v.vanta = VANTA; v.fore = { db, usb1Db: l.usb1Db, till: g };
       logg(`Main cirka ${db} dB, över ${g}: dras ner till ${g}`);
       await stall(g);
       return { db: null, skal: "mäter" };
@@ -74,7 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const HAR = path.dirname(fileURLToPath(import.meta.url)), UT = path.join("/run/pi-dmx-main", "main.json"), usb = usbMatare();
   const json = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };
   let grans = null;
-  const lasGrans = () => { const j = json(path.join(HAR, "mainvakt.json")), g = j && Number.isFinite(j.grans) && j.grans >= NIVA.min && j.grans <= NIVA.max ? j.grans : GRANS_STANDARD; if (g !== grans) console.log(`gränsen är ${g} dB`); grans = g; };
+  const lasGrans = () => { const g = gransNu(); if (g !== grans) console.log(`gränsen är ${g} dB`); grans = g; };
   lasGrans();
   const vakt = skapaVakt({
     las: async () => {

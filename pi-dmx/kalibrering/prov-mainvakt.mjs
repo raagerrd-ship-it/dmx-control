@@ -1,6 +1,7 @@
 // Prov av Main-vakten utan mixer, motor och klocka:  node kalibrering/prov-mainvakt.mjs   (tas bort tillsammans med mainvakt.mjs)
 // En låtsad mixer i kvartssekunder: USB = musik + Main + kanal, ingången = musik + Monitor. Musiken svänger som i ladan 12-26.
-import { skapaVakt, usbMatare, GRANS_STANDARD } from "./mainvakt.mjs";
+import { skapaVakt, usbMatare } from "./mainvakt.mjs";
+import { GRANS_STANDARD } from "./schema.mjs";
 import { KONST_DB } from "./main.mjs";
 const RAKNEFEL = 0.7;   // räkningen visar lite för mycket, som i kväll
 let fel = 0;
@@ -9,7 +10,7 @@ const lika = (vad, ok, mer = "") => { if (!ok) fel++; console.log((ok ? "ok   " 
 async function kor({ sek = 40, main = -35, grans = -30, handelser = {}, tyst = () => false }) {
   const s = { main, mon: -7, monSagt: -7, kanal: 0, musik: 0 }, U = [], I = [], P = [], cmd = [], lage = []; let t = 0;
   const medel = (a, k) => (a.length < k ? NaN : 10 * Math.log10(a.slice(-k).reduce((x, y) => x + y, 0) / k)), eff = (d) => 10 ** (d / 10);
-  const v = skapaVakt({ grans: () => grans, stall: async (db) => { cmd.push({ t, db }); s.main = db; },
+  const v = skapaVakt({ grans: () => (typeof grans === "function" ? grans(t) : grans), stall: async (db) => { cmd.push({ t, db }); s.main = db; },
     las: async () => { const rms = medel(I, Math.min(12, I.length)), topp = Math.max(...P.slice(-12)), ar = topp > -60;
       return { usbDb: medel(U, 12), usb1Db: medel(U, 4), monitor: s.monSagt, ing: { state: ar ? "bra" : "tyst", rmsDb: rms, peakDb: topp, nowDb: P[P.length - 1] ?? -120, cal: { peakDb: -6.6 } } }; } });
   for (let k = 1; k <= sek * 4; k++) {
@@ -37,6 +38,16 @@ r = await kor({ main: -36, sek: 60, handelser: { 15: (s) => { s.kanal = 10; } } 
 lika("kanalens reglage upp 10 dB (räkningen fel): höjningen tas tillbaka, ingen pumpning", r.cmd.length === 2 && Math.abs(r.main + 36) <= 2.5 && Math.max(...r.lage) <= -30, JSON.stringify(r.cmd));
 r = await kor({ main: -10, grans: GRANS_STANDARD, handelser: { 15: (s) => { s.main = 10; } } }); lika("gränsen 0: +10 blir 0", GRANS_STANDARD === 0 && r.main === 0);
 r = await kor({ main: -1, grans: 0 });                lika("gränsen 0: -1 rörs inte", r.cmd.length === 0);
+// SCHEMAT BYTER: gränsen sänks medan musiken spelar
+const byte = (t) => (t < 15 ? 0 : -10), steg = (c) => Math.max(...c.slice(1).map((x, i) => c[i].db - x.db));
+r = await kor({ main: -3, sek: 90, grans: byte });
+lika("gränsen 0 blir -10: tonas ner utan hopp", Math.abs(r.main + 10) < 0.7 && r.lage.every((x, i) => !i || r.lage[i - 1] >= x) && r.cmd[0].db >= -5 && steg(r.cmd) < 1, `${r.cmd.length} steg, ${r.cmd[0].t} till ${r.cmd.at(-1).t} s, första ${r.cmd[0].db}`);
+r = await kor({ main: -14, sek: 60, grans: byte });              lika("Main redan under den nya gränsen: rörs inte", r.cmd.length === 0);
+r = await kor({ main: -3, sek: 90, grans: byte, handelser: { 30: (s) => { s.main = -30; } } }); lika("någon drar ner till -30 mitt i toningen: får stå kvar", r.main === -30, `${r.cmd.filter((c) => c.t >= 30).length} steg efter`);
+r = await kor({ main: -3, sek: 90, grans: byte, handelser: { 30: (s) => { s.main = 5; } } });   lika("någon drar upp mitt i toningen: ner igen och klart", Math.abs(r.main + 10) < 0.7);
+r = await kor({ main: -3, sek: 90, grans: byte, tyst: (t) => t > 10 && t < 25 });               lika("tyst när gränsen byter: tonas när musiken är tillbaka", Math.abs(r.main + 10) < 0.7 && r.cmd[0].t >= 25 && steg(r.cmd) < 1);
+r = await kor({ main: -12, sek: 40, grans: (t) => (t < 15 ? -10 : 0) });                        lika("gränsen höjs: Main rörs inte", r.cmd.length === 0);
+r = await kor({ main: -16, sek: 90, grans: byte, handelser: { 5: (s) => { s.kanal = 10; } } }); lika("räkningen 10 dB fel vid bytet: Main tillbaka där den stod", Math.abs(r.main + 16) <= 2.5, JSON.stringify(r.cmd.map((c) => Math.round(c.db))));
 const u = usbMatare(4), b = Buffer.alloc(4 * 48); for (let i = 0; i < 48; i++) b.writeInt32LE((i % 2 ? -1 : 1) * 1073741824, i * 4); u.ta(b.subarray(0, 101)); u.ta(b.subarray(101));
 lika("usbMatare: halv skala = -6,02 dB även när bitarna delar ett sampel", Math.abs(u.db() + 6.02) < 0.01 && Math.abs(u.db1() + 6.02) < 0.01);
 console.log(`tid från uppdragning till kommando: ${tider.join(" / ")} s`);

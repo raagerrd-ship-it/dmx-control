@@ -15,6 +15,8 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { analysera, svep, svepSek, wav } from "./analys.mjs";
 import { forslag, LYFT_MAX, MAL_STANDARD } from "./forslag.mjs";
+import { hyrarkod } from "./hyrarkod.mjs";
+import { lasGrans, nuTid, schemaFel, schemaLage, sparaSchema, tabortSchema, telefonTid } from "./schema.mjs";
 import { hittaMixer, stallBand, stallNiva, stallBegransare, stallKaraoke } from "./mixer.mjs";
 import { total, jamna, STEG, RAKT } from "./diskant.mjs";
 import { lasMinne, sparaMinne, lasVakt, svepLas, nioTal, godaMikar } from "./minne.mjs";
@@ -33,7 +35,8 @@ const motor = async (vag, kropp) => (await fetch(MOTOR + vag, { signal: AbortSig
 /** ÄGARENS KOD (12-25, motorns pin.ts): kakan från boxens /setup följer med hit, och motorn säger om den gäller. Den egna datorn slipper. */
 const agare = async (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
   || await fetch(MOTOR + "/api/pin", { headers: { cookie: req.headers.cookie || "" }, redirect: "error", signal: AbortSignal.timeout(1500) }).then((r) => r.json()).then((p) => p.agare === true, () => false);
-const AGARENS = new Set(["/setup", "/api/mikar", "/api/karaoke", "/api/fest", "/api/niva", "/api/begransare", "/api/mal"]);   // resten behöver hyrarens sida
+const AGARENS = new Set(["/setup", "/api/mikar", "/api/karaoke", "/api/fest", "/api/niva", "/api/begransare", "/api/mal", "/api/hyrarkod"]);   // resten behöver hyrarens sida
+const hyrare = hyrarkod();   // öppnar volymschemat (schema.mjs) och inget annat
 const tystILjuset = (ms) => motor("/api/input/tyst", { ms }).catch(() => {});
 fs.writeFileSync(SVEPFIL, wav(svep()));
 fs.mkdirSync(SPAR, { recursive: true });
@@ -169,6 +172,26 @@ async function svara(req, res) {
       fs.writeFileSync(path.join(SPAR, namn + ".json"), JSON.stringify({ rate, telefon, ...svar }, null, 1));
       gallra();
       return json(res, 200, { namn, ...svar });
+    }
+    if (req.method === "POST" && url === "/api/schema") {   // hyrarens volymschema (schema.mjs). Bara `tid` = sidan öppnades: alla får se vad som gäller
+      const inn = JSON.parse((await kropp(req, 1 << 16)).toString("utf8"));
+      const inne = hyrare.inne(req.headers.cookie) || await agare(req);
+      if ((inn.bort || inn.schema) && !inne) return json(res, 401, { ok: false, fel: "Logga in först." });
+      telefonTid(inn.tid, inne);
+      if (inn.bort) tabortSchema();
+      if (inn.schema) { const f = schemaFel(inn.schema, lasGrans(), nuTid()); if (f) return json(res, 400, { ok: false, fel: f }); sparaSchema(inn.schema); }
+      return json(res, 200, { ...schemaLage(), inne, kodSatt: hyrare.satt() });
+    }
+    if (req.method === "POST" && url === "/api/hyrare") {   // hyraren loggar in, eller skapar koden när ingen gäller
+      const inn = JSON.parse((await kropp(req, 1 << 10)).toString("utf8")); telefonTid(inn.tid);
+      const s = inn.ny ? hyrare.skapa(inn.kod) : hyrare.oppna(inn.kod, req.socket.remoteAddress);
+      if (s.fel) return json(res, 401, { ok: false, fel: s.fel });
+      res.setHeader("set-cookie", s.kaka); return json(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && url === "/api/hyrarkod") {   // ägaren (AGARENS): gäller en kod, och nollställ den
+      const inn = JSON.parse((await kropp(req, 1 << 10)).toString("utf8"));
+      if (inn.bort) hyrare.bort();
+      return json(res, 200, { ok: true, satt: hyrare.satt() });
     }
     if (req.method === "GET" && url === "/api/lage") return json(res, 200, await lage());
     if (req.method === "POST" && ["/api/forslag", "/api/band", "/api/diskant", "/api/mikar", "/api/karaoke", "/api/fest", "/api/niva", "/api/begransare", "/api/mal"].includes(url)) {

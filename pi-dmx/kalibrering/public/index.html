@@ -15,6 +15,14 @@
   #gor { text-align:center; color:var(--fg); font-size:16px; min-height:4.4em; margin-bottom:14px; }
   #status { text-align:center; }
   #rakt { display:block; margin:10px auto 0; }
+  /* Volymschemat: en rad per tid, "Fram till [tid] högst [dB]" */
+  #sRader > div, #sEfter { display:grid; grid-template-columns:4.2em minmax(0,1fr) 6.6em 32px; gap:8px; align-items:center; margin-bottom:8px; color:var(--text); font-size:14px; }
+  #sEfter span { grid-column:1 / 3; }
+  #schema input, #schema select { font:inherit; font-size:16px; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:10px; min-height:44px; width:100%; padding:0 6px 0 10px; color-scheme:dark; }
+  #sRader button { padding:0; border:0; color:var(--dim); font-size:20px; }
+  #sIn { margin-top:12px; }
+  #sBort { display:block; margin:10px auto 0; }
+  #sSvar { margin:12px 0 0; }
 </style>
 </head>
 <body>
@@ -36,6 +44,19 @@
   <h2>Diskant</h2>
   <p>Skär ljudet i öronen när volymen går upp? Välj mjukare.</p>
   <div class="val"><button data-s="0">Normal</button><button data-s="1">Mjukare</button><button data-s="2">Mjukast</button></div>
+</div>
+<div class="card" id="schema" hidden>
+  <h2>Högsta volym under kvällen</h2>
+  <p id="sNu"></p>
+  <p id="sKod" hidden></p>
+  <form id="sIn" class="rad" hidden><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Kod" style="flex:1;width:auto;min-width:0"><button class="fylld">Logga in</button></form>
+  <div id="sForm" hidden>
+  <div id="sRader"></div>
+  <div id="sEfter"><span>Därefter högst</span><select aria-label="Högsta volym därefter"></select></div>
+  <div class="rad"><button id="sNy">Lägg till tid</button><button id="sSpara" class="fylld" style="flex:1">Spara schemat</button></div>
+  <button id="sBort" class="lank" hidden>Ta bort schemat</button>
+  </div>
+  <p id="sSvar" role="status" aria-live="polite"></p>
 </div>
 
 <script src="mat.js"></script>
@@ -89,7 +110,7 @@ $("rakt").onclick = async () => {
   catch (e) { status(felText(e), true); }
 };
 
-function visaMixer(l) { mixer = l.mixer; visaDiskant(l); }
+function visaMixer(l) { mixer = l.mixer; visaDiskant(l); $("schema").hidden = !l.mixer; }
 // Diskantratten: sänker 2-8 kHz ovanpå rummets inställning. Visas bara när mixern är ansluten.
 function visaDiskant(l) {
   $("diskant").hidden = !l.mixer;
@@ -102,6 +123,53 @@ $("diskant").onclick = async (e) => {
 // Vid start: finns mixern, och står en inställning redan kvar från förra gången?
 fetch("api/lage").then((r) => r.json()).then((l) => { visaMixer(l); installt = !!l.stallt && l.stallt.some((v) => v !== 0); visa(); }).catch(() => {});
 visa();
+
+// VOLYMSCHEMAT (schema.mjs): "fram till 22.00 0 dB, fram till 24.00 -10 dB, efter det -20 dB". Telefonen räknar ut tidpunkterna:
+// kvällen börjar 08:00, så tider efter midnatt hör till samma kväll, och schemat försvinner klockan 12 dagen efter.
+const MORGON = 8, tal2 = (n) => String(n).padStart(2, "0"), dbText = (d) => (d < 0 ? "−" + -d : d) + " dB";
+const klockan = (ms) => { const d = new Date(ms); return tal2(d.getHours()) + ":" + tal2(d.getMinutes()); };
+let sHogst = 0, sLagst = -40, sTak = 6, sNyKod = false;
+function dbVal(sel, db) {
+  sel.replaceChildren();
+  const v = new Set([sHogst, db]); for (let d = Math.floor(sHogst / 5) * 5; d >= sLagst; d -= 5) v.add(d);
+  for (const d of [...v].filter((d) => d <= sHogst).sort((a, b) => b - a)) sel.add(new Option(dbText(d), d, false, d === db));
+}
+function sRad(tid, db) {
+  const r = document.createElement("div");
+  r.innerHTML = '<span>Fram till</span><input type="time" aria-label="Klockslag"><select aria-label="Högsta volym"></select><button aria-label="Ta bort raden">×</button>';
+  r.querySelector("input").value = tid; dbVal(r.querySelector("select"), Math.min(db, sHogst));
+  r.querySelector("button").onclick = () => { r.remove(); sKnappar(); };
+  $("sRader").append(r); sKnappar();
+}
+function sKnappar() { const n = $("sRader").children.length; $("sNy").disabled = n >= sTak; for (const b of $("sRader").querySelectorAll("button")) b.hidden = n < 2; }
+function visaSchema(l) {
+  sHogst = l.hogst; sLagst = l.lagst; $("sRader").replaceChildren(); $("sBort").hidden = !l.schema;
+  $("sForm").hidden = !l.inne; $("sIn").hidden = l.inne;   // servern avgör, sidan visar bara
+  sNyKod = !l.kodSatt; $("sIn").querySelector("input").placeholder = sNyKod ? "Välj 4 till 8 siffror" : "Koden"; $("sIn").querySelector("button").textContent = sNyKod ? "Skapa kod" : "Logga in";
+  $("sKod").hidden = l.inne; $("sKod").textContent = sNyKod ? "Välj en egen kod för att lägga schemat. Den gäller i 12 timmar, så att ingen annan kan ändra." : "Schemat är låst. Skriv koden för att ändra.";
+  if (l.schema) {
+    const nasta = l.schema.rader.find((r) => l.nu < r.till);
+    $("sNu").textContent = `Just nu högst ${dbText(l.grans)}` + (nasta ? `, till ${klockan(nasta.till)}.` : ".") + " Ljudet tonas ner av sig själv.";
+    if (!l.inne) $("sNu").textContent += " Schemat: " + l.schema.rader.map((r) => `till ${klockan(r.till)} ${dbText(r.db)}`).join(", ") + `, sedan ${dbText(l.schema.efter)}.`;
+    l.schema.rader.forEach((r) => sRad(klockan(r.till), r.db)); dbVal($("sEfter").querySelector("select"), l.schema.efter);
+  } else {
+    $("sNu").textContent = !l.inne ? `Inget schema är satt. Högst ${dbText(l.grans)} gäller hela kvällen.` : "Välj hur högt det får spela. Går volymen över tonas den ner av sig själv. Schemat gäller i kväll.";
+    sRad("22:00", 0); sRad("00:00", -10); dbVal($("sEfter").querySelector("select"), Math.min(-20, sHogst));
+  }
+}
+function sTillPunkter() {
+  const nu = new Date(), dag = new Date(nu); if (nu.getHours() < MORGON) dag.setDate(dag.getDate() - 1);
+  const punkt = (h, m, plus) => new Date(dag.getFullYear(), dag.getMonth(), dag.getDate() + plus, h, m).getTime();
+  const rader = [...$("sRader").children].map((r) => { const [h, m] = r.querySelector("input").value.split(":").map(Number); return { till: punkt(h, m, h < MORGON ? 1 : 0), db: Number(r.querySelector("select").value) }; });
+  if (rader.some((r) => !Number.isFinite(r.till))) throw new Error("Fyll i alla klockslag.");
+  return { rader: rader.sort((a, b) => a.till - b.till), efter: Number($("sEfter").querySelector("select").value), slut: punkt(12, 0, 1) };
+}
+const sSkicka = async (o, text) => { try { visaSchema(await post("api/schema", { tid: Date.now(), ...o() })); $("sSvar").textContent = text; } catch (e) { $("sSvar").textContent = felText(e); } };
+$("sNy").onclick = () => sRad("", $("sRader").lastElementChild ? Number($("sRader").lastElementChild.querySelector("select").value) : 0);
+$("sSpara").onclick = () => sSkicka(() => ({ schema: sTillPunkter() }), "Sparat.");
+$("sBort").onclick = () => sSkicka(() => ({ bort: true }), "Schemat är borttaget.");
+$("sIn").onsubmit = async (e) => { e.preventDefault(); const k = $("sIn").querySelector("input"); try { await post("api/hyrare", { kod: k.value, ny: sNyKod, tid: Date.now() }); k.value = ""; await sSkicka(() => ({}), ""); } catch (f) { k.value = ""; await sSkicka(() => ({}), ""); $("sSvar").textContent = felText(f); } };
+sSkicka(() => ({}), "");
 </script>
 </body>
 </html>

@@ -73,6 +73,13 @@
   </div>
 </div>
 
+<div class="card" id="korthyrare">
+  <h2>Hyrarens kod</h2>
+  <p>Hyraren väljer själv en kod för volymschemat på sin sida. Den gäller i 12 timmar och öppnar inget annat.</p>
+  <p id="hkrad"></p>
+  <button id="hkbort" hidden>Nollställ koden</button>
+</div>
+
 <div class="card" id="kortdiskant">
   <h2>Lugnare diskant när volymen ökar</h2>
   <p id="festrad"></p>
@@ -228,6 +235,11 @@ $("mikar").onclick = (e) => gor(async () => {
   L = await post("api/mikar", { mikar: L.mikar.includes(i) ? L.mikar.filter((m) => m !== i) : [...L.mikar, i] }); visaLage();
 });
 $("karaokeprov").onclick = () => gor(async () => { L = await post("api/karaoke", { pa: !L.karaoke }); visaLage(); });
+// HYRARENS KOD (hyrarkod.mjs): sidan får bara veta om en kod är satt, aldrig vilken den är
+const visaKod = (s) => { $("hkrad").textContent = s.satt ? "En kod gäller nu." : "Ingen kod gäller. Nästa som öppnar schemat får välja en."; $("hkbort").hidden = !s.satt; };
+const kodAnrop = async (o, text) => { try { visaKod(await post("api/hyrarkod", o)); if (text) besked(text); } catch (e) { besked(felText(e), true); } };
+$("hkbort").onclick = () => kodAnrop({ bort: true }, "Koden är nollställd.");
+kodAnrop({});
 const hamtaLage = () => fetch("api/lage").then((r) => r.json()).then((l) => { L = l; visaLage(); }).catch(() => {});
 hamtaLage(); setInterval(hamtaLage, 3000);
 

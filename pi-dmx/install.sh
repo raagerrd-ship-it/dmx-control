@@ -194,7 +194,7 @@ fi
 # Rummets installning (lage.json), agarens mal (mal.json) och matningarna ligger kvar over en uppdatering.
 # Samma certifikat som motorns port 443, sa att telefonen bara behover godkanna ett.
 mkdir -p /opt/pi-dmx-ljud
-rsync -a --delete --exclude lage.json --exclude monitor.json --exclude mainvakt.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
+rsync -a --delete --exclude lage.json --exclude monitor.json --exclude mainvakt.json --exclude schema.json --exclude hyrarkod.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
   "$REPO_DIR/kalibrering/" /opt/pi-dmx-ljud/
 install -m600 /etc/audio-dmx/tls/key.pem /opt/pi-dmx-ljud/key.pem
 install -m644 /etc/audio-dmx/tls/cert.pem /opt/pi-dmx-ljud/cert.pem
