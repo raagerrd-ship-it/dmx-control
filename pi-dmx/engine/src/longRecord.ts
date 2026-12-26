@@ -8,7 +8,8 @@
  * Uppbyggnad under inspelningen). Förr hölls hela stycket i minnet (5 min = 28,8 MB, och lika mycket till när filen byggdes) - 30 min
  * hade varit 173 + 173 MB. Nu går ljudet i block om BLOCK_S sekunder till en skrivström; minnet är POOL block (~2 MB) oavsett längd.
  * REALTIDSPRINCIPEN: ingen kostnad i vila (en null-koll per hop, inget minne). Under inspelning: en kopiering per hop till ett block ur
- * en fast pool, en asynkron skrivning var BLOCK_S:e sekund och en 10 Hz-handelsrad. WAV-huvudet fylls i när inspelningen är klar.
+ * en fast pool, en asynkron skrivning var BLOCK_S:e sekund och en 10 Hz-handelsrad. WAV-huvudet fylls i när inspelningen är klar,
+ * också när motorn stoppas mitt i (sparat()).
  */
 import { createWriteStream, mkdirSync, type WriteStream } from "node:fs";
 import { mkdir, open, unlink, writeFile, appendFile } from "node:fs/promises";
@@ -29,6 +30,7 @@ export class LongRecord {
   private out: WriteStream | null = null; private path = ''; private id = '';
   private blk: Int16Array | null = null; private blkLen = 0; private readonly free: Int16Array[] = [];
   private len = 0; private target = 0;
+  private klar: Promise<void> = Promise.resolve();   // den senaste inspelningens sista skrivning
   private startWall = 0; private file = ''; private error = '';
   private events: unknown[][] = []; private marks: { wallMs: number; kind: string }[] = []; private tick: ReturnType<typeof setInterval> | null = null; private lastKey = '';
   constructor(private readonly dir: string, private readonly sr: number, private readonly hooks: LongRecordHooks) {}
@@ -84,6 +86,9 @@ export class LongRecord {
   /** Avbryt och spara det som finns (minst 10 s), annars kasta. */
   stop(): LongRecordStatus { if (this.out) this.finish(); return this.status(); }
 
+  /** Motorn stoppas: avsluta en pågående inspelning. Klart när filen är hel. */
+  sparat(): Promise<void> { this.stop(); return this.klar; }
+
   /** Per hop fran index.ts (samma prov som analysatorn). Kostnad i vila: en null-koll. */
   push(samples: Float32Array): void {
     const out = this.out; if (!out) return;
@@ -131,7 +136,7 @@ export class LongRecord {
       columns: ['wallMs', 'dropCount', 'miniDropCount', 'section', 'sectionIndex', 'buildUp', 'breaking', 'bpm', 'beatConf', 'look', 'why'], flags: this.events, marks: this.marks };
     if (kort) this.error = len ? 'for kort (under 10 s) - kastad' : ''; else this.file = id + '.wav';
     // Asynkront: stäng strömmen, fyll i WAV-huvudet, skriv händelserna. Index-json SIST (hamtaren ser aldrig en halv fangst).
-    out.end(() => {
+    this.klar = new Promise((ok) => out.end(() => {
       (async () => {
         if (kort) { await unlink(path).catch(() => {}); return; }
         const dataBytes = len * 2, h = Buffer.alloc(44);
@@ -143,7 +148,7 @@ export class LongRecord {
         await writeFile(`${this.dir}/${id}.events.json`, JSON.stringify(events));
         await writeFile(`${this.dir}/${id}.json`, JSON.stringify({ id, key: id, kind: 'lang', artist: 'dmx', title: id, capturedAt: Date.now(), rate: sr, seconds, hasEvents: true }));
         console.error(`[langinspelning] sparad ${id} (${seconds.toFixed(0)} s, ${((44 + dataBytes) / 1e6).toFixed(1)} MB, ${events.marks.length} markeringar)`);
-      })().catch((e) => { this.error = 'kunde inte sparas: ' + (e as Error).message; console.error('[langinspelning] ' + this.error); });
-    });
+      })().catch((e) => { this.error = 'kunde inte sparas: ' + (e as Error).message; console.error('[langinspelning] ' + this.error); }).finally(ok);
+    }));
   }
 }

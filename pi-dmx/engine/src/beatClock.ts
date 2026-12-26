@@ -73,8 +73,3 @@ export function beatIndex(t: Takt, nowMs: number): number {
   return Math.floor((nowMs - t.beatPhaseMs) / (60000 / t.bpm));
 }
 
-/** Millisekunder kvar till nästa slag (med valfritt försprång). */
-export function nextBeatIn(t: Takt, nowMs: number, leadMs = 0): number {
-  const ms = beatMs(t);
-  return (1 - beatPhase(t, nowMs, leadMs)) * ms;
-}

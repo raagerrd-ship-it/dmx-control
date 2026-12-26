@@ -200,6 +200,7 @@ process.on("SIGTERM", async () => {
   capture.stop();
   knappar?.stop();
   dmx.close();
-  await flushSave();
+  const hogst = new Promise((ok) => setTimeout(ok, 5000));   // ett trögt kort får inte hålla kvar motorn
+  await Promise.race([Promise.all([flushSave(), longRec.sparat()]), hogst]);
   process.exit(0);
 });
