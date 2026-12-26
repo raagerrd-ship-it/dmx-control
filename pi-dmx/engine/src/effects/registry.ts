@@ -38,7 +38,6 @@ import { vidga } from "./vidga.js";
 import { svall } from "./svall.js";
 import { ankomst } from "./ankomst.js";
 import { kickregn } from "./kickregn.js";
-import { famn } from "./famn.js";
 import { startskott } from "./startskott.js";
 import { siren } from "./siren.js";
 import { stjarnor } from "./stjarnor.js";
@@ -85,7 +84,7 @@ export const EFFECTS: EffectDef[] = [
   // En effekt per ruta i tier x sektion.
   svall, ankomst, kickregn,
   // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
-  famn, startskott, siren,
+  startskott, siren,
   // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
   stjarnor, kaskad, droppar, dunk, glesna, blixtnedslag, pump, hiss, morkerslag, urladdning,
   // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
