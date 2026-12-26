@@ -18,7 +18,8 @@ export const MAL_STANDARD = [6, 3, 0, 0, 0, 0, 0, -1, -3];
 
 const GROV_DB = 3;        // en ratt på riggen föreslås först vid så här stort fel (rattarna saknar skala, och basen mäts på ±2 dB)
 const FIN_DB = 2;         // ett band rörs först vid så här stort fel (två mätningar på samma plats skilde 0,2-2,2 dB, 12-12)
-const LYFT_MAX = 3, SANK_MAX = -9;   // sänk toppar, lyft lite: ett hål i basen går inte att fylla med effekt
+export const LYFT_MAX = 3;
+const SANK_MAX = -9;   // sänk toppar, lyft lite: ett hål i basen går inte att fylla med effekt
 
 const medel = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 const hel = (v) => Math.round(Math.abs(v));
