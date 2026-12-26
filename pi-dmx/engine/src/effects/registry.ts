@@ -29,7 +29,6 @@ import { duel } from "./duel.js";
 import { pendel } from "./pendel.js";
 import { viska } from "./viska.js";
 import { backbeat } from "./backbeat.js";
-import { tick } from "./tick.js";
 import { stege } from "./stege.js";
 import { eko } from "./eko.js";
 import { sopa } from "./sopa.js";
@@ -93,7 +92,7 @@ export const EFFECTS: EffectDef[] = [
   eq, gallop, twin, ripple, drumkit, split,
   duel,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  pendel, viska, backbeat, tick, stege, eko,
+  pendel, viska, backbeat, stege, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
@@ -221,7 +220,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   // Transient-effekter → kräver anslag (trummor)
   drumkit:  { needsPunch: 0.45, needsBeat: 0.35 },
   duel:     { needsPunch: 0.40 },
-  tick:     { needsPunch: 0.35, needsBeat: 0.30 },
   split:    { needsPunch: 0.35, needsBass: 0.35 },
   backbeat: { needsPunch: 0.35, needsBeat: 0.35 },
   // refräng/drop: kräver säker takt, som backbeat
