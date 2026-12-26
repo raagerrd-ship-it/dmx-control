@@ -12,6 +12,7 @@ const execFileP = promisify(execFile);
 // autoconnect-priority: the user's phone hotspot (200, internet for updates
 // and online features) wins over the own AP "pi-dmx" (100, offline gigs).
 const HOTSPOT_CON = "phone-hotspot";
+const HOTSPOT_NY = "phone-hotspot-ny";   // det nya nätet medan det skrivs in
 const nmcli = async (...args: string[]) =>
   (await execFileP("nmcli", args, { encoding: "utf8" })).stdout.trim();
 const hotspotSsid = async (): Promise<string | null> => {
@@ -41,15 +42,19 @@ export function wifiRutter(app: FastifyInstance): void {
     if (password !== "" && (password.length < 8 || password.length > 63))
       return reply.code(400).send({ error: "Lösenord måste vara 8–63 tecken (eller tomt för öppet nät)" });
     try {
-      try { await nmcli("con", "delete", HOTSPOT_CON); } catch { /* didn't exist */ }
-      await nmcli("con", "add", "type", "wifi", "ifname", "wlan0",
-        "con-name", HOTSPOT_CON, "ssid", ssid, "autoconnect", "yes");
-      await nmcli("con", "modify", HOTSPOT_CON, "connection.autoconnect-priority", "200");
-      if (password !== "") {
-        await nmcli("con", "modify", HOTSPOT_CON,
-          "802-11-wireless-security.key-mgmt", "wpa-psk",
-          "802-11-wireless-security.psk", password);
-      }
+      // Det nya nätet skrivs färdigt under ett eget namn. Först då tas det gamla bort: går något fel finns det gamla kvar.
+      await nmcli("con", "delete", HOTSPOT_NY).catch(() => {});   // rester av ett avbrutet försök
+      try {
+        await nmcli("con", "add", "type", "wifi", "ifname", "wlan0", "con-name", HOTSPOT_NY, "ssid", ssid, "autoconnect", "no");
+        await nmcli("con", "modify", HOTSPOT_NY, "connection.autoconnect-priority", "200");
+        if (password !== "") {
+          await nmcli("con", "modify", HOTSPOT_NY,
+            "802-11-wireless-security.key-mgmt", "wpa-psk",
+            "802-11-wireless-security.psk", password);
+        }
+      } catch (e) { await nmcli("con", "delete", HOTSPOT_NY).catch(() => {}); throw e; }
+      await nmcli("con", "delete", HOTSPOT_CON).catch(() => {});   // fanns inte
+      await nmcli("con", "modify", HOTSPOT_NY, "connection.id", HOTSPOT_CON, "connection.autoconnect", "yes");
       return { saved: true, ssid };
     } catch (e) {
       return reply.code(500).send({ error: (e as Error).message });
