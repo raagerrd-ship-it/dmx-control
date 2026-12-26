@@ -19,7 +19,6 @@ import { mono } from "./mono.js";
 import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
 import { drumkit } from "./drumkit.js";
-import { pendel } from "./pendel.js";
 import { backbeat } from "./backbeat.js";
 import { eko } from "./eko.js";
 import { sopa } from "./sopa.js";
@@ -58,7 +57,7 @@ export const EFFECTS: EffectDef[] = [
   drops, party, chase, wave, breathe, snap, mono,
   eq, gallop, drumkit,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  pendel, backbeat, eko,
+  backbeat, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   vagbrytare, nedrakning, fyllning,

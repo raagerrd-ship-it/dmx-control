@@ -22,7 +22,6 @@ export interface Fit { punch: number; bass: number; bright: number; beat: number
 
 export const FIT: Partial<Record<Mode, Fit>> = {
   // ── Nya lugna ──
-  pendel:    { punch: 0.15, bass: 0.30, bright: 0.30, beat: 0.55 },   // lugn MEN taktlåst
   // ── Nya fart ──
   backbeat:  { punch: 0.90, bass: 0.75, bright: 0.45, beat: 0.85 },   // kräver tydlig kick+virvel
   eko:       { punch: 0.55, bass: 0.45, bright: 0.40, beat: 0.95 },   // meningslös utan takt
@@ -92,7 +91,7 @@ const NEUTRAL: Fit = { punch: 0.5, bass: 0.5, bright: 0.5, beat: 0.5 };
 const SPATIAL: Partial<Record<Mode, number>> = {
   chase: 1.0, sopa: 1.0, gallop: 1.0,
   eko: 0.9, drumkit: 0.9, eq: 0.9, wave: 0.8, drops: 0.8,
-  varannan: 1.0, pendel: 0.7,
+  varannan: 1.0,
   nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
   // Utan post får en effekt neutral passform och ingen rumsbonus, och då väljs den nästan aldrig.
   ankomst: 1.0, kickregn: 1.0, startskott: 0.8, siren: 0.7,
