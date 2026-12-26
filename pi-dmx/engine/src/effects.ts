@@ -215,7 +215,7 @@ export class EffectEngine {
   }
   private lowLogAt = 0;
   // looks där mittlamporna kan stå still (scenicAnchor)
-  private static readonly ANCHOR_MODES = new Set<Mode>(["party", "snap", "bounce", "chase", "wave"]);
+  private static readonly ANCHOR_MODES = new Set<Mode>(["party", "snap", "chase", "wave"]);
   private activeMode: Mode = "smart";
 
   /** Det effekterna läser: ett objekt, fyllt om varje ruta. */

@@ -11,7 +11,7 @@ import { EFFECT_MAP, TIER, TOGGLE_POOL, meetsRequirements, sectionPool } from ".
 
 const BUILD_LOOKS: Mode[] = ['upptakt', 'nedrakning', 'fyllning', 'pingpong', 'virvel', 'gryning', 'flod', 'siren', 'stjarnor', 'hiss'];
 /** Tänder få lampor: aldrig i refrängen. */
-const SPARSAM: Mode[] = ['basgang', 'chase', 'bounce', 'eko', 'vidga', 'varannan', 'nedrakning', 'eq'];
+const SPARSAM: Mode[] = ['basgang', 'chase', 'eko', 'vidga', 'varannan', 'nedrakning', 'eq'];
 /** Glesa refränglooker: aldrig efter ett drop eller i full fart. */
 const DROP_GLES: Mode[] = ['dansparet', 'minnet'];
 /** Nästan enhetliga: bara under CALM_BPM. */
