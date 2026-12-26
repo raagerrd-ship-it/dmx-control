@@ -9,7 +9,7 @@ import type { ServerDeps } from "./server.js";
 /** Det som används av ws-paketets WebSocket. */
 export interface Telefon { readyState: number; bufferedAmount: number; send(s: string): void }
 
-// PORT 80 OCH 443 ÄR EN BOX: båda servrarnas telefoner får samma config (12-25).
+// PORT 80 OCH 443 ÄR EN BOX: båda servrarnas telefoner får samma config.
 const servrar = new Set<FastifyInstance>();
 export const kopplaServer = (app: FastifyInstance): void => {
   servrar.add(app);
@@ -84,22 +84,15 @@ export function broadcastConfig(cfg: EngineConfig): void {
 // därmed längre till HIGH_WATER-gränsen på en svag länk.
 const r3 = (v: number | undefined) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
 
-/** MÄTARNA: EN delad fläkt för alla klienter på en port.
- *  Tidigare hade varje socket sin EGEN 50 ms-timer och sin egen
- *  JSON.stringify → N× serialisering och N osynkade pushar. Nu byggs
- *  payloaden en gång per tick och samma sträng skickas till alla.
+/**
+ * MÄTARNA: EN delad fläkt för alla klienter på en port. Paketet byggs en gång per tick och samma sträng skickas till alla.
  *
- *  TOPPHÅLLNING + BATCH: vi POLLAR frames på 40 Hz men SKICKAR på 20 Hz, och
- *  tar MAX av level/energy/kick och OR av beat mellan två pushar. Analysatorn
- *  kan variera i takt (375 Hz normalt, men BPM-strid/tystnad glesar ut) utan
- *  att mätaren hackar — UI:t får alltid toppen i intervallet istället för ett
- *  slumpmässigt ögonblicksvärde som råkade ligga i en dal.
+ * TOPPHÅLLNING: vi läser frames i 40 Hz men SKICKAR i 20 Hz, och tar MAX av level/energy/kick och ELLER av beat mellan två
+ * sändningar. Sidan får toppen i intervallet, inte ett slumpmässigt värde som råkade ligga i en dal.
  *
- *  Beat-lås-prick: räkna takt-index ur den STABILA PLL-taktklockan (cfg.beat,
- *  samma som effekternas beatPulse) och flagga `beat:true` den push där indexet
- *  går fram. Servern kör på Pi:n → samma klocka som anchorMs (klient-oberoende).
- *  OBS: använd cfg.beat.anchorMs (stabilt, PLL-fasat), INTE frame.kickAnchorMs
- *  som hoppar till varje ny kick och nollar indexet → sporadiska blink. */
+ * TAKTPRICKEN: taktens nummer räknas ur den stabila taktklockan (cfg.beat, samma som effekternas), och `beat:true` skickas när det
+ * går fram. Använd cfg.beat.anchorMs och INTE frame.kickAnchorMs, som hoppar till varje ny kick och ger sporadiska blink.
+ */
 export class Matarflakt {
   private lastBeatIdx = -1;
   private frameDrops = 0;         // analyspaket släppta pga full sendbuffert (diagnostik)
@@ -161,7 +154,7 @@ export class Matarflakt {
   private ram(frame: Frame): string {
     const { deps } = this;
     const p = frame.profile;
-    // INGÅNGENS TOPPNIVÅ till sidans övre mätare (ägaren 11-13: "mätarna visar olika ... lika släpande som nedre så det är enkelt för
+    // INGÅNGENS TOPPNIVÅ till sidans övre mätare (ägaren: "mätarna visar olika ... lika släpande som nedre så det är enkelt för
     // gästerna att justera"): SAMMA mätare som Ingångsnivå-kortet. Den hålls vaken bara medan någon har sidan öppen.
     const il = deps.inputMeter?.status();
     return JSON.stringify({
@@ -177,10 +170,7 @@ export class Matarflakt {
       dropCount: frame.dropCount,   // monoton drop-räknare (diagnostik)
       buildUp: r3(frame.buildUp),    // uppbyggnad 0..1 (diagnostik)
       inRiser: frame.inRiser,       // riser PÅGÅR — utan detta fältet läser en
-                                    // extern mätning undefined, vilket i en
-                                    // percentiltabell ser exakt ut som en nolla.
-                                    // Det ledde till slutsatsen "signalen är död"
-                                    // och en revert av en korrekt fix (820e7b6).
+                                    // en extern mätning ska inte se undefined, som i en percentiltabell ser ut som en nolla
       inZone: frame.levelInZone,
       // karaktarsprofil (diagnostik) — rundad som resten
       profile: p ? { punch: r3(p.punch), bass: r3(p.bass), bright: r3(p.bright), beat: r3(p.beat) } : p,
@@ -188,7 +178,7 @@ export class Matarflakt {
       beatErr: deps.cfg.beatErr ?? 0,
       mode: deps.getActiveMode(),
       activeIntensity: r3(deps.cfg.activeIntensity),   // vred/slider-position (0..1)
-      mainDb: ljudprogram.mainNu(),   // Main på mixern i dB, null = okänt (ljudprogram.ts, 12-25)
+      mainDb: ljudprogram.mainNu(),   // Main på mixern i dB, null = okänt (ljudprogram.ts)
       activeMoment: deps.cfg.moment ?? "fest",   // bröllopsläget: aktiv stund, så alla klienter visar samma
 
       fog: deps.getFogStatus(),     // null när maskinen inte är ansluten

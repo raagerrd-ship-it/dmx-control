@@ -22,6 +22,6 @@ export const mono: EffectDef = {
     // dunk = eld-flare
     const m = Math.min(1, 0.4 + ember * 0.4 + c.kickEnv * 0.2 + Math.max(c.frame.spec.sub, c.frame.spec.bass) * 0.22 + crackle * 0.5 + c.punch * 0.25);
     const sat = 1 - crackle * 0.5;                              // anslag → kort vit gnista
-    return hsv(hue, sat, (0.18 + 0.82 * m) * c.heart(0.15));   // egen latt hjartpuls (09-27)
+    return hsv(hue, sat, (0.18 + 0.82 * m) * c.heart(0.15));   // egen latt hjartpuls
   },
 };

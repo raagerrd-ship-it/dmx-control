@@ -1,9 +1,9 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// ANKOMST (fart x intro, situationsrutnätet 2026-10-12 - rutan var tom): en fartfylld låts intro. EN lampa slår på varje slag och
-// platsen flyttas en lampa per takt (c.idx-ordningen, så hållet växlar), övriga släckta - takten presenteras innan låten drar igång.
-// Slaget blir starkare ju längre introt pågått (sectionAgeMs, 16 s).
+// ANKOMST (fart x intro): en fartfylld låts intro. EN lampa slår på varje slag och platsen flyttas en lampa per takt
+// (c.idx-ordningen, så hållet växlar), övriga släckta: takten presenteras innan låten drar igång. Slaget blir starkare ju längre
+// introt pågått (sectionAgeMs, 16 s).
 export const ankomst: EffectDef = {
   key: "ankomst", label: "Ankomst", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i fart: en lampa slår på varje slag och flyttar en plats per takt.",

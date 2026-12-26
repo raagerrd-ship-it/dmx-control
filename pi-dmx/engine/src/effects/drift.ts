@@ -18,9 +18,7 @@ export const drift: EffectDef = {
     driftCand = -1;
   },
   render(c) {
-    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): 32 kulörhopp/min i en lugn effekt -
-    // klangbruset flyttade sektorn ändå (en hel sektor
-    // räckte en ruta) och läget hoppade med centroiden. Nu måste den nya sektorn ligga kvar 4 s, och läget glider (1,5 s).
+    // Den nya sektorn måste ligga kvar i 4 s och läget glider (1,5 s): klangbruset flyttar annars kulören i en lugn effekt.
     if (c.lamp === 0) {   // en gång per ruta, före alla lampor (idx växlar ordning)
       const dt = Math.max(0, Math.min(0.2, (c.now - driftAt) / 1000));
       driftAt = c.now;
@@ -30,8 +28,8 @@ export const drift: EffectDef = {
     const pos = driftPos < 0 ? c.frame.centroid * (c.count - 1) : driftPos;   // klangens läge i lampor
     const d = Math.abs(c.ipos - pos);
     const glow = Math.exp(-d * d * 0.9);              // mjuk klocka runt läget
-    // KULOR MED HYSTERES (2026-10-09): forr Math.round(centroid*5) varje ruta -> sektorn fladdrade med klangbruset och ballistikens
-    // svansar tande alla tre dioderna (colorBench alla3 86 %). Nu byts sektorn forst nar centroiden ligger en hel sektor bort.
+    // KULÖR MED HYSTERES: sektorn byts först när klangens tyngdpunkt ligger en hel sektor bort, annars fladdrar den och uttoningen
+    // tänder alla tre dioderna.
     const cs = c.frame.centroid * 5;
     if (driftSec < 0) driftSec = Math.round(cs);
     else if (Math.abs(cs - driftSec) > 0.9) {
@@ -41,6 +39,6 @@ export const drift: EffectDef = {
     } else driftCand = -1;
     const hue = c.mixedSector(driftSec) / 6;
     const m = glow * (0.45 + c.audio * 0.4) + 0.20 + c.punch * 0.15;
-    return hsv(hue, 1, Math.min(1, m) * c.heart(0.18));   // egen latt hjartpuls (09-27)
+    return hsv(hue, 1, Math.min(1, m) * c.heart(0.18));   // egen latt hjartpuls
   },
 };

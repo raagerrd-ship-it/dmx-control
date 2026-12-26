@@ -3,8 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-// 2026-10-04 (som lotus): git/nmcli asynkront - den synkrona varianten holl showens huvudtrad tills kommandot var klart nar
-// nagon oppnade uppdaterings- eller wifi-panelen. Utan skal (nmcli far SSID/losenord fran anvandaren).
+// git och nmcli körs asynkront: ett synkront anrop håller showens huvudtråd tills kommandot är klart. Utan skal (nmcli får SSID och
+// lösenord från användaren).
 const execFileP = promisify(execFile);
 
 // ---- WiFi / phone hotspot ------------------------------------------------

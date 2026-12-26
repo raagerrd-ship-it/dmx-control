@@ -15,7 +15,7 @@ export interface ButtonOptions {
   debounceMs?: number;       // edge-level noise filter, default 40
   longPressMs?: number;      // hold threshold for long-press, default 700
   minPressIntervalMs?: number; // rate-limit between emitted "press" events, default 300
-  /** BRÖLLOPSLÄGET (11-02): linjen är HÖG medan knappen hålls (433 MHz-mottagare YK04-typ, D0-D3) -> pull-down, stigande = tryck. */
+  /** BRÖLLOPSLÄGET: linjen är HÖG medan knappen hålls (433 MHz-mottagare YK04-typ, D0-D3) -> pull-down, stigande = tryck. */
   activeHigh?: boolean;
 }
 

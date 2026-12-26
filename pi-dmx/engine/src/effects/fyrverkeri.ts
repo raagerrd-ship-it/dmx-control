@@ -2,7 +2,7 @@ import type { EffectDef } from "./types.js";
 import { vaxel } from "./rig.js";
 import { hsv } from "./color.js";
 
-// FYRVERKERI (high, 2026-09-21): dropen ar festen. Nar dropEnv slar till exploderar lamporna i slumpad ordning under ~2 s -
+// FYRVERKERI (high): dropen ar festen. Nar dropEnv slar till exploderar lamporna i slumpad ordning under ~2 s -
 // varje lampa far sin egen tandtid och palettfarg, vit karna som bleknar till farg - och lugnar sedan ner till ett pumpande
 // partylage tills nasta drop. Refrangens entre (sectionEntry) tander en mindre salva.
 export const fyrverkeri: EffectDef = {
@@ -18,13 +18,12 @@ export const fyrverkeri: EffectDef = {
     const age = since - delay;                                          // < 0 = inte tand an
     const burst = age >= 0 ? Math.exp(-age / 0.45) : 0;
     const hue = c.mixedSector((seed >>> 8) % 6) / 6;
-    // STROBE-ÖNSKAN BORTTAGEN 11-02 (ägarens video 11-01 18:48: ~10 Hz i ~2 s): want.strobe 0,5 = DMX 127 på lampornas strobe-kanal
-    // så länge dropen hölls (dropEnv 1) - lampans egen blixttakt bröt den låsta regeln (högst 3 blixtar/s). Blindern får vara kvar.
+    // INGEN STROBE-ÖNSKAN: want.strobe ger lampans egen blixttakt (~10 Hz) så länge dropen hålls, och regeln är högst 3 blixtar per
+    // sekund. Blindern får vara kvar.
     if (c.dropEnv > 0.8) c.want.blinder = c.dropEnv;
-    // MELLAN SALVORNA (2026-09-27): pumpen gar TVA OCH TVA - en grupp per slag (jamn/udda eller inre/yttre via c.grouping),
-    // den andra glimmar bara. Forut pumpade alla fyra unisont = party (rV 0,94-0,96, samma pool high); nu star salvan ut mot
-    // en glesare bakgrund och effekten har egen rorelse mellan dropparna.
-    // 1an-3an-stilen (11-20): växeln, grupp 0 på 1 och 4, grupp 1 på 2 och 3 (var: varannat slag)
+    // MELLAN SALVORNA: pumpen går två och två, en grupp per slag (jämn/udda eller inre/yttre via c.grouping), den andra glimmar
+    // bara. Salvan står då ut mot en glesare bakgrund, och effekten har egen rörelse mellan dropparna. Grupp 0 på 1 och 4, grupp 1
+    // på 2 och 3.
     const mine = c.group === vaxel(c.beatIdx);
     const pump = Math.min(1, c.beatPulse * 0.9 + c.kickEnv * 0.6 + c.punch * 0.6);
     const party = 0.10 + 0.9 * pump * (mine ? 1 : 0.25);

@@ -1,9 +1,8 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// DUNK (fart x intro, situationsrutnätet 2026-10-12 - syskon ankomst/spaning/uppvärmning): introts basslag mäts upp i riggen.
-// Varje riktig dunk (c.punch, annars kicken) tänder lampor inifrån och ut efter styrkan - ett svagt slag bara mitten, ett hårt
-// tre lampor - och slocknar igen. En stötvåg vars bredd ÄR slagets kraft; aldrig alla fyra.
+// DUNK (fart x intro): introts basslag mäts upp i riggen. Varje riktig dunk (c.punch, annars kicken) tänder lampor inifrån och ut
+// efter styrkan, ett svagt slag bara mitten, ett hårt tre lampor, och slocknar igen. En stötvåg vars bredd ÄR slagets kraft.
 export const dunk: EffectDef = {
   key: "dunk", label: "Dunk", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i fart: varje basslag tänder lampor inifrån och ut efter hur hårt det slår.",

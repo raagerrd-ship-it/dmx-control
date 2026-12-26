@@ -1,9 +1,9 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// SÖKLJUSET (labbet 2, ägaren i ladan 2026-11-07: 'Sökljus är nice'): EN stråle glider till en ny lampa varje takt (300 ms), och på
-// virveln HITTAR den något - hela raden blinkar kort i strålens färg (tonar 0,4 s). Utan takt byter strålen plats var 2,5 s. Kulören
-// (blå/cyan) byts var 8:e steg, när strålen flyttar.
+// SÖKLJUSET (ägaren i ladan: "Sökljus är nice"): EN stråle glider till en ny lampa varje takt (300 ms), och på virveln HITTAR den
+// något: hela raden blinkar kort i strålens färg (tonar 0,4 s). Utan takt byter strålen plats var 2,5 s. Kulören (blå/cyan) byts
+// var 8:e steg, när strålen flyttar.
 const st = { at: 0, from: 0, to: 0, moveAt: 0, step: -1, sect: 4, reveal: 0, sPrev: 0, seed: 3 };
 export const sokljus: EffectDef = {
   key: "sokljus", label: "Sökljuset", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["break", "intro", "low"],

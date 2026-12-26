@@ -1,9 +1,9 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// SPANING (fart x intro, situationsrutnätet 2026-10-12 - andra effekten i rutan, syskon ankomst): introt presenterar baktakten.
-// Ytterlamporna turas om på slag 2 och 4 (virveln, c.drum.snare, eller rastret), mittlamporna glöder svagt och växer med introt
-// (sectionAgeMs, 16 s). Ankomst går en lampa per slag; spaning svarar bara på baktakten.
+// SPANING (fart x intro): introt presenterar baktakten. Ytterlamporna turas om på slag 2 och 4 (virveln, c.drum.snare, eller
+// rastret), mittlamporna glöder svagt och växer med introt (sectionAgeMs, 16 s). Ankomst går en lampa per slag; spaning svarar bara
+// på baktakten.
 export const spaning: EffectDef = {
   key: "spaning", label: "Spaning", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i fart: ytterlamporna turas om på baktakten, mitten glöder och växer med introt.",

@@ -19,7 +19,7 @@ export const PALETTES: { name: string; sectors: number[]; temp: "warm" | "cool" 
 
 // Regi-lagret sätter denna varje frame; mixedSector begränsar färgvalet till den.
 let CURRENT_PALETTE: number[] = ALL_SECTORS;
-// PARTIETS KULÖR (12-16, dirigentens val DmxVal.kulor): platsen i familjen som mixedSector(0) ger. Effekternas egna förskjutningar
+// PARTIETS KULÖR (dirigentens val DmxVal.kulor): platsen i familjen som mixedSector(0) ger. Effekternas egna förskjutningar
 // (per lampa, per par) vandrar vidare i familjen därifrån.
 let KULOR = 0;
 

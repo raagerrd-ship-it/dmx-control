@@ -1,18 +1,17 @@
 /**
- * INPUT (ladan, ritningen steg 5, 2026-11-30): linjeingången genom analysatorn. audio.ts ger ett hopp i taget och hopp.ts kör den
- * delade analysatorn och kopplingen. Blocket läser analysatorns senaste frame (som lotus getLatestFrame) och lämnar den
- * OFÖRÄNDRAD till motorn. Takten ligger i ramen (frame.bpm, bpmConfidence, beatPhaseMs, steg 4) - motorn har ingen egen klocka.
- * Ramen (index.ts) ger sin senaste frame; verktygen (bänken) ger sitt senaste hopp.
+ * INPUT (ladan): linjeingången genom analysatorn. audio.ts ger ett hopp i taget och hopp.ts kör den delade analysatorn och
+ * kopplingen. Blocket läser analysatorns senaste frame och lämnar den OFÖRÄNDRAD till motorn. Takten ligger i ramen (frame.bpm,
+ * bpmConfidence, beatPhaseMs); motorn har ingen egen klocka. Ramen (index.ts) ger sin senaste frame; verktygen (bänken) ger sitt
+ * senaste hopp.
  *
- * STEG 8 (dirigenten ut, 2026-11-30): dirigenten och effekten är två block som båda behöver RUTANS KLOCKA och KICKEN, så de ligger
- * i informationen (som lotus info.dtMs/tickStart), räknade en gång per ruta här - ordagrant det som låg först i EffectEngine.render:
- *   nu/vagg   performance.now() och Date.now(), lästa en gång (EN KLOCKA PER RUTA, 10-16)
- *   dt        rutans längd i s, aldrig negativ, högst 0,1 (första rutan: sedan blocket skapades)
- *   dtT       show-tidens steg: 0 så länge förra rutans nu var 0 (första rutan), annars dt
- *   kicks     kickräknaren (monoton): kopplingen (hopp.ts) anropar kick() på varje frame.kick i full 375 Hz, så ingen kick missas
- *   kickPuff  kickarnas styrka sedan förra rutan (summan, högst 1,5 per kick), som show-tidens knuff
- *   lampor    LAMPANS KALIBRERING (ritningen steg 10, 12-01): lamporna i RIGGENS ordning (lampkartan, config.ts lampOrdning; lampa i = plats i från vänster) och master, som effekten lägger sin ljusform med (sektionens
- *             tak och rampen i lampans DMX-steg, effects.ts LJUSFORMEN). cfg sätts av motorn (skal.ts byggMotor)
+ * Dirigenten och effekten behöver båda RUTANS KLOCKA och KICKEN, så de räknas en gång per ruta här och ligger i informationen:
+ * nu/vagg: performance.now() och Date.now(), lästa en gång (EN KLOCKA PER RUTA)
+ * dt: rutans längd i s, aldrig negativ, högst 0,1 (första rutan: sedan blocket skapades)
+ * dtT: show-tidens steg: 0 så länge förra rutans nu var 0 (första rutan), annars dt
+ * kicks: kickräknaren (monoton). Kopplingen (hopp.ts) anropar kick() på varje frame.kick i full 375 Hz, så ingen kick missas
+ * kickPuff: kickarnas styrka sedan förra rutan (summan, högst 1,5 per kick), som show-tidens knuff
+ * lampor: lamporna i RIGGENS ordning (lampkartan, config.ts lampOrdning; lampa i = plats i från vänster) och master, som effekten
+ * lägger sin ljusform med (effects.ts LJUSFORMEN). cfg sätts av motorn (skal.ts byggMotor)
  */
 import type { Frame } from "../analyser.js";
 import { lampLagen, lampOrdning, type EngineConfig, type FixtureConfig } from "../config.js";
@@ -28,7 +27,7 @@ export interface DmxInfo {
   /** Lampans kalibrering: lamporna i riggens ordning (lampor[i] = enheten som effektens lampa i lyser på, specialenheterna sist) och
    *  master (cfg.master, standard 1). ord[i] = samma lampas plats i cfg.fixtures. Effekten, stunden, heartbeat och output läser alla härifrån. */
   lampor: FixtureConfig[]; ord: number[]; master: number;
-  /** PLACERINGEN (ägaren 12-25: "ingång och effekter får placering och dirigenten grundinfon"). lage[i] = lampa i:s läge längs raden i
+  /** PLACERINGEN (ägaren: "ingång och effekter får placering och dirigenten grundinfon"). lage[i] = lampa i:s läge längs raden i
    *  lampsteg, 0 = längst till vänster .. antal - 1 = längst till höger, efter verkliga avstånd (jämna avstånd = lampans nummer).
    *  delad = riggens form till dirigenten: ett mellanrum är bredare än LUCKA_CM, så publiken ser två grupper och inte en rad. */
   lage: Float64Array; delad: boolean;
@@ -43,7 +42,7 @@ export interface DmxInfo {
 const LUCKA_CM = 100;
 
 export class DmxInput implements InputBlock<DmxInfo> {
-  /** Samma objekt varje tick (inget skräp per tick). Talfälten är decimaltal från start (formen, GC-jakten 10-16). */
+  /** Samma objekt varje ruta (inget skräp). Talfälten är decimaltal från start, så att V8 inte byter form på objektet. */
   readonly info: DmxInfo = { frame: null, nu: 0.5, vagg: 0.5, dt: 0.5, dtT: 0.5, kicks: 0, kickPuff: 0.5, lampor: [], ord: [], master: 0.5, lage: new Float64Array(0), delad: false, hog: new Float64Array(0), granne: new Float64Array(0), grannar: 1, stund: 0 };
   private lastNu = performance.now();   // förra rutans nu (första rutan: när blocket skapades)
   private lastShow = 0.5;               // förra rutans nu för show-tiden (0 = ingen ruta än)
@@ -77,7 +76,7 @@ export class DmxInput implements InputBlock<DmxInfo> {
     i.vagg = vagg;
     i.dt = Math.max(0, Math.min(0.1, (nu - this.lastNu) / 1000));   // aldrig negativt (klockhopp)
     this.lastNu = nu;
-    i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan (som förr)
+    i.dtT = this.lastShow === 0 ? 0 : i.dt;   // show-tiden startar på 0 första rutan
     this.lastShow = nu;
     i.kicks = this.kicks;
     i.kickPuff = this.puff;

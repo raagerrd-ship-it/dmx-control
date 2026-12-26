@@ -1,7 +1,7 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// RULLANDE ANDNING (break/intro, 2026-10-11): en långsam andning (en per takt) som rullar över lamporna - varje lampa en kvarts
+// RULLANDE ANDNING (break/intro): en långsam andning (en per takt) som rullar över lamporna - varje lampa en kvarts
 // andetag efter grannen, så riggen andas som en våg i stället för alla samtidigt. Två kulörer (palettens), varannan lampa.
 export const rullandning: EffectDef = {
   key: "rullandning", label: "Rullande andning", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["break", "intro"],

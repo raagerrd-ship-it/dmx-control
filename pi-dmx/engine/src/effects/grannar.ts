@@ -1,7 +1,7 @@
 import type { EffectDef } from "./types.js";
 import { hsv, soft } from "./color.js";
 
-// GRANNAR (fart x vers, 2026-12-25, ägaren: "nya som kan dra nytta av placering"): lampor som sitter nära varandra hör ihop (c.granne).
+// GRANNAR (fart x vers, ägaren: "nya som kan dra nytta av placering"): lampor som sitter nära varandra hör ihop (c.granne).
 // Grupperna turas om per slag, en i var halva av riggen, och i gruppen svarar varannan lampa på efterslaget i sin egen kulör.
 export const grannar: EffectDef = {
   key: "grannar", label: "Grannar", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low"], toggle: true,

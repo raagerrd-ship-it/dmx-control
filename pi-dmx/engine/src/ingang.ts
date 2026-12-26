@@ -15,10 +15,9 @@ export function applyInputRouting(input: "aux" | "mic"): Promise<void> {
   // Hela analoga kedjan sätts explicit — restore tappar även Aux-amp/mixins.
   const sw = input === "aux"
     ? "amixer -c Zero -q set 'AUX Jack' on; amixer -c Zero -q set 'Onboard MIC' off; amixer -c Zero -q set 'MIC Jack' off; " +
-      // INGANGSNIVA (ladan 2026-10-07, agaren: "mycket battre nu"): Aux 53 (0 dB) + Mixin PGA +6/+3 dB overstyrde - 22-29 % av
-      // samplen klippta, nastan varje sekund i 0 dBFS, nivaskillnaderna nadde aldrig analysatorn. Aux 49 = -6 dB, PGA 3 = 0 dB.
-      // 10-08: klippte FORTFARANDE vid -6 dB (live niva 0,71-0,86, ~2,5 dB spann); 12 dB lagre gav 16,5 dB fall och ~9 dB spann
-      // => klippningen satt i kodekens forstarkning, inte i mixern. Aux 41 = -18 dB STANDARD (agaren i ladan 10-08).
+      // INGÅNGSNIVÅN (ladan, ägaren: "mycket battre nu"): Aux 41 = -18 dB och PGA 3 = 0 dB. Högre nivåer klipper i kodekens
+      // förstärkning, inte i mixern: vid Aux 53 var 22-29 % av samplen klippta och nivåskillnaderna nådde aldrig analysatorn, och
+      // vid Aux 49 klippte det fortfarande.
       "amixer -c Zero -q set 'Aux' 41 on; amixer -c Zero -q set 'Mixin PGA' 3; amixer -c Zero -q set 'Mixin Left Aux Left' on; amixer -c Zero -q set 'Mixin Right Aux Right' on"
     : "amixer -c Zero -q set 'Onboard MIC' on; amixer -c Zero -q set 'AUX Jack' off; amixer -c Zero -q set 'MIC Jack' off; " +
       "amixer -c Zero -q set 'Aux' 0 off; amixer -c Zero -q set 'Mixin Left Aux Left' off; amixer -c Zero -q set 'Mixin Right Aux Right' off";

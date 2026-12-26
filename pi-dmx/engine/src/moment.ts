@@ -1,35 +1,26 @@
 /**
- * BRÖLLOPSLÄGET - KVÄLLENS STUNDER (natt-todo 2026-11-01, ägaren: 'ja'; byggt 11-02). Ett bröllop är ~70 % middag/tal - showen står och
- * väntar på dansmusik. cfg.moment väljer stund; 'fest' (standard) = dagens show, orörd och bit-identisk (lagret är avstängt, w = 0).
- *   middag      (12-07, ägaren efter första festen: "middag ska följa musiken mjukt som lotus, jag vill att alla lägen skall följa
- *               musiken") festens show, lagret av (w = 0) som förfest: dirigenten får stunden och väljer bara de lugna effekterna
- *               (kedjan/dmxDirigent.ts), röken är av (effects.ts), golv och tak 1 och 20 %, uttoningen lång och drop och minidrop av
- *               (STUND_RATTAR).
- *               Förr ett stilla lager i parets färger som bara följde volymen.
- *   (tal)       borta 12-07 (ägaren: "tal / middag kan vara samma"): knappen heter Middag / Tal och är stunden middag. Förr ett stilla,
- *               dämpat lager i parets första färg utan musikkoppling.
- *   forstadans  gult (röd+grön, en av de sex rena), mittlamporna högre och kanterna svaga, långsam andning (8 s) - inte takt/drops.
- *               En rökpuff vid start om röken är på.
- *   tartan      'ta-da': alla upp mjukt på ~1 s i parets färger, håll 20 s, tillbaka till stunden före.
- *   forfest     (12-02, ägaren: "Förfest, Middag, Tal, Party? och dirigenten skall få samma information") festens show, lagret av
- *               (w = 0) - men dirigenten får stunden i informationen (kedjan/input.ts stund) och håller sig under full fart,
- *               och röken är av (effects.ts). Golv och tak 0 och 40 %, uttoning 0,5 s, drop av och minidrop på (STUND_RATTAR).
- *   karaoke     (12-13, ägaren: "Kan tex Karaoke mode ställas in? Så det blir lite effekt på mic ingången" - "ja en fjärde knapp")
- *               ljuset är festens, orört (lagret av, festens rattar, stund 0 till dirigenten). Skillnaden ligger i LJUDET: programmet
- *               bredvid motorn (kalibrering/) läser stunden och skickar mikrofonerna till mixerns effekt. Motorn vet inget om mixern.
- * STUNDEN SÄTTER TAKET (12-02, ägaren: "förfest middag och tal vill jag ju att vi minskar taket", "så du sätter ett värde, inte nya
- * inställningar"): knappen sätter cfg.utGolv och cfg.utTak (rattarna Golv och Tak, output mappar mot dem, kedjan/output.ts) till stundens
- * värden (STUND_RATTAR), och 12-07 även cfg.fadeMinS (ratten Uttoning, "extra soft ... såsom lotus") och cfg.drop / cfg.miniDrop
- * (reglagen Drop och Minidrop, "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"). 12-07, efter första festen (hyraren: lägena för ljusa; ägaren: "om vi sätter tex middag så skall vi justera Floor
- * och Roof till kanske 1 - 20%"): förfest 0 och 40 %, middag 1 och 20 % (förr bara taket: 60 och 50 %, och talet 25 %), alla andra
- * stunder 0 och 100 %. Inget sparas per stund: rattarna är desamma, och den som drar i dem ändrar dem.
- * Lagret blandas in i STEG 1 (effekten): festens ljus (efter energin) * (1 - w) + stundens ljus * w. Stundens ljus följer inte
- * släckgränsen eller ingången. Övergångar: w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s) -
- * långsammare än uttoningen (0,25 s), så nedgången blir aldrig snabbare än i dag (låst regel). Dirigenten kör vidare under, så
- * tillbaka till fest = som om inget hänt.
- * EN VÄG IN: pressMoment (ws setMoment, POST /api/moment, gästsidans knappar och de fysiska knapparna) - tryck på aktiv stund = fest.
- * LAMPKONTRAKTET: stunderna bestämmer fritt hur ljuset ser ut, uttryckt som ANDEL av lampans ljus per kanal; output.ts
- * lampLevel gör andelen till rätt nivå på just den lampan (cal.gamma). Ingen gamma, tak eller tändpunkt här.
+ * KVÄLLENS STUNDER. cfg.moment väljer stund; 'fest' (standard) är showen, orörd (lagret är avstängt, w = 0).
+ * middag (ägaren: "middag ska följa musiken mjukt som lotus, jag vill att alla lägen skall följa musiken"; knappen heter Middag /
+ * Tal): festens show, lagret av. Dirigenten väljer bara de lugna effekterna (kedjan/dmxDirigent.ts), röken är av, golv och tak 1
+ * och 20 %, uttoningen lång, drop och minidrop av.
+ * förfest: festens show, lagret av. Dirigenten håller sig under full fart, röken är av, golv och tak 0 och 40 %, uttoning 0,5 s,
+ * drop av och minidrop på.
+ * förstadans: gult (röd och grön), mittlamporna högre och kanterna svaga, långsam andning (8 s), inte takt eller drop. En rökpuff
+ * vid start om röken är på.
+ * tårtan: alla upp mjukt på ~1 s i parets färger, håll 20 s, tillbaka till stunden före.
+ * karaoke: ljuset är festens. Skillnaden ligger i LJUDET: programmet bredvid motorn (kalibrering/) läser stunden och skickar
+ * mikrofonerna till mixerns effekt. Motorn vet inget om mixern.
+ *
+ * STUNDEN SÄTTER RATTARNA (ägaren: "så du sätter ett värde, inte nya inställningar"): knappen skriver STUND_RATTAR till Golv, Tak,
+ * Uttoning, Drop och Minidrop (cfg.utGolv, utTak, fadeMinS, drop, miniDrop). Inget sparas per stund: rattarna är desamma, och den
+ * som drar i dem ändrar dem.
+ * LAGRET blandas in i effekten: festens ljus * (1 - w) + stundens ljus * w. Stundens ljus följer inte släckgränsen eller ingången.
+ * w och stundens färger glider linjärt 2,5 s (tårtan upp på 1 s), långsammare än uttoningen (0,25 s), så nedgången blir aldrig
+ * snabbare än festens (låst regel). Dirigenten kör vidare under, så tillbaka till fest = som om inget hänt.
+ * EN VÄG IN: pressMoment (ws setMoment, POST /api/moment, gästsidans knappar och de fysiska knapparna). Tryck på aktiv stund =
+ * fest.
+ * LAMPKONTRAKTET: stunderna uttrycks som ANDEL av lampans ljus per kanal; output.ts lampLevel gör andelen till rätt nivå på just
+ * den lampan. Ingen gamma, tak eller tändpunkt här.
  */
 import type { EngineConfig, FixtureConfig } from "./config.js";
 import { SECT, StundShow, toV, type ShowBeat } from "./stundshow.js";
@@ -68,13 +59,13 @@ export function pressMoment(cfg: EngineConfig, m: Moment): Moment {
  *  följde talets tak med in i tårtan. */
 interface Rattar { golv: number; tak: number; uttoning: number; drop: boolean; mini: boolean }
 const STUND_RATTAR: Record<string, Rattar | undefined> = {
-  // ägaren 12-07: "förfest, stäng drop. Öka uttoning på förfest ... till 0,5 s"
+  // ägaren: "förfest, stäng drop. Öka uttoning på förfest ... till 0,5 s"
   forfest: { golv: 0, tak: 0.4, uttoning: 0.5, drop: false, mini: true },
   middag: { golv: 0.01, tak: 0.2, uttoning: 1, drop: false, mini: false },
 };
 // uttoningen 0,25 s = standarden (config.ts fadeMinS)
 const FEST_RATTAR: Rattar = { golv: 0, tak: 1, uttoning: 0.25, drop: true, mini: true };
-// Middagens uttoning 1 s (bänk 12-07, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild
+// Middagens uttoning 1 s (bänk, 160345: riggens svängning per sekund 17 DMX vid 0,25 s, 10 vid 1 s, 8 vid 2 s; bild
 // docs/kedjan/bild/middag-foljer-musiken-160345.png)
 const XFADE_S = 2.5, TARTAN_UP_S = 1, TARTAN_HOLD_MS = 20000;
 const VOL_TAU_S = 5;   // musikens volym till showen: följd över 5 s

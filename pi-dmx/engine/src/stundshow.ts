@@ -13,7 +13,7 @@ export const toV = (fx: FixtureConfig | undefined, share: number): number => lam
 const SHOW_TOP = 0.95;   // lampans tak (output lägger sina 95 % ovanpå)
 const VOL_REF = 0.2;   // musikens volym till showen: följd över 5 s, ladans musik har level-median ~0,19
 
-/** SHOWEN (ägaren i ladan 2026-11-07: 'ett specialläge med en show ... ej vanliga effekterna' + 'tänk helt utanför boxen' + 'detta är bara
+/** SHOWEN (ägaren i ladan: 'ett specialläge med en show ... ej vanliga effekterna' + 'tänk helt utanför boxen' + 'detta är bara
  *  för att få inspiration'): ljuset följer MUSIKENS DRAMATURGI, inte ett takt-schema och inte effekternas pulser.
  *   MÖRKRET     (lugnt / intro / break): allt svart; EN lampa glöder upp på varje basnot, på tonens plats (låg vänster, hög höger)
  *   SOLUPPGÅNG  (build): pulsfritt sken röd -> orange -> gul som stiger med uppbyggnadens ålder
@@ -98,10 +98,10 @@ export class StundShow {
       for (let i = 0; i < n; i++) this.put(i, pal[i % 4], 1, 1);
       return;
     }
-    // + okänd takt (ägaren 11-07: sångaren är perfekt då)
+    // + okänd takt (ägaren: sångaren är perfekt då)
     const quiet = this.vol < VOL_REF * 0.35 || sec === 'break' || sec === 'intro' || !c.hasBeat;
     if (quiet) {                                                    // MÖRKRET: en lampa per basnot
-      // SÅNGAREN (ägaren 11-07: 'jag gillade den ensamma, typ som sångaren sjunger själv' + 'följ energin på högre Hz så den följer
+      // SÅNGAREN (ägaren: 'jag gillade den ensamma, typ som sångaren sjunger själv' + 'följ energin på högre Hz så den följer
       // sången'):
       // EN lampa, ljusstyrkan = röstbandet (lowMid/mid/highMid, ~250 Hz-3,5 kHz) glättat 60 ms; ny FRAS (rösten tillbaka efter >= 350 ms
       // tystnad) = ny plats (aldrig samma lampa två gånger i rad) och ny kulör.
@@ -125,7 +125,7 @@ export class StundShow {
       for (let i = 0; i < n; i++) this.put(i, mixOrange && i % 2 === 0 ? 0 : sect, 0.12 + 0.75 * rise * rise, presence);
       return;
     }
-    // BOLLARNA (ägaren 11-07: 'när refräng körs och bra bastakt, hitta på något nytt'): FYSIK i stället för takt. Två ljusbollar med massa
+    // BOLLARNA (ägaren: 'när refräng körs och bra bastakt, hitta på något nytt'): FYSIK i stället för takt. Två ljusbollar med massa
     // rullar över raden: kicken knuffar kickbollen (hårdare kick = längre), virveln knuffar virvelbollen åt andra hållet; friktion, studs
     // mot
     // väggarna (ny kulör vid varje studs). Lampan visar den starkaste bollen (ingen blandning -> inget vitt). Basens kropp glöder svagt

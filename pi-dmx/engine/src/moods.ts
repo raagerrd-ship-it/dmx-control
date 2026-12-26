@@ -1,14 +1,11 @@
 /**
- * LJUSSTYRKAN (vredet KY-040 och slidern i UI:t). STÄMNINGARNA chill/fest/galet ÄR BORTTAGNA 2026-10-11 (ägaren i ladan:
- * "gör det [konsertläget] till enda läget" + "du kan ta bort stämningarna tillsvidare"): de valde effektpool, dynamik, dwell och
- * ljustak per stämning. Nu finns ett läge - konsertshowen (effects.ts CONCERT) med alla effekter som dirigenten får välja - och
- * vredet styr bara ljustaket (cfg.master). 0 = släckt sköts av UI:t/vredets knapp (mode blackout), inte här.
- * Gamla stämningar finns i git-historiken (moods.ts före 2026-10-11).
+ * LJUSSTYRKAN (vredet KY-040 och reglaget på sidan): styr bara ljustaket (cfg.master). Släckt sköts av sidans och vredets knapp
+ * (mode blackout), inte här.
  */
 import { readFileSync } from "node:fs";
 import type { EngineConfig } from "./config.js";
 
-/** KALLSTART = MAX (ägaren 11-22: nästa uthyrning börjar på max). Ny boot_id = Pi:n har startats om (inte bara motorn) ->
+/** KALLSTART = MAX (ägaren: nästa uthyrning börjar på max). Ny boot_id = Pi:n har startats om (inte bara motorn) ->
  *  reglaget till max. En omstart av motorn mitt i kvällen behåller läget. Sant om något ändrades. */
 export function maxOnColdBoot(cfg: EngineConfig): boolean {
   let id = "";
@@ -20,7 +17,7 @@ export function maxOnColdBoot(cfg: EngineConfig): boolean {
   return true;
 }
 
-/** Ljustakets spann för vredet/slidern (ägaren 11-22: 30-95 %, hyraren ser inga värden). */
+/** Ljustakets spann för vredet/slidern (ägaren: 30-95 %, hyraren ser inga värden). */
 const MASTER_MIN = 0.3;
 const MASTER_MAX = 0.95;
 
@@ -32,8 +29,10 @@ export function applyIntensity(cfg: EngineConfig, xRaw: number): void {
   cfg.activeIntensity = x;
 }
 
-/** Engångsflytt av en sparad config från stämningstiden: activeMood borttaget, vredet på max (= samma ljus som konsertläget
- *  kördes med i ladan 10-11, master 1). Anropas vid start. Sant om något ändrades. */
+/**
+ * Engångsflytt av en sparad config från tiden med stämningar: activeMood tas bort och vredet ställs på max. Anropas vid start. Sant
+ * om något ändrades.
+ */
 export function migrateFromMoods(cfg: EngineConfig): boolean {
   const c = cfg as EngineConfig & { activeMood?: unknown };
   if (c.activeMood === undefined) return false;

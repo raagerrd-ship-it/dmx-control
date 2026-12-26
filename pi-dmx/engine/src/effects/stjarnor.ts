@@ -1,10 +1,10 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// STJÄRNOR (lugn x uppbyggnad, situationsrutnätet 2026-10-12 - rutan hade två effekter, syskon gryning/flod): en lugn låts
-// uppbyggnad utan takt i ljuset. Varje lampa tindrar på sin egen tid (hash per lampa och tidslucka, ingen takt), och himlen tätnar
-// med uppbyggnaden (c.buildUp): få, svaga stjärnor i början, tätt och ljust mot dropen. Diskanten (c.trebleEnv) skimrar i de tända.
-// Gryning tänder lampor i ordning, flod rör en våg; stjärnor är slumpvis tindrande täthet.
+// STJÄRNOR (lugn x uppbyggnad): en lugn låts uppbyggnad utan takt i ljuset. Varje lampa tindrar på sin egen tid (hash per lampa och
+// tidslucka, ingen takt), och himlen tätnar med uppbyggnaden (c.buildUp): få, svaga stjärnor i början, tätt och ljust mot dropen.
+// Diskanten (c.trebleEnv) skimrar i de tända. Gryning tänder lampor i ordning, flod rör en våg; stjärnor är slumpvis tindrande
+// täthet.
 export const stjarnor: EffectDef = {
   key: "stjarnor", label: "Stjärnor", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["build"],
   desc: "Lugn uppbyggnad: lamporna tindrar var för sig, himlen tätnar och ljusnar mot dropen.",

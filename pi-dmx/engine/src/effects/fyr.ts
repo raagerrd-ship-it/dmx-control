@@ -1,7 +1,7 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// FYR (break/intro, 2026-10-11): en långsam stråle sveper runt riggen - ett varv på två takter - mjukt övertonad mellan lamporna,
+// FYR (break/intro): en långsam stråle sveper runt riggen - ett varv på två takter - mjukt övertonad mellan lamporna,
 // de andra nästan släckta. Lugn men rumslig (break hade bara enhetliga looks utom viska). En kulör, mättad.
 export const fyr: EffectDef = {
   key: "fyr", label: "Fyr", tier: "lugn", modulate: { energy: true, pulse: false }, section: ["break", "intro"],

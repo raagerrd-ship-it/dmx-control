@@ -4,7 +4,7 @@ import { fixtureRoles } from "../config.js";
 import type { FixtureOutput } from "./output.js";
 
 /** Vilket testläge som är på (0 = inget; 1 identifiera, 2 kalibrering, 3 stegtest, 4 walk-test). Effekten frågar här och går ut
- *  före showen (som förr: render returnerade före lamporna), output kör testet. */
+ *  före showen, output kör testet. */
 export function testlage(cfg: EngineConfig): number {
   const n = cfg.fixtures.length, id = cfg.identify, ct = cfg.calTest, lt = cfg.levelTest, wt = cfg.walkTest;
   if (id && id.index >= 0 && id.index < n) return 1;
@@ -47,7 +47,7 @@ export function testa(universe: Uint8Array, cfg: EngineConfig, fix: FixtureOutpu
     return;
   }
 
-  // STEGTEST (ladan 10-01): alla lampor samtidigt, DIM = values[i], vald farg pa 255 (lampa utan DIM: fargen = values[i]).
+  // STEGTEST (ladan): alla lampor samtidigt, DIM = values[i], vald farg pa 255 (lampa utan DIM: fargen = values[i]).
   // Raa DMX-varden forbi show/VU/kalibrering - for att mata lampornas ljuskurva med ogat.
   if (t === 3) {
     const lt = cfg.levelTest!;

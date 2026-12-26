@@ -1,5 +1,5 @@
 /** KONTRAKTET FÖR EN EFFEKT: en funktion render(c) -> [r, g, b] (0..1) för EN lampa, plus taggar. Motorn (effects.ts) fyller i c.
- *  LAMPKONTRAKTET (ägaren 2026-11-07: "en effekt skall bara justera hur mycket 0-100 % kanalerna skall lysa och inte veta något annat"):
+ *  LAMPKONTRAKTET (ägaren: "en effekt skall bara justera hur mycket 0-100 % kanalerna skall lysa och inte veta något annat"):
  *  effekten vet inget om lampan (kurva, tak, tändpunkt) och mäter inte ljudet själv.
  *  Skäl och historik: docs/effekter/types.md */
 
@@ -92,7 +92,7 @@ export interface EffectDef {
   flat?: boolean;   // svep utan takt: dirigenten byter det snabbare
   modulate?: { energy: boolean; pulse: boolean };   // energy false = låtens energi läggs inte på. Saknas = båda på
   fastLight?: boolean;   // hoppar över minsta på-tiden, för effekter byggda på korta blixtar
-  /** EFFEKTEN ÄGER LJUSET (ägaren 2026-11-13: "Vill effekten släcka så gäller släck och inte fade"): render ger andel av lampans ljus.
+  /** EFFEKTEN ÄGER LJUSET (ägaren: "Vill effekten släcka så gäller släck och inte fade"): render ger andel av lampans ljus.
    *  Ingen normering, grundnivå, dropfärg, kulörtoning, energi eller basspridning. 0/0/0 släcker direkt, högst tre gånger i sekunden. */
   own?: boolean;
   toggle?: boolean;   // grupper som slår om per slag: ingen grundnivå på den mörka gruppen, och dirigenten väljer dem vid tydlig basgång

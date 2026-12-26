@@ -1,26 +1,25 @@
 /**
- * LJUDPROGRAMMETS KROKAR I MOTORN (samlade 2026-12-14, ägaren: "rena moduler som enkelt går att ta bort").
- * Ljudprogrammet bredvid motorn (kalibrering/) behöver två saker av ljuset: tystnad i ingången medan mätsvepet spelas, och
- * musikens nivå ur analysatorn. Allt det ligger här: tillståndet, de två anropen i den heta vägen och de två rutterna.
+ * LJUDPROGRAMMETS KROKAR I MOTORN (ägaren: "rena moduler som enkelt går att ta bort"). Ljudprogrammet bredvid motorn (kalibrering/)
+ * behöver två saker av ljuset: tystnad i ingången medan mätsvepet spelas, och musikens nivå ur analysatorn. Allt det ligger här:
+ * tillståndet, de två anropen i den heta vägen och rutterna.
  *
- * TA BORT: radera filen, byt `ljudprogram.efter(hopp.analys(ljudprogram.fore(samples)))` mot `hopp.analys(samples)` i index.ts,
- * ta bort `ljudprogram.rutter(app, deps.cfg)`, fältet `mainDb` i sidans ram och de två `ljudprogram.stundGar(...)` i server.ts, den i index.ts (fysiska knappar), och importraderna. På sidan (public/index.html): kortet `ljudCard`
- * och `kollaLjud`.
+ * TA BORT: radera filen, byt `ljudprogram.efter(hopp.analys(ljudprogram.fore(samples)))` mot `hopp.analys(samples)`, ta bort
+ * `ljudprogram.rutter(...)`, fältet `mainDb` i sidans ram, anropen av `ljudprogram.stundGar(...)` och importraderna (sök på
+ * ljudprogram). På sidan (public/index.html): kortet `ljudCard` och `kollaLjud`.
  *
  * Heta vägen (fore, efter): en jämförelse och två additioner per hopp, inget skräp.
  *
- * PÅ BEGÄRAN (2026-12-14, ägaren: "den bara är aktiv när den används", "karaoken som en egen modul som aktiveras av sin knapp",
- * diskanten "under setup som toggle"): ljudprogrammet är tre fristående program som inte går av sig själva. Motorn vet bara
- * deras tjänstenamn och startar dem med systemctl (utanför ljudets och lampans takt, fel skrivs bara i loggen):
- *   pi-dmx-ljud          kalibreringen. Startas från /setup, avslutar sig själv efter tio minuter utan besök.
- *   pi-dmx-karaoke@pa/av körs en gång när kvällens stund blir eller slutar vara karaoke (mikrofonernas effekt i mixern).
- *   pi-dmx-diskant       diskanten sänks av sig själv. Av som standard, slås på och av från /setup och minns det över omstart.
- *   pi-dmx-monitor       mixerns Monitor (boxens ingång) ställs av sig själv mot den låsta ingångsnivån (12-22, monitorvakt.mjs). Som diskanten.
- *   pi-dmx-main          Main på mixern avläses ur ljudet (12-25, main.mjs). En mätning per start, startas medan sidan är öppen (mainNu, fältet mainDb i sidans ram).
+ * PÅ BEGÄRAN (ägaren: "den bara är aktiv när den används"): fristående program som inte går av sig själva. Motorn vet bara deras
+ * tjänstenamn och startar dem med systemctl (utanför ljudets och lampans takt, fel skrivs bara i loggen):
+ * pi-dmx-ljud: kalibreringen. Startas från /setup, avslutar sig själv efter tio minuter utan besök.
+ * pi-dmx-karaoke@pa/av: körs en gång när kvällens stund blir eller slutar vara karaoke (mikrofonernas effekt i mixern).
+ * pi-dmx-diskant: diskanten sänks av sig själv. Av som standard, slås på och av från /setup och minns det över omstart.
+ * pi-dmx-monitor: mixerns Monitor (boxens ingång) ställs mot den låsta ingångsnivån (monitorvakt.mjs). Som diskanten.
+ * pi-dmx-main: Main på mixern avläses ur ljudet (main.mjs). En mätning per start, startas medan sidan är öppen (mainNu).
  * Om de går syns på mapparna systemd skapar åt dem under /run (ingen process startas för att fråga).
- * KRÄVER MIXERN (ägaren 12-14: "karaoke skall ju bara fungera om den har kontakt med Flow 8", "även diskantautomatiken"): utan mixer
- * i USB går stunden karaoke inte att välja (stundGar) och diskanten inte att slå på. Försvinner mixern medan karaoke gäller ändras
- * inget: ljuset är festens och stunden står kvar tills någon trycker.
+ * KRÄVER MIXERN (ägaren: "karaoke skall ju bara fungera om den har kontakt med Flow 8"): utan mixer i USB går karaoke inte att
+ * välja (stundGar) och diskanten inte att slå på. Försvinner mixern medan karaoke gäller ändras inget: stunden står kvar tills
+ * någon trycker.
  */
 import type { FastifyInstance } from "fastify";
 import { execFile } from "node:child_process";
@@ -41,14 +40,14 @@ const mixerNu = (): boolean => {
 };
 let stundVakt: ReturnType<typeof setInterval> | null = null, karaoke = false;
 
-/** MÄTSVEPET (2026-12-13, ägaren: ljudprogrammet ska inte "krocka" med lamporna): ljudprogrammet bredvid motorn (kalibrering/)
+/** MÄTSVEPET (ägaren: ljudprogrammet ska inte "krocka" med lamporna): ljudprogrammet bredvid motorn (kalibrering/)
  *  säger till innan det spelar sitt svep genom mixern, och ingången lämnar tystnad så länge. Analysatorn ser en vanlig paus
- *  i stället för 22 kickar, en minidrop och en låtgräns (bänk 12-13), och lamporna tonar ner som vid tystnad.
+ *  i stället för 22 kickar, en minidrop och en låtgräns (bänk), och lamporna tonar ner som vid tystnad.
  *  ms = hur länge från nu (0 = slut nu), högst 15 s så att ingången aldrig kan bli stående tyst. */
 let tystTill = 0;
 function tyst(ms: number): void { tystTill = ms > 0 ? Date.now() + Math.min(15000, ms) : 0; }
 
-// NIVÅN TILL LJUDPROGRAMMET (12-13, en källa per storhet): analysatorns råa nivå (frame.inputRms) samlas per hopp och lämnas som
+// NIVÅN TILL LJUDPROGRAMMET (en källa per storhet): analysatorns råa nivå (frame.inputRms) samlas per hopp och lämnas som
 // ett medel sedan förra frågan (GET /api/niva). Två tal i en fast Float64Array: inget skräp per hopp.
 const nivaSum = new Float64Array(2);   // [summan av rms i kvadrat, antal hopp]
 let senaste: Frame | null = null;      // analysatorns senaste svar (för frame.silent)
@@ -59,7 +58,7 @@ const lasNiva = () => {
   return { db, tyst: senaste ? senaste.silent : true };
 };
 
-// MAIN PÅ MIXERN (12-25, ägaren: "veta vad main output står på just nu", "på vänster sidan på högtalarna också"): modulen main.mjs
+// MAIN PÅ MIXERN (ägaren: "veta vad main output står på just nu", "på vänster sidan på högtalarna också"): modulen main.mjs
 // (kalibrering/) mäter en gång per start och skriver { db, skal, at } i /run/pi-dmx-main/main.json. Här hålls bara det senaste svaret.
 // mainNu() anropas när sidans ram byggs (bara medan någon har sidan öppen): en jämförelse per anrop, och varannan sekund läses filen
 // och en ny mätning startas om svaret är äldre än 4 s. Ingen sida öppen = ingenting läses och ingenting startas.
@@ -106,7 +105,7 @@ export const ljudprogram = {
     senaste = frame;
     return frame;
   },
-  /** LJUDPROGRAMMET BREDVID MOTORN (kalibrering/, 12-13): POST tyst {ms} = ingången lämnar tystnad så länge (mätsvepet, se tyst);
+  /** LJUDPROGRAMMET BREDVID MOTORN (kalibrering/): POST tyst {ms} = ingången lämnar tystnad så länge (mätsvepet, se tyst);
    *  GET niva = musikens nivå ur analysatorn sedan förra frågan (db av fullt, null = inget ljud har kommit) och analysatorns tystnad.
    *  En källa: diskantautomatiken frågar här i stället för att själv lyssna på mixern. */
   rutter(app: FastifyInstance, cfg: { moment?: string }): void {
@@ -128,7 +127,7 @@ export const ljudprogram = {
       systemctl(pa ? "enable" : "disable", "--now", "--no-block", "pi-dmx-diskant");
       return { ok: true, diskant: pa };
     });
-    // MAIN PÅ MIXERN (12-25, se mainNu): samma svar som sidan får i sin ram, med skälet när värdet är okänt. För prov och felsökning.
+    // MAIN PÅ MIXERN (se mainNu): samma svar som sidan får i sin ram, med skälet när värdet är okänt. För prov och felsökning.
     app.get("/api/ljud/main", async () => {
       const db = ljudprogram.mainNu();
       return { db, skal: db === null ? (Date.now() - mainAt > MAIN_GAMMAL ? "mäter" : mainSkal) : null, alder: mainAt ? Math.round((Date.now() - mainAt) / 100) / 10 : null };

@@ -1,9 +1,9 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// MOTOR (full x vers, situationsrutnätet 2026-10-12 - rutan hade två effekter): versen i en fullfartslåt - trummaskinen går. Ena
-// gruppen (c.group) följer kicken (c.drum.kick), andra gruppen hi-hatten (c.drum.hat) i motfärg, så riggen tickar som en motor:
-// dunk - tss - dunk - tss. Varje grupp bara på sitt instrument; nästan släckt emellan.
+// MOTOR (full x vers): versen i en fullfartslåt - trummaskinen går. Ena gruppen (c.group) följer kicken (c.drum.kick), andra
+// gruppen hi-hatten (c.drum.hat) i motfärg, så riggen tickar som en motor: dunk - tss - dunk - tss. Varje grupp bara på sitt
+// instrument; nästan släckt emellan.
 export const motor: EffectDef = {
   key: "motor", label: "Motor", tier: "full", modulate: { energy: true, pulse: false }, section: ["low"], toggle: true,
   desc: "Vers i full fart: ena lampgruppen på kicken, den andra på hi-hatten i motfärg.",

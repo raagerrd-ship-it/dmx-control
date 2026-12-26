@@ -1,13 +1,12 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// FORVARNING (2026-09-23): analysatorns forutsagelse (expectHighInMs = ms till nasta vantade refrang) blir en synlig
-// nedrakning: de sista 4 takterna fore refrangen tands lamporna EN I TAGET utifran och in (4 lampor = en per takt), sista
-// takten smalnar allt mot en vit karna medan UV och hazer stiger - och pa slaget slapps allt (vit stot pa refrangens entre,
-// sedan lamnar dirigenten over till high-poolen). Utan forutsagelse (eller > 4 takter kvar) ar den en lugn vantan: palett-
-// farg, mjuk puls, som langsamt vaknar ju langre sektionen pagatt (sectionBars). Pool build/low.
-// Tandordningen beror bara pa antalet lampor -> raknas om bara nar det andras (skrapjakten 10-01: forr en ny array + sort per lampa och
-// ruta).
+// FÖRVARNING: analysatorns förutsägelse (expectHighInMs = ms till nästa väntade refräng) blir en synlig nedräkning. De sista 4
+// takterna före refrängen tänds lamporna EN I TAGET utifrån och in, sista takten smalnar allt mot en vit kärna medan UV och hazer
+// stiger, och på slaget släpps allt (vit stöt, sedan lämnar dirigenten över till refrängens effekter). Utan förutsägelse (eller mer
+// än 4 takter kvar) är den en lugn väntan: palettens färg och en mjuk puls som långsamt vaknar ju längre sektionen pågått
+// (sectionBars).
+// Tändordningen beror bara på antalet lampor och räknas om när det ändras.
 let orderN = -1, orderCache: number[] = [];
 function tandOrdning(n: number): number[] {
   if (n !== orderN) {
@@ -29,7 +28,7 @@ export const forvarning: EffectDef = {
     const n = Math.max(1, c.count);
     // Tandordning utifran och in, vanster fore hoger vid lika avstand: 4 lampor -> 0, 3, 1, 2.
     const rank = tandOrdning(n).indexOf(c.idx);
-    const hue = c.mixedSector(0) / 6;   // partiets kulör (12-16; förr ny kulör var fjärde takt i sektionen)
+    const hue = c.mixedSector(0) / 6;   // partiets kulör
     if (c.section === "high" || ex === 0) {
       // SLAPPET: refrangen ar har - vit stot som faller pa 400 ms, sedan en full puls tills dirigenten byter.
       const e = c.sectionEntry;

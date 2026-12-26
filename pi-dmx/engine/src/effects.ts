@@ -1,5 +1,5 @@
 /** EFFEKTMOTORN (ladan): läser rutans information och dirigentens val, kör effekten per lampa och lämnar ljuset (DmxLjus) till motorn.
- *  LAMPKONTRAKTET (ägaren 2026-11-07): ljuset är 0..1 per kanal och lampa. Ingen lampfysik här: kurva, tak, tändpunkt och minsta tända
+ *  LAMPKONTRAKTET (ägaren): ljuset är 0..1 per kanal och lampa. Ingen lampfysik här: kurva, tak, tändpunkt och minsta tända
  *  nivå finns bara i kedjan/output.ts. Behövs lampans ljus frågas output (lampLevel, lampShare, sameLight).
  *  Ordningen i en ruta står i render, sist i filen. Skäl, mätningar och historik: docs/effekter/effects.md */
 
@@ -26,7 +26,7 @@ import type { EffectContext, EffectDef } from "./effects/types.js";
 
 const MINI_LIFT_FALL_MS = 1500;   // energin glider tillbaka efter en minidrop (lyftets längd är dirigentens)
 const DROP_LIFT_FALL_MS = 3000;   // och efter en drop
-/** SEKTIONENS TAK på den ljusaste lampan: vers, intro och break 0,65, uppbyggnaden stiger till 0,85, refräng och drop fullt (ägaren 10-12:
+/** SEKTIONENS TAK på den ljusaste lampan: vers, intro och break 0,65, uppbyggnaden stiger till 0,85, refräng och drop fullt (ägaren:
  *  "i refräng vill man ha takten så den känns så mycket som möjligt"). */
 const SEC_CEIL = 0.65, SEC_CEIL_BUILD = 0.85;
 const ZERO3: [number, number, number] = [0, 0, 0];   // ingen effekt: svart (kopieras, ändras aldrig)
@@ -64,11 +64,11 @@ export class DmxLjus {
 
 const INPUT_OFF_MS = 2000;   // tyst så länge = ingången är av. Kortare: ett break i låten
 
-const EFFECT_HEART = 1.4;   // djupet i effekternas egen puls, c.heart (ägaren i ladan 10-06: "mycket battre knyck")
+const EFFECT_HEART = 1.4;   // djupet i effekternas egen puls, c.heart (ägaren i ladan: "mycket battre knyck")
 // looks med egen rumslig figur: basen sprids inte (heartbeat SPREAD_D)
 const SPREAD_SKIP = new Set(['tryckvag', 'ljudvag', 'mote', 'grannar', 'gallop', 'varannan', 'duel', 'twin', 'sangare', 'dansparet', 'minnet', 'sokljus', 'linjalen']);
 const MINI_DROP_ENV = 0.9;   // minidropen lyfter de tända lamporna så långt mot fullt
-const HUE_GLIDE_MS = 400;   // en tänd lampa glider till sin nya kulör (ägaren i ladan 10-14: "känns mer polerat nu")
+const HUE_GLIDE_MS = 400;   // en tänd lampa glider till sin nya kulör (ägaren i ladan: "känns mer polerat nu")
 const LEVEL_RAMP = 2, LEVEL_RAMP_FALL_S = 2;   // fullt ljus vid 2 x släckgränsen, nivån sjunker på 2 s
 const E_NORM_S = 2;   // effektens topp följs så här länge och blir 100 %
 const E_NORM_MAX = 6;   // men lyfts högst så många gånger
@@ -152,7 +152,7 @@ export class EffectEngine {
     if (this.dropColEnv > 0.005) this.dropFarg(rgb, ctx.idx);
     return rgb;
   }
-  /** FULL DROP: dropfärg per lampa och vit kärna i toppen (ägaren 10-08). Gäller alla lampor, också mittlamporna som står still. */
+  /** FULL DROP: dropfärg per lampa och vit kärna i toppen (ägaren). Gäller alla lampor, också mittlamporna som står still. */
   private dropFarg(rgb: [number, number, number], idx: number): void {
     const d = hsvToRgb(familySector(this.takt.dropSector + idx) / 6, 1, 1),
       vit = Math.max(0, (this.dropColEnv - 0.6) / 0.4),
@@ -412,7 +412,7 @@ export class EffectEngine {
         st[o + 1] = ml.g(i);
         st[o + 2] = ml.b(i);
       }
-      // SVART = SLÄCKT (ägaren i ladan 11-13: "Effekten ber ju om en släckt lampa så motorn borde bara göra det?!"): direkt, högst tre
+      // SVART = SLÄCKT (ägaren i ladan: "Effekten ber ju om en släckt lampa så motorn borde bara göra det?!"): direkt, högst tre
       // gånger i sekunden per lampa.
       const ask0 = this.rMw >= 0.999 ? this.moment.r(i) === 0 && this.moment.g(i) === 0 && this.moment.b(i) === 0 : own && this.rMw === 0 && m0 === 0 && !isAnchor;
       if (ask0 && (this.blackOn[i] === 1 || renderNow - this.blackAt[i] > 333)) {
@@ -527,7 +527,7 @@ export class EffectEngine {
     ctx.want.co2 = undefined;
   }
 
-  /** SPECIALKANALERNA ur effektens drives och önskemål. Laser och co2 bara på önskan (ägaren 12-24). */
+  /** SPECIALKANALERNA ur effektens drives och önskemål. Laser och co2 bara på önskan (ägaren). */
   private stepSpecial(effect: EffectDef | undefined, audio: number, kickEnv: number, md: number): void {
     const { strobe: wantStrobe, blinder: wantBlinder, uv: wantUv, laser: wantLaser, hazer: wantHazer, co2: wantCo2 } = this.onskat;
     const drives = effect?.drives;

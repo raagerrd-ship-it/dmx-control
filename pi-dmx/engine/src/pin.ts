@@ -1,5 +1,5 @@
 /**
- * ÄGARENS KOD (2026-12-25, ägaren: "Lås med PIN"). Boxen hyrs ut, och gästernas telefoner sitter på samma nät: utan koden når de bara
+ * ÄGARENS KOD (ägaren: "Lås med PIN"). Boxen hyrs ut, och gästernas telefoner sitter på samma nät: utan koden når de bara
  * gästsidan. Koden skrivs en gång på telefonen och gäller i 12 timmar (en kaka, delad av port 80, 443 och ljudprogrammet på 8443).
  *
  * SPÄRREN SITTER I SERVERN (server.ts): alla rutter under /api, /wifi och /factory-reset kräver koden om de inte står i GAST_RUTT, och
@@ -9,7 +9,7 @@
  *
  * KODEN LIGGER BARA PÅ BOXEN, i pin.json bredvid config.json: aldrig i repot, i configen, i exporten eller i det som skickas till sidan.
  * Filen håller en slumpad hemlighet och kodens avtryck. Kakan är tiden den går ut, signerad med hemligheten, så den klarar en omstart.
- * KODEN GÅR INTE ATT ÄNDRA FRÅN SIDAN (ägaren 12-25: "ingen skall ju ändra den?"). Den sätts på boxen över ssh, utan omstart:
+ * KODEN GÅR INTE ATT ÄNDRA FRÅN SIDAN (ägaren: "ingen skall ju ändra den?"). Den sätts på boxen över ssh, utan omstart:
  *   sudo /opt/node24/bin/node /opt/audio-dmx-engine/dist/pin.js <4 till 8 siffror>
  * Saknas filen är ägarens del låst för alla tills det är gjort.
  */

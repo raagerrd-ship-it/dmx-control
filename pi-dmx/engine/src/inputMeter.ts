@@ -1,5 +1,5 @@
 /**
- * INGÅNGSMÄTAREN (2026-11-13, ägaren: "gör en funktion på DMX webb UI, där vi kan justera input till rätt. Där man spelar låt med fart
+ * INGÅNGSMÄTAREN (ägaren: "gör en funktion på DMX webb UI, där vi kan justera input till rätt. Där man spelar låt med fart
  * och sakta sakta ökar input till en nivå som är bra. Låser den och jag läser av inställningen på mixern, som kan sparas i UI").
  *
  * Mäter det RÅA ljudet från ingången (samma hop som analysatorn får, före all förstärkning) och håller de senaste sekunderna i en ring,

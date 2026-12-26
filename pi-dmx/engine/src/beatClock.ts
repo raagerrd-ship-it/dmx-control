@@ -1,20 +1,13 @@
 /**
- * TAKTKLOCKAN — en sanning om var i takten vi är.
+ * TAKTKLOCKAN: en sanning om var i takten vi är.
  *
- * EN VÄG TILL KLOCKAN (ritningen steg 4, 2026-11-30): takten läses ur RAMEN, som i lotus (`kedjan/input.ts`).
- * Analysatorns klocka skriver den i varje hopp: `frame.bpm`, `frame.bpmConfidence` och ankaret `frame.beatPhaseMs`
- * (publishPhase i analyserClock.ts: klockans ankare minus GRID_PHASE_OFFSET_MS, som är 0 i ladan). Förr läste effekterna
- * samma klocka genom en andra dörr, `cfg.beat` (hopp.ts publishClock). Samma värden: bevisat bit för bit med dmxDump.
+ * Takten läses ur ramen. Analysatorns klocka skriver den i varje hopp: frame.bpm, frame.bpmConfidence och ankaret frame.beatPhaseMs
+ * (publishPhase i analyserClock.ts: klockans ankare minus GRID_PHASE_OFFSET_MS, som är 0 i ladan). Uträkningen finns bara här, så
+ * att hjärtslag, rutnätseffekter och uttoning alltid räknar lika.
  *
- * Själva UTRÄKNINGEN låg förut duplicerad på åtta ställen — analysatorn, hjärtslaget,
- * grid-effekterna, ballistikens tempoberoende decay. Det gjorde att en rättelse bara
- * hamnade på ett av dem: MÄTT 2026-08-08 kulminerade hjärtslaget vid fas 0,10 av takten
- * (~48 ms EFTER slaget) medan övriga konsumenter räknade utan samma korrigering.
- *
- * LEAD: ljus är trögare än ljud. En konsument som behöver tid på sig att resa sig ber
- * om sitt eget försprång i stället för att räkna om fasen själv — hjärtslaget begär
- * sin attacktid så toppen landar PÅ slaget, drops har sina 120 ms. Klockan äger
- * matematiken; varje konsument äger sitt försprång.
+ * LEAD: ljus är trögare än ljud. Den som behöver tid på sig att stiga ber om sitt eget försprång i stället för att räkna om fasen
+ * själv: hjärtslaget begär sin attacktid så att toppen landar PÅ slaget, dropen har sina 120 ms. Klockan äger matematiken, varje
+ * konsument äger sitt försprång.
  */
 
 /** Takten i ramen (analysatorns klocka). Ramen (Frame) har fälten; bpm 0 = ingen takt. */
@@ -32,10 +25,11 @@ export interface Takt {
 import { MIN_BEAT_CONFIDENCE, GRID_EARLY_MS } from "./analyserClock.js";   // a7r: klockans konstanter bor i analysatorn
 export { MIN_BEAT_CONFIDENCE, GRID_EARLY_MS };
 
-/** RUTNÄTET PÅ ANSATSEN (a5, arenan tvavagar 2026-11-08): taktmatningens vikningstopp (basens dB-stigning över 6 hop) ligger
- *  efter anslagets början - sektionLag-gridfasen mot basansatserna, signerat fel median +18..23 ms på alla fyra lang-filerna.
- *  Effektklockan publiceras därför så mycket tidigare (analyserClock.ts), och ljusets försprång (effects.ts showLead)
- *  är lika mycket kortare: ljuset landar som förr, rutnätet sitter på slaget. */
+/**
+ * RUTNÄTET PÅ ANSATSEN: taktmätningens topp (basens stigning i dB över 6 hopp) ligger 18-23 ms efter anslagets början.
+ * Effektklockan publiceras därför så mycket tidigare (analyserClock.ts), och ljusets försprång (effects.ts showLead) är lika mycket
+ * kortare. Rutnätet sitter på slaget och ljuset landar på samma tid.
+ */
 
 
 /**

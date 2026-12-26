@@ -46,11 +46,11 @@ export class AudioCapture extends EventEmitter {
    *  processen i stället; 'exit'-handlern respawnar den (30 ms för de rena försöken).
    *  400 ms: strax över värsta uppmätta normala lucka (341 ms), se SNABB ATERHAMTNING nedan. */
   private static readonly STALL_MS = 400;
-  /** SNABB ATERHAMTNING (ladan 2026-10-07; STANDARD 2026-10-08, gamla 1,5 s/1 s-vagen borttagen): efter kallstarten 18:29 gav varje arecord-overrun att
-   *  kodeken tappade I2S-synken -> inget ljud -> 1,5 s till tystnaden upptacktes + 1 s till respawn = ~2,5 s svart, och en drop
-   *  missades. 22 overruns pa en kvall (0 st 10-04..10-06); bufferten 21 -> 170 ms hjalpte inte (3 overruns pa 6 min).
-   *  Nu: tyst efter 400 ms (vardsta uppmatta normala lucka 341 ms) och de rena respawnerna sker direkt. Felet kvarstar,
-   *  tappet krymper till ~0,5 s. */
+  /**
+   * SNABB ÅTERHÄMTNING: vid ett overrun kan kodeken tappa I2S-synken, och då är ljudet borta tills arecord startas om. Tyst i 400
+   * ms räknas som dött (den längsta normala luckan är 341 ms) och omstarten sker direkt, så att avbrottet blir ungefär 0,5 s. En
+   * större buffert hjälpte inte.
+   */
   private static readonly FIRST_RESPAWN_MS = 30;
   /** En nystartad arecord som aldrig levererar något är också tyst. Den får längre tid på sig: ljudkortet ska öppnas först. */
   private static readonly FIRST_DATA_MS = 3000;
@@ -75,7 +75,7 @@ export class AudioCapture extends EventEmitter {
   private static readonly CLEAN_RESPAWNS = 2;
   private static readonly LADDER_MAX = 4;
   private static readonly HEALTHY_MS = 5000;
-  /** 60 s -> 3 s (ladan 2026-10-10): efter en kallstart tappar kodeken I2S-synken tatt i ~1 min; trappan var slut efter ~25 s och
+  /** 60 s -> 3 s (ladan): efter en kallstart tappar kodeken I2S-synken tatt i ~1 min; trappan var slut efter ~25 s och
    *  saket lage vantade sedan en hel minut med slackt rigg ("just nu lyser dom inte alls"). Ett arecord-forsok var 3:e s kostar inget. */
   private static readonly SAFE_RETRY_MS = 3_000;
   private recoveries = 0;
@@ -175,9 +175,9 @@ export class AudioCapture extends EventEmitter {
       "-r", String(this.opts.rate),
       "-c", String(this.opts.channels),
       "-t", "raw",
-      // 1024 ramar = 21 ms. Ladan 2026-09-27: GC-stallar 60-120 ms ~1-2/min pa 200 MB-heapen gav en
-      // overrun (ljudlucka = "krasch" i ljuset) per stall med 21 ms buffert. Storre buffert later motorn hinna ikapp
-      // efter stallen i stallet for att tappa ljud; steady-state-latensen paverkas inte (vi laser allt som kommit).
+      // 1024 ramar = 21 ms. Skräpsamlingen kan stå 60-120 ms, och med 21 ms buffert blev varje sådan paus ett overrun, alltså en
+      // ljudlucka och ett hack i ljuset. En större buffert låter motorn hinna ikapp. Latensen påverkas inte: allt som kommit läses
+      // direkt.
       "--buffer-size=1024",
       "--period-size=128",
       "-q",
@@ -187,10 +187,10 @@ export class AudioCapture extends EventEmitter {
     // (CPUAffinity=1 2) och slåss då om kärna med analys/render. Egen kärna =
     // ALSA-bufferten töms i tid även när motorn har en burst. Fire-and-forget:
     // saknas taskset fortsätter arecord ändå, bara utan pinning.
-    // INTE KARNA 0 (ladan 2026-09-27): den delas med kernel/WiFi/sshd (matt: sshd 28 % + systemd 32 % under ssh-
+    // INTE KARNA 0 (ladan): den delas med kernel/WiFi/sshd (matt: sshd 28 % + systemd 32 % under ssh-
     // matning) -> arecord svalts -> overrun. Karna 3 ar isolerad (isolcpus=3) och bar bara dmx-helper (~4 %).
     if (p.pid) spawn("taskset", ["-pc", "3", String(p.pid)], { stdio: "ignore" }).on("error", () => {});
-    // REALTIDSPRIORITET (ladan 2026-10-10): pa karna 3 tryckte dmx-helperns FIFO-50-trad undan arecord (vanlig prioritet) sa
+    // REALTIDSPRIORITET (ladan): pa karna 3 tryckte dmx-helperns FIFO-50-trad undan arecord (vanlig prioritet) sa
     // 21 ms-bufferten hann rinna over -> kodeken tappar I2S-synken -> 0,5-2 s tyst ljus, ~20/h. FIFO 60 (over helpern): 0 pa provet.
     if (p.pid) spawn("chrt", ["-f", "-p", "60", String(p.pid)], { stdio: "ignore" }).on("error", () => {});
     this.proc = p;
@@ -235,28 +235,18 @@ export class AudioCapture extends EventEmitter {
       ? Buffer.concat([this.leftover, buf])
       : buf;
 
-    // INGEN NY VY PER HOP (skrapjakten 10-01, som lotus alsaMic 09-30): forr en Buffer-vy (subarray) + en Int16Array-vy per hop
-    // (375 Hz) = ~56 kB/s skrap. Nu kopieras hoppets bytes (memcpy, 512 B) in i en fast stage-buffert med en fast Int16-vy.
+    // INGEN NY VY PER HOPP (375 Hz, ungefär 56 kB/s skräp): hoppets bytes kopieras in i en fast buffert med en fast Int16-vy.
     let offset = 0;
     while (combined.length - offset >= this.chunkBytes) {
       const chunkStart = offset;
       offset += this.chunkBytes;
 
-      // Ett STORT batch betyder inte att vi ligger efter — det betyder att node
-      // buntade ihop läsningar och gav oss ikapp-ljudet på en gång. MÄTT: normala
-      // batchar bär upp till 32 ms, uppstart 163 ms. Ljudet är redan i handen och
-      // vi kör på ~47 % av realtidsbudgeten, så att bearbeta HELA batchet är både
-      // rätt och snabbast — vi hinner ikapp av oss själva. Att slänga det är att
-      // slänga riktig musik: en tidigare version av den här vakten sköt på 50 ms
-      // och kastade då 28 % av ljudet i varje burst, vilket syntes som fladder i
-      // låga partier (kalibreringsmappningen förstorar varje lucka).
-      //
-      // Två tidigare mått som ledde fel, så de inte provas igen:
-      //   • `behind` (väggtid − ljud ur pipen) mätte ALSA-overruns, inte kö. Den
-      //     kunde bara växa och drop kunde inte reparera den → vid >120 ms
-      //     droppades varje chunk för alltid och riggen frös.
-      //   • `stdout.readableLength` är alltid 0: backloggen ligger i OS-pipen,
-      //     osynlig härifrån. Den mätte ingenting.
+      // Ett STORT batch betyder inte att vi ligger efter, utan att node buntade ihop läsningarna. Normala batchar bär upp till 32
+      // ms, uppstarten 163 ms. Ljudet är redan i handen och motorn är snabbare än realtid, så hela batchet bearbetas. Att slänga
+      // det är att slänga musik, och det syns som fladder i låga partier.
+      // Två mått som inte duger som skydd, så att de inte provas igen:
+      // - väggtid minus ljud ur pipen mäter ALSA-overruns och inte kön. Det kan bara växa, och till slut slängs varje bit.
+      // - stdout.readableLength är alltid 0: kön ligger i operativsystemets pipe och syns inte härifrån.
       const staleMs = ((combined.length - offset) / this.bytesPerFrame / this.opts.rate) * 1000;
       if (staleMs > AudioCapture.STALE_MS) continue;   // katastrofal stall → lucka slår gammalt ljud
 

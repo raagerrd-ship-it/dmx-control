@@ -17,13 +17,13 @@ export interface FogStatus {
 }
 
 /** Maskinens tidsgränser och värmeskydd. */
-// HUNGER-PAUSEN: minidrop/refräng får röka först när maskinen stått still 5 min (ägaren i ladan 10-04: "har rökmaskinen inte kört på kanske
+// HUNGER-PAUSEN: minidrop/refräng får röka först när maskinen stått still 5 min (ägaren i ladan: "har rökmaskinen inte kört på kanske
 // 5 min, gör det enklare att köra en puff"), räknat tidigast från motorstart
 const HUNGER_MS = 300000;
 const VARME_MAX = 45000;    // VARMEBUDGET: databladet säger 40–50 s sprutning i sträck
 const VARME_ATER = 0.15;    // vila dränerar 15 % av realtid
 
-/** RÖKMASKINENS GRÄNSER (ritningen steg 6, ägaren 11-30: "samma för röken i output, så är det ju bara kalibrering, tex tidsgränser mm").
+/** RÖKMASKINENS GRÄNSER (ägaren: "samma för röken i output, så är det ju bara kalibrering, tex tidsgränser mm").
  *  Beslutet (rok.ts) lämnar vilka knippor som vill röka den här rutan (vill) och vilka vars anledning finns (nara: bara spärrar
  *  saknas). Maskinen håller sina egna nycklar: HUNGER (5 min sedan förra puffen), PAUS (cooldownMs), LEDIG (ingen puff pågår),
  *  VARMEBUDGET (puffen ryms i värmekontot). Den första önskade knippan vars maskinnycklar hålls startar en puff (burstMs lång,

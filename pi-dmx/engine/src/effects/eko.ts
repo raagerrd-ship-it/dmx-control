@@ -10,7 +10,7 @@ export const eko: EffectDef = {
   desc: "Taktslaget ekar genom riggen med taktlåst fördröjning, svagare för varje studs.",
   render(c) {
     const DELAY = 0.25;                                   // fjärdedels taktslag per lampa
-    // BASNOTER (2026-09-23): vid tydlig basgang (bassline >= 0,6) ar det BASNOTEN som ekar genom riggen, inte gridslaget -
+    // BASNOTER: vid tydlig basgang (bassline >= 0,6) ar det BASNOTEN som ekar genom riggen, inte gridslaget -
     // kallan = tid sedan senaste basnot (i taktslag), sa ekot foljer basgangens rytm (attondelar, synkoper).
     const beatS = c.frame.bpm ? 60 / c.frame.bpm : 0.5;
     const src = c.bassline >= 0.6 ? Math.min(1, c.bassNoteAge / beatS) : c.beatFrac;

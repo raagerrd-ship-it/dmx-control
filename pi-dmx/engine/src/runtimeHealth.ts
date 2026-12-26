@@ -60,10 +60,7 @@ export function noteSlowCall(op: string, ms: number): void {
 /** En ljud-chunk togs emot. */
 export function noteChunk(): void { chunkTotal++; }
 
-// ── ANALYSATORNS KOSTNAD PER HOP (2026-09-22) ────────────────────────────────
-// Lotus matte samma sak innan analysatorn flyttades till en worker: process() tog 820 us av en 2,67 ms-budget och gick
-// over budget 615 ganger pa 89 s -> workern (egen karna) halverade det. DMX-motorn hade ingen motsvarande matare alls,
-// sa fragan "behover DMX ocksa workern?" gick inte att besvara. hopBudgetMs satts en gang fran ljudkonfigurationen.
+// ANALYSATORNS KOSTNAD PER HOPP mot tiden den har på sig. hopBudgetMs sätts en gång från ljudkonfigurationen.
 let anMsEMA = 0, anMsMax = 0, anHops = 0, anOver = 0, anBudgetMs = 0;
 export function setAnalyserBudgetMs(ms: number): void { anBudgetMs = ms; }
 export function noteAnalyser(ms: number): void {
@@ -72,8 +69,10 @@ export function noteAnalyser(ms: number): void {
   if (ms > anMsMax) anMsMax = ms;
   if (anBudgetMs > 0 && ms > anBudgetMs) anOver++;
 }
-/** WORKERNS EFTERSLÄPNING (arenan tvavagar 2026-11-08, ladan-provet f1/f2): taktvägens stats() ur delat minne - alltid levande,
- *  oberoende av felsökningsläget. behind = hop efter just nu, lagMaxMs = sämsta leveransen, skipped = tappade hop. */
+/**
+ * WORKERNS EFTERSLÄPNING: taktvägens stats() ur delat minne, alltid levande, oberoende av felsökningsläget. behind = hopp efter
+ * just nu, lagMaxMs = sämsta leveransen, skipped = tappade hopp.
+ */
 let splitSrc: (() => unknown) | null = null;
 export function setSplitStats(fn: () => unknown): void { splitSrc = fn; }
 export function getSplitStats(): unknown { return splitSrc ? splitSrc() : null; }

@@ -1,7 +1,7 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// SUG (build, 2026-09-21): slutet av uppbyggnaden. Nar analysatorns riser (buildUp) passerar 0,6 SUGS ljuset ner mot
+// SUG (build): slutet av uppbyggnaden. Nar analysatorns riser (buildUp) passerar 0,6 SUGS ljuset ner mot
 // nastan svart - bara en smal, allt snabbare puls i mitten - medan hazern stiger, sa dropen far landa i tom luft
 // (blinder + fullt ljus via dropEnv). Fore 0,6 beter den sig som en morkare stegring. Dirigenten valjer den i build
 // tillsammans med stegring; band vald look for hela sektionen.
@@ -11,7 +11,7 @@ export const sug: EffectDef = {
   drives: ["hazer", "blinder", "uv"],
   render(c) {
     const b = c.buildUp;
-    // FORUTSEDD REFRANG (2026-09-23): de sista 4 takterna fore en vantad refrang (expectHighInMs) sugs ljuset ner aven om
+    // FORUTSEDD REFRANG: de sista 4 takterna fore en vantad refrang (expectHighInMs) sugs ljuset ner aven om
     // risern inte hors - suget landar pa forutsagelsen. Storsta av riser och forutsagelse.
     const bpm = c.frame.bpm;
     const barMs = bpm > 0 ? 240000 / bpm : 2000;

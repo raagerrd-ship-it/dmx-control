@@ -41,7 +41,7 @@ export function sanitizeFixtures(input: unknown[]): FixtureConfig[] | null {
       const perCol: Record<string, number> = {};
       for (const k of ["onR", "onG", "onB", "onW"] as const) { const v = clampByte(cr[k]); if (v > 0) perCol[k] = v; }
       { const v = clampByte(cr.full); if (v > 0 && v < 255) perCol.full = v; }   // fullpunkt (DIM); 255/0 = standard
-      // KALIBRERING PER LAMPA (11-08): ljuskurva (gamma 1..3) och tak (0,5..1); utanför/ej tal = standard (fältet släpps).
+      // KALIBRERING PER LAMPA: ljuskurva (gamma 1..3) och tak (0,5..1); utanför/ej tal = standard (fältet släpps).
       {
         const g = Number(cr.gamma);
         if (cr.gamma !== undefined && cr.gamma !== null && cr.gamma !== "" && Number.isFinite(g) && g >= 1 && g <= 3) perCol.gamma = Math.round(g * 100) / 100;
@@ -52,7 +52,7 @@ export function sanitizeFixtures(input: unknown[]): FixtureConfig[] | null {
       }
       if (off > 0 || on > 0 || Object.keys(perCol).length) cal = { off, on, ...perCol };
     }
-    // LAMPKARTAN (12-19): ställning A eller B och plats 1..16 i ställningen; annat = ingen karta för lampan (listans ordning).
+    // LAMPKARTAN: ställning A eller B och plats 1..16 i ställningen; annat = ingen karta för lampan (listans ordning).
     let plats: FixtureConfig["plats"];
     if (r.plats && typeof r.plats === "object") {
       const pr = r.plats as Record<string, unknown>, p = Math.floor(Number(pr.plats));

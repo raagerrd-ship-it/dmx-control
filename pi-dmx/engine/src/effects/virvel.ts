@@ -1,7 +1,7 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// VIRVEL (build, 2026-10-11): uppbyggnader har ofta en virvelrulle som tätnar. Varje virvelslag (drum.snare-flank) flyttar ljuset
+// VIRVEL (build): uppbyggnader har ofta en virvelrulle som tätnar. Varje virvelslag (drum.snare-flank) flyttar ljuset
 // till nästa lampa runt riggen - rullen syns som en snurr som går fortare och fortare. Utan virvel: stegar på slaget. En kulör.
 let pos = 0, armed = true, lastBeat = -1, stepBeat = -1;
 export const virvel: EffectDef = {
@@ -17,7 +17,7 @@ export const virvel: EffectDef = {
     const n = Math.max(1, c.count);
     if (c.lamp === 0) {                                               // en gång per ruta, före alla lampor (idx växlar ordning)
       const s = c.drum.snare;
-      // högst ett steg per slag (ägaren 10-12: 'inte kännas som en strobe')
+      // högst ett steg per slag (ägaren: 'inte kännas som en strobe')
       if (armed && s > 0.5 && c.beatIdx !== stepBeat) {
         pos = (pos + 1) % n;
         armed = false;

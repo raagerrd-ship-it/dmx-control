@@ -1,15 +1,12 @@
 /**
- * LANG INSPELNING (2026-10-10, natt-todo uppgift 2 - agaren: "lagg in bada for nattagenten"): knappen i /setup tar ETT
- * sammanhangande stycke av ingangen (48 kHz mono, samma hop som analysatorn) + motorns handelser till snippets-mappen, sa banken far hela
- * latar med historik (dropklippen 10-10 borjade 15 s fore dropen - for kort: analysatorn ser aldrig kropp -> borta -> tillbaka).
- * Egen DMX-modul (den delade inspelaren recorder/recorder.ts ar borta ur bada repona sedan 12-24).
+ * LÅNG INSPELNING: knappen i /setup tar ETT sammanhängande stycke av ingången (48 kHz mono, samma hopp som analysatorn) och motorns
+ * händelser till snippets-mappen, så att bänken får hela låtar med historik. Korta klipp duger inte: analysatorn måste se kropp,
+ * borta och tillbaka.
  *
- * 30 MINUTER, SKRIVS LÖPANDE (2026-11-13, ägaren: "så spelar du in kanske 30 min per gång" + knapparna Låtbyte / Drop / Minidrop /
- * Uppbyggnad under inspelningen). Förr hölls hela stycket i minnet (5 min = 28,8 MB, och lika mycket till när filen byggdes) - 30 min
- * hade varit 173 + 173 MB. Nu går ljudet i block om BLOCK_S sekunder till en skrivström; minnet är POOL block (~2 MB) oavsett längd.
- * REALTIDSPRINCIPEN: ingen kostnad i vila (en null-koll per hop, inget minne). Under inspelning: en kopiering per hop till ett block ur
- * en fast pool, en asynkron skrivning var BLOCK_S:e sekund och en 10 Hz-handelsrad. WAV-huvudet fylls i när inspelningen är klar,
- * också när motorn stoppas mitt i (sparat()).
+ * SKRIVS LÖPANDE (ägaren: "så spelar du in kanske 30 min per gång", med knapparna Låtbyte / Drop / Minidrop / Uppbyggnad): ljudet
+ * går i block om BLOCK_S sekunder till en skrivström, så minnet är POOL block (~2 MB) oavsett längd. Ingen kostnad i vila (en
+ * null-koll per hopp). Under inspelning: en kopiering per hopp till ett block ur en fast pool, en asynkron skrivning var BLOCK_S:e
+ * sekund och en händelserad i 10 Hz. WAV-huvudet fylls i när inspelningen är klar, också när motorn stoppas mitt i (sparat()).
  */
 import { createWriteStream, mkdirSync, type WriteStream } from "node:fs";
 import { mkdir, open, unlink, writeFile, appendFile } from "node:fs/promises";
@@ -56,7 +53,7 @@ export class LongRecord {
     return st;
   }
 
-  /** ÄNDRA ELLER TA BORT en markering i den pågående inspelningen (ägaren 11-13: "om de senaste listas så jag enkelt kan ändra/ta
+  /** ÄNDRA ELLER TA BORT en markering i den pågående inspelningen (ägaren: "om de senaste listas så jag enkelt kan ändra/ta
    *  bort"). kind = null tar bort. Ändringen loggas i marks.jsonl (ref = markeringens tid); events.json får listan som den slutar. */
   editMark(i: number, kind: string | null): LongRecordStatus {
     const m = this.out ? this.marks[i] : undefined;

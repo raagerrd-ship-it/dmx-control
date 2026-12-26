@@ -1,30 +1,24 @@
 /**
- * OUTPUT (ladan, ritningen steg 6, 2026-11-30): sista blocket i kedjan. Motorn (motor.ts) lämnar ljuset (effects.ts DmxLjus) hit
- * en gång per tick, och output gör det till ett DMX-universum och skickar det. Ägaren 11-30: "I output skall ju lampornas kalibrering
- * ligga (bara mappning mot vad lamporna klarar)" och "samma för röken i output, så är det ju bara kalibrering, tex tidsgränser mm".
- * Flyttat ordagrant ur effects.ts render (förr src/output.ts + anropen inifrån effektmotorn + dmx.send i index.ts):
- *   GOLV MOT STROBE  LampGuard per lampa (svart lampa = börjar om från noll)
- *   SKRIV LAMPAN     writeFixture: färg -> lampans kanaler genom lampans kurva
- *   KALIBRERINGEN    calibrate: tändpunkt+1 .. lampans tak, dimmern konstant (sektionstaket och rampen är effektens sedan steg 10)
- *   GOLV OCH TAK     ägarens två rattar (12-02, cfg.utGolv/utTak): inom lampans kalibrerade område mappas en tänd kanal om till
- *                    golvet..taket (i samma räkning som kalibreringen). Släckt förblir släckt: vad som lyser är effektens sak.
- *   RÖKMASKINEN      rokmaskin.ts: maskinens gränser (längsta puff, paus, hunger-pausen, ledig, värmebudget, uppvärmning, på/av) och
- *                    rökkanalen. BESLUTET om när det ska röka (knipporna) ligger i rok.ts och kommer hit i ljuset (rokVill/rokNara).
- *   TESTLÄGEN        testlagen.ts: identifiera, kalibrering, stegtest, walk-test (rå DMX förbi showen)
- *   SÄNDNINGEN       sandare.send (index.ts: DmxSender; bänken: universumet tillbaka)
- * Reservvägen (ljudet borta: tona ner sista ramen) ligger kvar i ramen (index.ts), utanför kedjan, som lotus mic-safe-mode.
- * keepLit, lampLevel, lampFadeK och sameLight är lampans kalibrering som effekten och heartbeat frågar om (de ligger här, anropen där).
+ * OUTPUT (ladan): sista blocket i kedjan. Motorn (motor.ts) lämnar ljuset (effects.ts DmxLjus) hit en gång per ruta, och output gör
+ * det till ett DMX-universum och skickar det. Ägaren: "I output skall ju lampornas kalibrering ligga (bara mappning mot vad
+ * lamporna klarar)" och "samma för röken i output, så är det ju bara kalibrering, tex tidsgränser mm".
  *
- * OUTPUT-TJÄNSTEN — översätter ljus till inkopplade lampor.
+ * GOLV MOT STROBE: LampGuard per lampa (svart lampa = börjar om från noll)
+ * SKRIV LAMPAN: writeFixture, färg till lampans kanaler genom lampans kurva
+ * KALIBRERINGEN: calibrate, tändpunkt+1 .. lampans tak, dimmern konstant (sektionstaket och rampen är effektens)
+ * GOLV OCH TAK: ägarens två rattar (cfg.utGolv/utTak). Inom lampans kalibrerade område mappas en tänd kanal om till golvet..taket.
+ * Släckt förblir släckt: vad som lyser är effektens sak.
+ * RÖKMASKINEN: rokmaskin.ts, maskinens gränser och rökkanalen. BESLUTET om när det ska röka ligger i rok.ts och kommer hit i ljuset
+ * (rokVill/rokNara).
+ * TESTLÄGEN: testlagen.ts (rå DMX förbi showen)
+ * SÄNDNINGEN: sandare.send (index.ts: DmxSender; bänken: universumet tillbaka)
+ * Reservvägen (ljudet borta: tona ner sista ramen) ligger i ramloop.ts, utanför kedjan.
  *
- * LAMPKONTRAKTET (ägaren 2026-11-07: 'effekterna skall inte veta något om hur mina specifika lampor är mappade - det skall göras i
- * output' + 'köper jag andra lampor vill jag bara kalibrera dom, och det skall användas av output'): effekterna, dirigenten och stunderna
- * bestämmer fritt hur ljuset ser ut i 0..1 per kanal och lampa; den här filen gör det rätt på JUST DEN lampan. Allt som är lampfysik
- * finns BARA här och i lampans kalibrering (cfg.fixtures[i].cal: on/onR..onW = tändpunkt, full, gamma = kurva, top = tak):
- * kurvan (gamma), taket, tändpunkt/dödzon, minsta tända nivå (keepLit), ljusmatchning mellan kulörer (sameLight) och
- * översättningen andel ljus <-> nivå (lampLevel, lampFadeK). En ny lampa = ny kalibrering, ingen annan kod.
- *
- * Här bor också vilken kanal som är färg, dimmer eller specialroll (strobe/hazer/uv/blinder/laser/co2) och rökmaskinens skydd.
+ * LAMPKONTRAKTET (ägaren: "effekterna skall inte veta något om hur mina specifika lampor är mappade" och "köper jag andra lampor
+ * vill jag bara kalibrera dom"): effekterna, dirigenten och stunderna bestämmer fritt hur ljuset ser ut i 0..1 per kanal och lampa;
+ * den här filen gör det rätt på JUST DEN lampan. All lampfysik finns BARA här och i lampans kalibrering (cfg.fixtures[i].cal):
+ * kurvan (gamma), taket, tändpunkten, minsta tända nivå (keepLit), ljusmatchning mellan kulörer (sameLight) och översättningen
+ * andel ljus till nivå (lampLevel, lampFadeK). En ny lampa = ny kalibrering, ingen annan kod.
  */
 
 import type { EngineConfig, FixtureConfig } from "../config.js";
@@ -42,18 +36,20 @@ export interface SpecialtyValues {
   hazer: number; uv: number; blinder: number; strobe: number; laser: number; co2: number;
 }
 
-/** Standardkurva och standardtak för en lampa utan cal.gamma/cal.top. Effektens 0..1 -> DMX som v^GAMMA (1,6, ladan 10-09);
+/** Standardkurva och standardtak för en lampa utan cal.gamma/cal.top. Effektens 0..1 -> DMX som v^GAMMA (1,6, ladan);
  *  taket MAP_TOP = 95 % - bara en FULL drop öppnar de sista 5 %. */
 const GAMMA = 1.6;
 const MAP_TOP = 0.95;
-/** MINSTA PÅ-TID (lampfysik, EN plats - DUBBLA KÄLLOR 6, 11-09; värdena orörda, DMX-md5-identiskt): tre hålltider mot diodflimmer.
- *  De är olika för att de håller olika saker - en gemensam tid ändrar ljuset:
- *   MIN_ON_MS 150: lampans nivå hålls innan uttoningen börjar (kedjan/heartbeat.ts, ägaren 10-10) - korta blixtar blir en puls;
- *   CH_MIN_ON_MS 100: en tänd färgkanal hålls med sin senaste andel av lampans ljus (kedjan/heartbeat.ts, ägaren 10-10);
- *   HOLD_MS 120: monokrom dimmer - sista värdet hålls över enstaka nollor (calibrate nedan).
- *  fastLight-effekter hoppar över de två första (effects/types.ts fastLight). */
-// FADE_MIN_S = outputs golv mot strobe (LampGuard nedan) och effekternas snabbaste uttoning; de två hålltiderna är standardvärden för
-// heartbeat (kedjan/heartbeat.ts)
+/**
+ * MINSTA PÅ-TID (lampfysik): tre hålltider mot diodflimmer. De är olika för att de håller olika saker, och en gemensam tid ändrar
+ * ljuset.
+ * MIN_ON_MS 150: lampans nivå hålls innan uttoningen börjar (kedjan/heartbeat.ts), så att korta blixtar blir en puls.
+ * CH_MIN_ON_MS 100: en tänd färgkanal hålls med sin senaste andel av lampans ljus (kedjan/heartbeat.ts).
+ * HOLD_MS 120: monokrom dimmer, sista värdet hålls över enstaka nollor (calibrate nedan).
+ * fastLight-effekter hoppar över de två första (effects/types.ts fastLight).
+ * FADE_MIN_S = outputs golv mot strobe (LampGuard nedan) och effekternas snabbaste uttoning. De två första hålltiderna är
+ * standardvärden för heartbeat.
+ */
 export const FADE_MIN_S = 0.25, MIN_ON_MS = 150, CH_MIN_ON_MS = 100;
 const HOLD_MS = 120;
 
@@ -90,10 +86,13 @@ export function lampLevel(fx: FixtureConfig | undefined, share: number): number 
 export function lampFadeK(fx: FixtureConfig | undefined, dtSec: number, tauS: number): number {
   return Math.exp(-dtSec / (tauS / invOf(fx)));
 }
-/** LAMPANS TAK OCH TÄNDPUNKT I DMX-STEG (ritningen steg 10, 2026-12-01): det calibrate mappar mot, så att effekten kan lägga sin
- *  ljusform (sektionens tak, rampen ovanför släckgränsen) i lampans DMX-steg (effects.ts LJUSFORMEN). Bara kalibreringen.
- *  lampTakDmx: lampans tak (cal.top x master; en full drop öppnar resten upp till 100 %), oavrundat, för andelen tak av lampans topp
- *  (1 = lampans eget tak, det calibrate använder). lampOnDmx: färgkanalens tändpunkt (k 0..2 = r/g/b), -1 = okalibrerad lampa. */
+/**
+ * LAMPANS TAK OCH TÄNDPUNKT I DMX-STEG: det calibrate mappar mot, så att effekten kan lägga sin ljusform (sektionens tak, rampen
+ * ovanför släckgränsen) i lampans steg (effects.ts LJUSFORMEN).
+ * lampTakDmx: lampans tak (cal.top x master; en full drop öppnar resten upp till 100 %), oavrundat, för andelen tak av lampans topp
+ * (1 = lampans eget tak).
+ * lampOnDmx: färgkanalens tändpunkt (k 0..2 = r/g/b), -1 = okalibrerad lampa.
+ */
 export function lampTakDmx(fx: FixtureConfig | undefined, master: number, drop: number, tak: number): number {
   const top = (255 * master + 0.5) | 0, tc = top * tak, m = lampTopOf(fx), d = Math.max(0, Math.min(1, drop));
   return tc * m + (tc - tc * m) * d;
@@ -109,7 +108,7 @@ export function lampShare(fx: FixtureConfig | undefined, level: number): number 
 /** Håll en tänd lampa synlig: under lampans minsta tända nivå (första DMX-steget -> tändpunkt+1, ägarens 1 %) lyfts alla kanaler
  *  med samma faktor (kulören bevaras). */
 export function keepLit(fx: FixtureConfig | undefined, rgb: [number, number, number]): void {
-  // samma max; läsningarna först (steg 7b: annars deopt när heartbeat optimeras)
+  // samma max; läsningarna först, annars tappar V8 optimeringen
   const r = rgb[0], g = rgb[1], b = rgb[2], m = r > g ? (r > b ? r : b) : (g > b ? g : b);
   const mL = Math.pow(1 / 255, invOf(fx)) * 1.02;
   if (m < mL) {
@@ -148,8 +147,8 @@ interface Lamp {
   kinds: number[];
 }
 
-/** OUTPUTS GOLV MOT STROBE (ägaren 11-12: 'på lotus la vi bara in ett golv för toning som gör att det inte skall bli strobe. jag
- *  tänker samma i dmx output. Sen skall det ju ligga i effekterna'): lampan får inte slockna snabbare än FADE_MIN_S (ägaren 09-29:
+/** OUTPUTS GOLV MOT STROBE (ägaren: 'på lotus la vi bara in ett golv för toning som gör att det inte skall bli strobe. jag
+ *  tänker samma i dmx output. Sen skall det ju ligga i effekterna'): lampan får inte slockna snabbare än FADE_MIN_S (ägaren:
  *  snabbare är förbjudet), vad effekten än gör. Ett rent golv, ingen toning. Golvet är brutet först när BÅDE lampans nivå (starkaste
  *  kanalen) OCH lampans ljus (kanalsumman efter lampans kurva) fallit snabbare än tidskonstanten: uttoningen
  *  (heartbeat, kedjan/heartbeat.ts) håller alltid minst ett av dem (nivån vid skarpt kulörbyte, ljuset vid kulörtoning), så golvet griper bara in
@@ -168,7 +167,7 @@ export class LampGuard {
     this.light.fill(0);
     this.prev.fill(0);
   }
-  /** UTTRYCKLIGT SVART (effects.ts, ägaren 11-13 'svart är avstängd'): lampan släcks nu, golvet börjar om från noll. */
+  /** UTTRYCKLIGT SVART (effects.ts, ägaren 'svart är avstängd'): lampan släcks nu, golvet börjar om från noll. */
   cut(i: number): void {
     const o = i * 3;
     this.lvl[i] = 0;
@@ -247,7 +246,7 @@ export class FixtureOutput {
     }
   }
 
-  /** Kalibreringens tal via fält, inte argument (10-18: decimaltal som argument packades in varje ruta). Sätts av motorn direkt före
+  /** Kalibreringens tal via fält, inte argument (decimaltal som argument packades in varje ruta). Sätts av motorn direkt före
    *  anropet; startvärdena är decimaltal så fälten har decimalform från början. */
   calMaster = 0.5;
   calNow = 0.5;
@@ -255,11 +254,12 @@ export class FixtureOutput {
   calGolv = 0.5;
   calTak = 0.5;
 
-  /** SISTA STEGET FÖRE UTGÅNG - EN mappning per kanal: 0 = släckt, 1..255 -> kanalens tändpunkt+1 .. lampans tak
-   *  (cal.top x master, lampTakDmx; en full drop calDrop öppnar resten upp till 100 %). VARJE färgkanal mappas för sig
-   *  (ägaren 11-07: 'varför inte köra varje kanal lika strikt R/G/B?') så ingen bikanal hamnar i diodens dödzon. Dimmern på en
-   *  färglampa står konstant på fullpunkten (cal.full x master). Sektionens tak och rampen ovanför släckgränsen är effektens (ritningen
-   *  steg 10, effects.ts LJUSFORMEN): ägaren 11-30 "I output skall ju lampornas kalibrering ligga (bara mappning mot vad lamporna klarar)". */
+  /**
+   * SISTA STEGET FÖRE UTGÅNG, EN mappning per kanal: 0 = släckt, 1..255 till kanalens tändpunkt+1 .. lampans tak (cal.top x master,
+   * lampTakDmx; en full drop calDrop öppnar resten upp till 100 %). VARJE färgkanal mappas för sig (ägaren: "varför inte köra varje
+   * kanal lika strikt R/G/B?"), så att ingen bikanal hamnar i diodens dödzon. Dimmern på en färglampa står konstant på fullpunkten
+   * (cal.full x master).
+   */
   calibrate(universe: Uint8Array, fixtures: FixtureConfig[]): void {
     const master = this.calMaster, nowMs = this.calNow, drop = this.calDrop;
     const top = (255 * master + 0.5) | 0;
@@ -380,7 +380,7 @@ const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x;
 /** Sändaren: DmxSender i index.ts (send(universum, antal kanaler)), i bänken en som tar emot universumet. */
 export interface DmxSandare { send(universe: Uint8Array, slots: number): void }
 
-/* ─────────────────────────────── OUTPUT-BLOCKET (ritningen steg 6) ─────────────────────────────── */
+/* ─────────────────────────────── OUTPUT-BLOCKET ─────────────────────────────── */
 
 const MORK: [number, number, number] = [0, 0, 0];
 
@@ -413,7 +413,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     else if (ljus.lage === 0) {                   // lamporna (lage 1 = blackout: mörkt)
       const guard = this.guard, rgb = ljus.rgb, svart = ljus.svart, specialty = ljus.specialty;
       guard.tune(ljus.dt);
-      // LAMPKARTAN (12-19): effektens lampa i hamnar på lampan som står på plats i i riggen (vänster till höger):
+      // LAMPKARTAN: effektens lampa i hamnar på lampan som står på plats i i riggen (vänster till höger):
       // info.ord, räknad i input.ts (samma karta som effekten och heartbeat tar lampans kalibrering ur).
       const ord = info.ord;
       for (let i = 0; i < ljus.n; i++) {
@@ -424,9 +424,9 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
       }
       // SPECIALENHETERNA (sist i listan, config.ts lamporForst): inget lampljus, bara specialvärdena.
       for (let f = ljus.n; f < cfg.fixtures.length; f++) fix.writeFixture(u, cfg.fixtures[f], MORK, 1, 0, specialty);
-      // Bygg strobe-masken bara när fixtures ändras (inte varje frame). Efter lamporna, som förr (första rutan skriver inga lampor).
+      // Bygg strobe-masken bara när lamporna ändras. Efter lamporna: första rutan skriver inga lampor.
       fix.build(cfg.fixtures);
-      // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på (ritningen steg 10).
+      // KALIBRERINGEN sist (talen via fält). Sektionens tak och rampen lade effekten på.
       fix.calMaster = cfg.master ?? 1;
       fix.calNow = ljus.nu;
       fix.calDrop = ljus.drop;
@@ -448,7 +448,7 @@ export class DmxOutput implements OutputBlock<DmxInfo, DmxLjus> {
     this.efter(u);
   }
 
-  /** GOLV OCH TAK GLIDER (12-02): ett nytt värde (reglaget, eller en stund som sätter golvet och taket, moment.ts STUND_RATTAR) nås
+  /** GOLV OCH TAK GLIDER: ett nytt värde (reglaget, eller en stund som sätter golvet och taket, moment.ts STUND_RATTAR) nås
    *  på högst 2,5 s, som stundernas övertoning - ljuset hoppar inte. Stilla värden = exakt cfg:s tal. */
   private glidGolvTak(dtSec: number): void {
     const g = this.cfg.utGolv ?? 0, t = this.cfg.utTak ?? 1, st = dtSec / 2.5;

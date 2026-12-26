@@ -1,12 +1,11 @@
 /**
  * Sends variable-length DMX frames to the C sidecar over a Unix STREAM socket.
- * Wire protocol per frame:
- *   [2 bytes LE: slot count N]  [N bytes: DMX slots 1..N]
+ * Wire protocol per frame: [2 bytes LE: slot count N] [N bytes: DMX slots 1..N]
  * 24 <= N <= 512. Fewer slots → shorter wire time → higher achievable refresh.
  *
- * Auto-reconnects if the sidecar restarts. Every rendered frame is sent (200 Hz raster + the kick's own frame): the sidecar
- * always puts the newest one on the wire. INGET TAK HÄR (12-25): 100 Hz-taket från 07-16, då rastret var 100 Hz, stoppade 3 av 4
- * kickrutor och kostade en kick 10 ms (mätt i ladan).
+ * Auto-reconnects if the sidecar restarts. Every rendered frame is sent (200 Hz raster + the kick's own frame): the sidecar always
+ * puts the newest one on the wire. INGET TAK HÄR: ett tak på 100 Hz stoppar 3 av 4 kickrutor och kostar en kick 10 ms (mätt i
+ * ladan).
  */
 
 import { Socket } from "node:net";
@@ -26,7 +25,7 @@ export class DmxSender {
   // släppt bufferten (kärnan har kopierat ut den) innan vi skriver över den nästa
   // frame. INFÖR ALDRIG en send-kö utan att först ge varje kö-post en egen buffert.
   private outBuf = Buffer.alloc(514);
-  /** Vyn som skrivs (header + n kanaler) - skapas bara nar n andras (skrapjakten 10-01: forr tva nya vyer per ram). */
+  /** Vyn som skrivs (header + n kanaler), skapas bara när n ändras. */
   private outView: Buffer = this.outBuf.subarray(0, 2);
   private outN = -1;
   private kortasFran = 0;   // när ramen fick färre kanaler (ms), 0 = inte på väg att kortas
@@ -90,7 +89,7 @@ export class DmxSender {
     else this.kortasFran = 0;
     this.outBuf[0] = n & 0xff;
     this.outBuf[1] = (n >> 8) & 0xff;
-    // = outBuf.set(universe.subarray(0, n), 2) utan ny vy: kopiera hogst universe.length, resten ororda som forr
+    // = outBuf.set(universe.subarray(0, n), 2) utan ny vy: kopiera högst universe.length, resten står orörd
     const m = n < universe.length ? n : universe.length;
     for (let i = 0; i < m; i++) this.outBuf[2 + i] = universe[i];
     if (n !== this.outN) { this.outN = n; this.outView = this.outBuf.subarray(0, 2 + n); }

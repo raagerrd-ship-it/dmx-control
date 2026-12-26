@@ -4,6 +4,6 @@ export type { AnalyserProfile };
 
 export const PROFILE: AnalyserProfile = {
   envPrefix: 'DMX_',
-  latgransUrLjudet: true,   // ritningen steg 12: förr i motorns koppling (hopp.ts), nu i analysatorn
+  latgransUrLjudet: true,
   ...BAS,
 };

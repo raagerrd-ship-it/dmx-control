@@ -29,7 +29,7 @@ export class RaData {
     const frame = info.frame!, dtSec = info.dt, nowP = info.nu;
     const audio = Math.min(1, (frame.level / Math.max(0.15, cfg.detection.autoGainTarget)) * (0.35 + cfg.sensitivity * 0.5));
     this.audio = audio;
-    // Med säker takt äger pulsen slaget. En egen puls per kick bredvid den gav dubbelslag och flimmer (ägaren i ladan 09-02).
+    // Med säker takt äger pulsen slaget. En egen puls per kick bredvid den gav dubbelslag och flimmer (ägaren i ladan).
     const punchLocked = this.beatOk;
     const kickHitFast = Math.max(0, 1 - (nowP - this.kickAt) / 180);
     const perBeatPunch = punchLocked ? 0 : Math.max(kickHitFast * 0.9, frame.onset.kick * 0.85);

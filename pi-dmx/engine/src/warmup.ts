@@ -1,5 +1,5 @@
 /**
- * UPPVARMNING I BAKGRUNDEN (2026-09-27, realtidsprincipen: "pa Pi:n ska allt koras i realtid").
+ * UPPVARMNING I BAKGRUNDEN (realtidsprincipen: "pa Pi:n ska allt koras i realtid").
  *
  * V8 optimerar analysatorns process() forst nar den varit het en stund, och kastar den optimerade koden varje gang
  * en gren kors for forsta gangen (drop, breakdown, tystnad, latgrans, tempokandidat ...). MATT (PC, pop-facit, 180 s
@@ -33,17 +33,16 @@ export function warmUpInBackground(cfg: EngineConfig, path: string, done: (r: Wa
   const channels = d.readUInt16LE(22), rate = d.readUInt32LE(24), bits = d.readUInt16LE(34);
   if (channels !== 1 || bits !== 16 || rate !== cfg.audio.rate) { done(null); return; }
   const n = (d.length - 44) >> 1, HOP = cfg.fft.hop;
-  // TIDSBUDGET per bit (kodgranskning 09-28): 10 hop blev ~30 ms block pa Zero 2 W medan ALSA-bufferten ar 21 ms.
-  // Nu hogst BUDGET_MS per setImmediate-varv, minst ett hop.
+  // TIDSBUDGET per bit: högst BUDGET_MS per setImmediate-varv, minst ett hopp. Större bitar blockerar längre än ljudbufferten
+  // räcker.
   const BUDGET_MS = 4;
-  // EGEN KONFIG-KLON (kodgranskning 09-28): skrapmotorn skrev i den riktiga cfg:n - fogTick uppdaterade rokens
-  // warmStartMs/sprayMs/bursts (varmebudget, persisteras) och render() nollade fogTrigger ("Rok nu" under uppvarmningen ats).
-  // Roken ar AV i klonen; allt annat lases bara.
+  // EGEN KOPIA AV KONFIGEN: uppvärmningsmotorn skriver i den (rökens värmebudget, fogTrigger), och det får inte nå den riktiga.
+  // Röken är AV i kopian.
   const scratchCfg: EngineConfig = { ...cfg, fog: { ...cfg.fog, enabled: false, onDrop: false } as EngineConfig["fog"], fogTrigger: false };
   const an = new Analyser(scratchCfg);     // roll 'all' (ingen worker): hela process()-vagen i huvudtraden
   an.setGainLock(true, 1);
   const fx = new EffectEngine(scratchCfg);
-  // HELA KEDJAN (ritningen steg 6): skrapmotorn kör samma motor som index.ts, så output (kedjan/output.ts) också värms; sändningen är tom.
+  // HELA KEDJAN: skrapmotorn kör samma motor som index.ts, så output (kedjan/output.ts) också värms; sändningen är tom.
   let senaste: Frame | null = null;
   const motor = byggMotor(new DmxInput(() => senaste), fx, new DmxOutput(scratchCfg, { send: () => {} }, () => 0, () => {}));
   const buf = new Float32Array(HOP);

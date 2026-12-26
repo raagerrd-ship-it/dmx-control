@@ -29,8 +29,7 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
   // "vad hände de senaste minuterna" utan SSH. Version läses en gång vid start
   // (PKG_VERSION), logg är en ring­buffert i minnet (se healthLog.ts).
   app.get("/api/version", async () => ({ version: PKG_VERSION }));
-  // LOGGBRYTAREN (2026-10-04, samma som lotus): PUT {enabled:true|false} slar console.log pa/av utan omstart; motorn startar alltid tyst.
-  // record finns inte har - ladans motor har ingen inspelare (recorder.ts borta ur bada repona 12-24; langinspelningen ar longRecord.ts).
+  // LOGGBRYTAREN (samma som lotus): PUT {enabled:true|false} slår console.log på och av utan omstart; motorn startar alltid tyst.
   app.get("/api/debug/verbose", async () => ({ enabled: isLogOn(), record: false }));
   app.put("/api/debug/verbose", async (req) => {
     const on = ((req.body ?? {}) as Record<string, unknown>).enabled === true;
@@ -71,7 +70,7 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
     if (!deps.longRecord) return { active: false, error: "saknas" };
     return b.stop === true ? deps.longRecord.stop() : deps.longRecord.start(Number(b.seconds ?? 300));
   });
-  // LYSSNA PÅ SENASTE INSPELNINGEN (ägaren 11-13: "först göra 1 min inspelning för att se så det inte är något annat i kedjan som sabbar
+  // LYSSNA PÅ SENASTE INSPELNINGEN (ägaren: "först göra 1 min inspelning för att se så det inte är något annat i kedjan som sabbar
   // ljudet"): filen som den ligger på kortet, rakt till webbläsarens spelare.
   app.get("/api/longrec/senaste.wav", async (_req, reply) => {
     const p = deps.longRecord?.lastPath?.() ?? "";
@@ -85,7 +84,7 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
     if (typeof b.index === "number") return deps.longRecord?.editMark?.(Math.floor(b.index), b.remove === true ? null : String(b.kind ?? "mini")) ?? { ok: false };
     return deps.longRecord?.mark(String(b.kind ?? 'mini')) ?? { ok: false };
   });
-  // GC-stopp per sort, renderingstid och händelseloopens fördröjning per minut - alltid på (perfStats.ts, 10-16)
+  // GC-stopp per sort, renderingstid och händelseloopens fördröjning per minut - alltid på (perfStats.ts)
   app.get("/api/perf", async () => getPerf());
   // BRÖLLOPSLÄGET (moment.ts): {"moment":"middag"} - samma väg som gästsidans knappar (tryck på aktiv stund = fest).
   app.get("/api/moment", async () => ({ moment: deps.cfg.moment ?? "fest", themeColors: deps.cfg.themeColors ?? null }));
@@ -103,10 +102,10 @@ export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: (
     now: Date.now(),
     // Realtidsmått (chunk/render-fps, event-loop-lag, jitter, overruns, långa anrop).
     // Max-värden är peak SEDAN FÖRRA hämtningen — läsningen nollställer dem.
-    measuring: isLogOn(),   // runtime/analyserCost mats bara med felsokning pa (PUT /api/debug/verbose, 2026-10-04) - annars star de still
+    measuring: isLogOn(),   // runtime/analyserCost mats bara med felsokning pa (PUT /api/debug/verbose) - annars star de still
     runtime: getRuntimeHealth(),
-    analyserCost: getAnalyserCost(),   // us/hop mot hop-budgeten - underlag for worker-beslutet (2026-09-22)
-    split: getSplitStats(),   // workerns eftersläpning (taktvägen), alltid levande (2026-11-08)
+    analyserCost: getAnalyserCost(),   // us/hop mot hop-budgeten - underlag for worker-beslutet
+    split: getSplitStats(),   // workerns eftersläpning (taktvägen), alltid levande
     events: getHealthLog(),
   }));
 }

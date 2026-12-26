@@ -11,13 +11,13 @@ export const backbeat: EffectDef = {
   desc: "Dov puls på bastrumman, vit blixt på virveln — den klassiska 2-och-4-känslan.",
   render(c) {
     const hue = c.mixedSector(Math.floor(c.hueIdx / 8)) / 6;
-    // MJUK PULS (11-02, ägaren i ladan 11-01: refrängeffekterna 'väldigt AV/PÅ'): kroppen och virveln går på effektklockan med mjuk
+    // MJUK PULS (ägaren i ladan: refrängeffekterna 'väldigt AV/PÅ'): kroppen och virveln går på effektklockan med mjuk
     // stigning och uttoning (soft) i stället för trumdetektorns branta envelopes (d.kick/d.snare) - 2-och-4 hoppar fortfarande mellan
     // grupperna, men ljuset sväller och klingar i stället för att slå av och på.
     const f = c.hasBeat ? c.beatFrac : 1 - c.kickEnv;
     const back = (c.beatIdx & 1) === 1;                             // slag 2 och 4 (ankaret på ettan)
     const body = 0.3 + 0.3 * soft(f, 0.12, 0.45) + c.frame.spec.bass * 0.15;   // kroppen på varje slag
-    // TVA OCH TVA (2026-09-27): kicken pumpar hela riggen, men virvelns vita small HOPPAR mellan de tva grupperna varje slag
+    // TVA OCH TVA: kicken pumpar hela riggen, men virvelns vita small HOPPAR mellan de tva grupperna varje slag
     // (jamn/udda eller inre/yttre via c.grouping). Forut var backbeat helt uniform - pa fyra lampor oskiljbar fran pulse/party.
     const mine = c.group === ((c.beatIdx >> 1) & 1);               // varannan backbeat: grupp 0 på tvåan, grupp 1 på fyran
     const crack = back && mine ? 0.55 * soft(f, 0.12, 0.4) : 0;     // virvelns smäll på min grupp

@@ -1,19 +1,19 @@
 import type { EffectDef } from "./types.js";
 import { hsv, SLACKT } from "./color.js";
 
-// DANSPARET (labbet 4, ägaren i ladan 2026-11-07: 'denna är bättre' + 'ljuset skall hjälpa dom som dansar att dansa i takt'): två
-// ljuspunkter i motfärger dansar ETT STEG PER SLAG - mot varandra, möts, förbi, tillbaka (STEPS över två takter, B speglad); varannan
-// tvåtakt byter de plats. Slaget klingar, ett svagt spår ligger kvar där dansaren stod. Styrkan ur kicken/basens kropp.
-// Kulören följer paletten och byts bara på taktens etta (aldrig på en tänd lampa mitt i ett slag - diodblinket).
+// DANSPARET (ägaren i ladan: "ljuset skall hjälpa dom som dansar att dansa i takt"): två ljuspunkter i motfärger dansar ETT STEG
+// PER SLAG, mot varandra, möts, förbi, tillbaka (STEPS över två takter, B speglad). Varannan tvåtakt byter de plats. Slaget
+// klingar, och ett svagt spår ligger kvar där dansaren stod. Styrkan ur kicken och basens kropp. Kulören följer paletten och byts
+// bara på taktens etta, aldrig på en tänd lampa mitt i ett slag.
 const STEPS = [0, 1, 1, 0, 0, 1, 2, 3];
 const h = (s: number) => (((s % 6) + 6) % 6) / 6;
 export const dansparet: EffectDef = {
   key: "dansparet", label: "Dansparet", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"], toggle: true,
   desc: "Två ljuspunkter i motfärger dansar ett steg per slag och byter plats varannan takt.",
   render(c) {
-    // ETT PAR PER STATIV (polering inför 12-04): dansen är ritad för fyra platser (STEPS 0..3). På 8+ lampor dansar ett par på varje
-    // halva av riggen, det andra spegelvänt, så att varje steg är en lampa och hälften av lamporna lyser som på ladans fyra. Förr
-    // spreds ett enda par över alla åtta (plats 0, 2, 5, 7): två lampor av åtta, refrängens mörkaste look (24 DMX mot 80-112).
+    // ETT PAR PER STATIV: dansen är ritad för fyra platser (STEPS 0..3). På 8+ lampor dansar ett par på varje halva av riggen, det
+    // andra spegelvänt, så att varje steg är en lampa och hälften av lamporna lyser. Ett enda par över åtta blir för mörkt för en
+    // refräng.
     const N = Math.max(1, c.count),
       tva = N >= 8,
       n = tva ? N >> 1 : N,

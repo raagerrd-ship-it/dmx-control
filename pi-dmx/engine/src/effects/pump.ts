@@ -1,10 +1,9 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// PUMP (full x vers, situationsrutnätet 2026-10-12 - rutan hade tre effekter, syskon gravity/backbeat/motor): sidechain-pumpen
-// från dansmusiken, i ljus. Kicken TRYCKER NER lamporna i stället för att tända dem, och de hämtar sig var för sig - mittlamporna
-// snabbt, kanterna långsamt - så riggen andas ut ojämnt efter varje kick. En lampa per takt vilar mörk (c.idx-ordningen).
-// Motor, backbeat och gravity tänder på slaget; pump släcker på det.
+// PUMP (full x vers): sidechain-pumpen från dansmusiken, i ljus. Kicken TRYCKER NER lamporna i stället för att tända dem, och de
+// hämtar sig var för sig - mittlamporna snabbt, kanterna långsamt - så riggen andas ut ojämnt efter varje kick. En lampa per takt
+// vilar mörk (c.idx-ordningen). Motor, backbeat och gravity tänder på slaget; pump släcker på det.
 export const pump: EffectDef = {
   key: "pump", label: "Pump", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low"],
   desc: "Vers i full fart: kicken trycker ner lamporna och de hämtar sig i olika takt - sidechain-pump.",

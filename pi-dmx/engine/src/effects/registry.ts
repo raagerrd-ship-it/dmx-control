@@ -96,8 +96,7 @@ import { minnet } from "./minnet.js";
 import { sokljus } from "./sokljus.js";
 import { linjalen } from "./linjalen.js";
 
-/** LABBETS FAVORITER (ägaren i ladan 2026-11-07: 'lägg till de vi tyckte var bra' + 'jag vill lägga till dom'): sångaren och sökljuset
- *  (lugnt), dansparet och minnet (refräng). */
+/** ÄGARENS FAVORITER (i ladan: "lägg till de vi tyckte var bra"): sångaren och sökljuset (lugnt), dansparet och minnet (refräng). */
 
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
@@ -107,38 +106,30 @@ export const EFFECTS: EffectDef[] = [
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   tide, drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
   varannan,
-  // Sektionseffekter (2026-09-21): valjs av dirigenten vid build-/break-grans.
+  // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   stegring, andrum, sug, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
-  // Registrerade 2026-09-21 (fanns som filer men inte i poolen): sol, konfetti, sopa.
-  // konfetti BORTTAGEN 2026-10-12 (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt" - slumpade lampor
-  // fullt på varje slag, energy:false -> såg ut som strobe och följde med in i versen). Filen finns kvar i git-historiken.
-  // strobe BORTTAGEN 2026-10-16 (ägaren i ladan: 'nu är det lugnt, men den kör strobe som jag har för mig att vi tog bort'): energy:false
-  // -> blixtrade fullt på varje slag även när sektionen 'high' hade lugnat sig, drev lampornas egen strobe-kanal (153) vid varje blixt,
-  // och låtmanuset återanvände den utan 150 BPM-kravet. Filen finns kvar i git-historiken.
+  // STROBE OCH KONFETTI SKA INTE TILLBAKA (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt"): de slog
+  // fullt på varje slag utan att följa energin.
   sopa,
-  // OVERSYN 2026-09-23 (tools/effectSimilarity.mjs v2 + effectMix): innerouter borttagen (rPerm 1,00 mot varannan, samma pool,
-  // ingen egen signal), neon borttagen (aldrig vald pa nagon av ladans mixar, ingen egen signal - sol ar samma fallback).
-  // Nya effekter pa analysatorns nya signaler: forvarning (expectHighInMs), basgang (bassline/basnoter), tyngdlyft
-  // (levelVsHighDb), uvpuls (UV pa slaget i refrangen), frasraknare (sectionBars).
+  // Effekter som läser analysatorns egna signaler: förvarning (expectHighInMs), basgång (basnoter), tyngdlyft (levelVsHighDb),
+  // frasräknare (sectionBars).
   forvarning, basgang, tyngdlyft, frasraknare,
-  // BORTTAGNA 2026-09-30 (effektoversynen, agaren "kor"): uvpuls (samma monster som pulse, likhet 0,88-0,90, ladan har ingen UV),
-  // sol (rankades alltid sist, aldrig vald), subbreath (bara andning, inget eget monster). Filerna finns i git-historiken.
-  // 2026-09-29: vidga (energin oppnar riggen utifran och in, alla i takt vid hog energi)
+  // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
   vidga,
-  // SITUATIONSRUTNATET 2026-10-12 (agaren: "kor vidare med fler effekter"): en effekt per tom ruta tier x sektion.
+  // En effekt per ruta i tier x sektion.
   svall, gryning, ankomst, glimt, rulle, kickregn, efterskalv, motor,
-  // andra effekten i varje ruta som hade en (agaren 10-12: "garna att alla har minst 2 st")
+  // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
   flod, famn, spaning, startskott, siren, skuggor,
-  // minst 4 per ruta (agaren 10-12: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
+  // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
   stjarnor, mullra, kaskad, droppar, uppvarmning, dunk, glesna, dyning, blixtnedslag, mellanslag, pump, hiss, tratt, morkerslag, urladdning,
-  // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren 11-01: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
+  // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
   // med passform bas >= 0,6, punch >= 0,75, beat >= 0,8 (se bassStrong i effects.ts).
   slagga, tryckvag,
-  // LABBETS FAVORITER (se ovan)
+  // Ägarens favoriter (se ovan)
   sangare, dansparet, minnet, sokljus,
-  // LABB 6 (åtta lampor, ägaren i ladan 11-13: "vers effekt ... den är snygg")
+  // Åtta lampor (ägaren i ladan: "vers effekt ... den är snygg")
   linjalen,
-  // PLACERINGEN (ägaren 12-25: "lägg även till nya som kan dra nytta av placering"): läser högtalarnas avstånd, läget och grannarna
+  // PLACERINGEN (ägaren: "lägg även till nya som kan dra nytta av placering"): läser högtalarnas avstånd, läget och grannarna
   ljudvag, mote, grannar,
 ];
 
@@ -155,7 +146,7 @@ export const EFFECTS: EffectDef[] = [
  *  (Undantag: `c.want.fog`. Rökmaskinen är EN enhet på egen adress, inte en roll
  *  per fixtur, så den kräver ingen drives-tagg — bara att maskinen är påslagen
  *  och att hårdvaruskyddet i output.ts släpper fram puffen.)
- *  LASER OCH CO2 (12-24) går BARA på effektens `want`; rollen här räcker inte för att tända dem. */
+ *  LASER OCH CO2 går BARA på effektens `want`; rollen här räcker inte för att tända dem. */
 const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   drops:    ["blinder", "strobe", "laser", "co2", "hazer"],
   party:    ["blinder", "laser", "co2", "hazer", "uv"],
@@ -177,9 +168,8 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   nedrakning: ["hazer", "blinder"],
   upptakt:  ["hazer"],
   rulle:    ["hazer"],
-  fyrverkeri: ["blinder"],   // strobe bort 11-02 (lampans egen blixttakt ~10 Hz vid dropen, regeln högst 3/s)
+  fyrverkeri: ["blinder"],   // ingen strobe: lampans egen blixttakt är ~10 Hz och regeln är högst 3/s
   andrum:   ["hazer"],
-  // 2026-09-23
   forvarning: ["uv", "hazer", "blinder"],
   tyngdlyft:  ["blinder", "uv"],
   frasraknare:["blinder"],
@@ -187,10 +177,12 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   gravity:    ["blinder"],
 };
 
-/** SEKTIONSPOOL (2026-09-21): harledd ur varje effekts egen `section`-tagg (ingen oversattningstabell - taggen bor i effektfilen).
- *  Dirigenten skar tier-poolen med den; build/break tar sina taggade effekter fore tiern. */
-// (REFRÄNGFILTRET beat >= 0,7 BORTTAGET 11-01 kväll, ägaren i ladan: 'många kör takten väldigt AV/PÅ nu ... när man vill ha ett lugnt
-//  parti med tydlig basslag så får jag det inte' - filtret tog bort droppar/famn/svall, refrängens lugna effekter med basslag.)
+/**
+ * SEKTIONSPOOL: härledd ur varje effekts egen `section`-tagg (taggen bor i effektfilen). Dirigenten skär tier-poolen med den;
+ * uppbyggnad och break tar sina taggade effekter före tiern.
+ * INGET KRAV PÅ TYDLIG TAKT i refrängen: det tar bort droppar, famn och svall, refrängens lugna effekter med basslag (ägaren i
+ * ladan: "när man vill ha ett lugnt parti med tydlig basslag så får jag det inte").
+ */
 export function sectionPool(sec: string): Mode[] { return EFFECTS.filter((e) => e.section?.includes(sec)).map((e) => e.key); }
 /** Effekter taggade `toggle: true` (lampor som slar om i grupper/steg) - basgangens pool. */
 export const TOGGLE_POOL: Mode[] = EFFECTS.filter((e) => e.toggle).map((e) => e.key);
@@ -204,17 +196,20 @@ for (const e of EFFECTS) {
 
 /** Snabb uppslagning nyckel → effekt. */
 export const EFFECT_MAP: Map<Mode, EffectDef> = new Map(EFFECTS.map((e) => [e.key, e]));
-/** Effektens modulate-flaggor (heartbeat/contract.ts), standard energi+puls. */
-// Standardflaggorna delas (skrapjakten 10-01: forr ett nytt objekt per render-ruta for varje effekt utan egen modulate). Lases, muteras
-// aldrig.
+/**
+ * Effektens modulate-flaggor (heartbeat/contract.ts), standard energi och puls.
+ * Standardflaggorna delas av alla effekter utan egen modulate. Läses, ändras aldrig.
+ */
 const MODULATE_DEFAULT: { readonly energy: boolean; readonly pulse: boolean } = { energy: true, pulse: true };
 export function modulateOf(key: Mode): { readonly energy: boolean; readonly pulse: boolean } { return EFFECT_MAP.get(key)?.modulate ?? MODULATE_DEFAULT; }
 
 /** Alla effekt-nycklar i cykel-ordning (driver MODE_CYCLE + validering). */
 export const EFFECT_KEYS: Mode[] = EFFECTS.map((e) => e.key);
 
-/* TAGGRÄTTNINGEN (standard 2026-10-26, ägaren i ladan): svall/famn/droppar (lugn) och startskott/blixtnedslag/mellanslag/pump (full) står
- *  nu på tier fart i sina filer - de låg i rutor som nästan aldrig inträffar och valdes aldrig. Backup: backup/fore-fyra-prov-2026-10-26. */
+/**
+ * svall, famn och droppar (lugna) och startskott, blixtnedslag, mellanslag och pump (full) står på tier fart i sina filer: i sina
+ * egna rutor, som nästan aldrig inträffar, skulle de aldrig väljas.
+ */
 
 /** Smart-lägets pooler, härledda ur tier-taggen. */
 export const TIER: Record<EffectTier, Mode[]> = {
@@ -239,8 +234,8 @@ export const EFFECT_META = EFFECTS.map(({ key, label, desc, tier, drives }) => (
  */
 export type EffectReq = { minBpm?: number; needsPunch?: number; needsBass?: number; needsBright?: number; needsBeat?: number };
 const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
-  // Snabb/aggressiv → kräver tempo (+ karaktär där det stärker)
-  // ALLA LOOKER (standard 10-10): i high var tempot >= 130 bara 3/55 ganger och aldrig >= 140 -> snap/rave valdes aldrig
+  // Snabb och aggressiv: kräver tempo, och karaktär där det stärker. Kravet får inte ligga högre än vad ladans låtar når, då väljs
+  // snap och rave aldrig.
   snap:     { minBpm: 115, needsPunch: 0.40 },   // 130 -> 115
   gallop:   { minBpm: 125, needsBeat: 0.35 },
   // Transient-effekter → kräver anslag (trummor)
@@ -249,14 +244,14 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   tick:     { needsPunch: 0.35, needsBeat: 0.30 },
   split:    { needsPunch: 0.35, needsBass: 0.35 },
   backbeat: { needsPunch: 0.35, needsBeat: 0.35 },
-  // refräng/drop 11-01 (granskningen: utan krav kunde de väljas fast takten var osäker) - samma som backbeat
+  // refräng/drop: kräver säker takt, som backbeat
   slagga:   { needsPunch: 0.35, needsBeat: 0.35 },
   tryckvag: { needsPunch: 0.35, needsBeat: 0.35 },
   ljudvag:  { needsPunch: 0.35, needsBeat: 0.35 },
   mote:     { needsBeat: 0.35 },
   grannar:  { needsBeat: 0.35 },
   // Bas-effekter → kräver låg-end
-  gravity:  { needsBass: 0.20 },   // 0,35 -> 0,20 (ladans profile.bass median 0,23; ALLA LOOKER standard 10-10)
+  gravity:  { needsBass: 0.20 },   // ladans profile.bass har median 0,23
   tide:     { needsBass: 0.30 },
   // Luft/diskant-effekter → kräver diskant
   airglow:  { needsBright: 0.40 },
@@ -271,8 +266,7 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   drops:    { needsBeat: 0.30 },
   stege:    { needsBeat: 0.30 },
   varannan: { needsBeat: 0.35 },
-  // 2026-09-23
-  // inte needsBass: ladans profile.bass ligger 0,0-0,4 (megamix median 0,15); effekten faller sjalv tillbaka pa slaget
+  // inte needsBass: ladans profile.bass ligger på 0,0-0,4, och effekten faller själv tillbaka på slaget
   basgang:  { needsBeat: 0.30 },
   frasraknare: { needsBeat: 0.35 },
 };

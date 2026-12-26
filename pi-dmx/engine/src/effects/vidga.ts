@@ -1,14 +1,11 @@
 import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 
-// VIDGA (2026-09-29, agaren i ladan: "effekter som beroende pa energi kanske bara kor pa de yttre och sen om energin gar upp pa
-// alla, men kor t.ex. i takt / heart-beat"). Energin oppnar riggen utifran och in: lag energi = bara ytterlamporna
-// glor, mer energi = mittlamporna tands en i taget, hog energi = alla slar i takt med effektens egen hjartpuls. Pulsen djupnar
-// med energin, sa lugnt = andning och fullt = tydligt slag.
-// VALDES ALDRIG (effektoversynen 09-29/30, agaren 'kor 1 och 2'): (1) utan section-tagg skar dirigentens sektionspool alltid bort den
-// -> taggad low+high; (2) gravLevel ar en kick-VU (median 0,97-0,99 i ladan) -> riggen stod alltid helt oppen. Energin kommer nu ur
-// frame.intensity (sektionsenergi mot latens eget snitt, p10 0,31 / median 0,5-0,58 / p90 1,0). Bank: vald 0 -> 3,2 %, mellan lampor 0 ->
-// 13 %.
+// VIDGA (ägaren i ladan: "effekter som beroende pa energi kanske bara kor pa de yttre och sen om energin gar upp pa alla, men kor
+// t.ex. i takt / heart-beat"). Energin öppnar riggen utifrån och in: låg energi = bara ytterlamporna glöder, mer energi =
+// mittlamporna tänds en i taget, hög energi = alla slår i takt med effektens egen hjärtpuls. Pulsen djupnar med energin.
+// Energin är frame.intensity (sektionens energi mot låtens eget snitt). gravLevel duger inte: den ligger nästan alltid på 1 i
+// ladan, och då står riggen helt öppen. Taggad low och high, annars skär dirigentens sektionspool bort den.
 
 export const vidga: EffectDef = {
   key: "vidga", label: "Vidga", tier: "fart", modulate: { energy: true, pulse: false }, section: ["low", "high"],
@@ -21,8 +18,8 @@ export const vidga: EffectDef = {
     const x = Math.max(0, Math.min(1, (e - thr) / 0.15));
     const open = edge >= 0.99 ? 0.35 + 0.65 * x : x * x * (3 - 2 * x);  // ytterlamporna glor alltid lite
     const beat = c.heart(0.25 + 0.55 * e);                             // andning vid lag energi, tydligt slag vid hog
-    // DIODBLINKEN 11-02: +0,08 gav innerlamporna en blandkulör (andra dioden ~30 % av den första) som pulsen tände och släckte vid
-    // tändpunkten (33 blink/15 min) - nu grannkulören i paletten, en ren kulör.
+    // Innerlamporna får grannkulören i paletten, en ren kulör: en blandkulör lägger andra dioden vid tändpunkten, och den blinkar
+    // med pulsen.
     const sec = Math.floor(c.hueIdx / 32);
     const hue = c.mixedSector(edge >= 0.99 ? sec : sec + 1) / 6;
     return hsv(hue, 0.95, Math.min(1, open * (0.55 + 0.45 * e) * beat));

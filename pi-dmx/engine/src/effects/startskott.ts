@@ -2,9 +2,9 @@ import type { EffectDef } from "./types.js";
 import { hsv } from "./color.js";
 import { ettaTrea, halva } from "./rig.js";
 
-// STARTSKOTT (full x intro, situationsrutnätet 2026-10-12 - andra effekten i rutan, syskon kickregn): introt räknar in. Bara taktens
-// etta blixtrar, och för varje takt i frasen blixtrar en lampa till (utifrån och in, c.lamp): 1, 2, 3, alla - sedan om. Mellan ettorna
-// gnistrar de tända lamporna svagt på hi-hatten. Kickregn slår varje slag; startskott räknar takterna.
+// STARTSKOTT (full x intro): introt räknar in. Bara taktens etta blixtrar, och för varje takt i frasen blixtrar en lampa till
+// (utifrån och in, c.lamp): 1, 2, 3, alla - sedan om. Mellan ettorna gnistrar de tända lamporna svagt på hi-hatten. Kickregn slår
+// varje slag; startskott räknar takterna.
 export const startskott: EffectDef = {
   key: "startskott", label: "Startskott", tier: "fart", modulate: { energy: true, pulse: false }, section: ["intro"],
   desc: "Intro i full fart: taktens etta blixtrar i en lampa till för varje takt - 1, 2, 3, alla.",

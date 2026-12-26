@@ -74,7 +74,7 @@ export class Ramloop {
     }
   }
 
-  /** EFTER SÄNDNINGEN (ritningen steg 6): output (kedjan/output.ts) har skickat universumet (dmx.send); ramens bokföring en gång per tick. */
+  /** EFTER SÄNDNINGEN: output (kedjan/output.ts) har skickat universumet (dmx.send); ramens bokföring en gång per tick. */
   efter(universe: Uint8Array): void {
     const diag = this.renderDiag;
     this.sond.sample(universe);
@@ -96,16 +96,12 @@ export class Ramloop {
   }
 
   /**
-   * RENDER-RASTER — 200 Hz på EGEN tidsaxel, inte piggyback på ljud-chunkarna.
-   * Förr renderades det inne i chunk-hanteraren med villkoret "≥10 ms sedan sist".
-   * Chunkarna kommer ~375 Hz (2,7 ms), så det faktiska intervallet blev 10,7–13,4 ms
-   * och varierade med analyslasten: en BPM-beräkning eller en tung chunk sköt render
-   * framåt, och fasen mot taktklockan gled. Här sätts deadline i förväg och
-   * kompenseras, så rutan ligger på RENDER_MS oavsett vad analysen gjorde.
+   * RENDER-RASTER: 200 Hz på EGEN tidsaxel, inte ihop med ljudets bitar. Bitarna kommer ~375 Hz och varierar med analyslasten, så
+   * rutorna skulle glida mot taktklockan. Här sätts nästa tid i förväg, så att rutan ligger på RENDER_MS oavsett vad analysen
+   * gjorde.
    *
-   * LJUDBEROENDET ÄR KVAR: rastret renderar bara när det finns FÄRSKT ljud. Utan
-   * chunk senaste 40 ms lämnas ramen orörd så fallback-ticken nedan tar över och
-   * tonar ned — motorn ska aldrig rendera vidare på en gammal frame.
+   * LJUDBEROENDET ÄR KVAR: rastret renderar bara när det finns FÄRSKT ljud. Utan ljud de senaste 40 ms lämnas ramen orörd, så att
+   * reservvägen nedan tar över och tonar ned. Motorn ska aldrig rendera vidare på en gammal frame.
    */
   private readonly raster = (): void => {
     const now = performance.now();
@@ -123,7 +119,7 @@ export class Ramloop {
    * dmx.send(), och lamporna står kvar på sista ramen. Mitt i en drop kan det vara
    * full vit, och den står kvar tills någon startar om tjänsten. Tystnadsgrinden
    * kan inte rädda det, för den bor INUTI render.
-   *   MÄTT 2026-08-08: noll "[arecord] exited" på sju dagar (mot 46 overruns, som
+   *   MÄTT: noll "[arecord] exited" på sju dagar (mot 46 overruns, som
    *   är något annat — tappat ljud, inte död process). Det här är alltså försäkring
    *   mot ett sällsynt men elakt fel, inte en lagning av något som händer i drift.
    * Ramen TONAS NED i stället för att frysa, så den BEFINTLIGA input-off-vägen
@@ -135,19 +131,11 @@ export class Ramloop {
     if (performance.now() - this.lastRenderMs < FALLBACK_AFTER_MS) return;
     const last = this.lastUniverse, fade = this.fadeUniverse;
     if (!last) return;    // inget har någonsin lyst — inget att tona ned
-    // FÖRSTA FÖRSÖKET MATADE MOTORN MED PÅHITTADE, AVTAGANDE RAMAR. Det gick åt
-    // FEL HÅLL: `ceilingActive`/`pulseActive` i effects.ts kräver `silenceGate > 0.5`,
-    // så när den påhittade nivån sjönk slutade LJUSTAKET appliceras — och taket är
-    // det som håller riggen på DMX 20–60. MÄTT 2026-08-08 med arecord dödad mitt i
-    // showen: utgången rampade 27 → 145 → 225 och låg kvar på 225 tills ljudet kom
-    // tillbaka. Alltså full vit i stället för mörker, precis det vi ville undvika.
-    // Nu rör vi inte effektmotorn alls under avbrottet. Den har ingen giltig indata
-    // och ska inte tvingas gissa. Vi tonar bara ned DET SOM REDAN LÖSTE och håller
-    // svart tills ljudet är tillbaka — ett entydigt felläge utan nya beteenden.
-    // HALL FORST, TONA SEN (ladan 2026-09-24, DMX-sonden: mikroflimmer). Forr dampade forsta reservramen direkt (10 % efter 40 ms) -
-    // ljudblock
-    // som kommer i klump gav en morkare ram mellan tva normala = flimmer over hela riggen. Nu: oforandrad ram FALLBACK_HOLD_MS, sedan
-    // uttoning.
+    // MATA ALDRIG MOTORN MED PÅHITTADE, AVTAGANDE RAMAR under ett avbrott: när den påhittade nivån sjunker stängs grinden som
+    // håller ljustaket, och utgången rampar till full vit i stället för mörker (mätt i ladan, 27 till 225). Effektmotorn har ingen
+    // giltig indata och rörs inte. Vi tonar bara ned DET SOM REDAN LYSTE och håller svart tills ljudet är tillbaka.
+    // HÅLL FÖRST, TONA SEN: ljudblock som kommer i klump ger annars en mörkare ram mellan två normala, och det syns som flimmer
+    // över hela riggen. Oförändrad ram i FALLBACK_HOLD_MS, sedan uttoning.
     const k = Math.max(0, 1 - Math.max(0, Date.now() - this.lastChunkAt - FALLBACK_HOLD_MS) / FALLBACK_FADE_MS);
     for (let i = 0; i < last.length; i++) fade[i] = (last[i] * k + 0.5) | 0;
     // röken hålls inte och tonas inte: utan rutor vakar ingen över puffens längd

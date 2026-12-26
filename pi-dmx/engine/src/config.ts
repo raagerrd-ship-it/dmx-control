@@ -28,21 +28,22 @@ export interface FixtureConfig {
   /** Spectrum bands driving this lamp in auto/party/mono (strongest wins).
    *  Empty/unset = auto by list order. */
   bands?: ("bass" | "mid" | "treble" | "kick" | "low")[];
-  /** Per-lampa ljus-kalibrering (DMX 0..255) på de ljusbärande kanalerna.
-   *  on  = TÄNDTRÖSKEL: minsta tända värde lyfts till on (LED:ns tändpunkt) →
-   *        dim-toningar syns jämnt, ingen kanal i dödzonen. off (svartpunkt) legacy.
-   *  onR/onG/onB/onW = valfria PER-FÄRG-trösklar (R/G/B tänder vid olika DMX). En
-   *        kanal använder sin egen tröskel om satt, annars gemensamma `on`.
-   *  full = FULLPUNKT för DIM (2026-10-08, ägaren: "inte dim utan mappning, lika som vi sätter släckpunkt"): DIM-värdet där
-   *        lampan inte blir ljusare (stegtest 10-01: ~85). Utgångens mappning går golv+1..MAP_TOP × full. Utan = 255.
-   *  gamma = lampans ljuskurva (1..3, standard 1,6 = output.ts GAMMA); top = lampans tak (0,5..1, standard 0,95 = MAP_TOP; full drop öppnar
-   *        resten) - 2026-11-08, kalibrering per lampa: en ny lampa = kalibrera i UI:t, inget annat. Saknas = som förr. */
+  /**
+   * Ljuskalibrering per lampa (DMX 0..255) på de kanaler som bär ljuset.
+   * on = TÄNDTRÖSKEL: det minsta tända värdet lyfts till on (diodens tändpunkt), så att toningar syns jämnt och ingen kanal hamnar
+   * i dödzonen. off (svartpunkt) används inte längre men får finnas i sparade filer.
+   * onR/onG/onB/onW = egna trösklar per färg (de tänder vid olika värden). Saknas en gäller den gemensamma on.
+   * full = FULLPUNKT för DIM: värdet där lampan inte blir ljusare (stegtest: ungefär 85). Utgångens mappning går golv+1..MAP_TOP ×
+   * full. Saknas den gäller 255.
+   * gamma = lampans ljuskurva (1..3, standard output.ts GAMMA). top = lampans tak (0,5..1, standard MAP_TOP; en full drop öppnar
+   * resten). En ny lampa kalibreras i /setup, inget annat behövs.
+   */
   cal?: { off: number; on: number; onR?: number; onG?: number; onB?: number; onW?: number; full?: number; gamma?: number; top?: number };
-  /** LAMPKARTAN (12-19, ägaren: "två ställningar, i varje ställning sitter lamporna med fasta mått"): vilken ställning lampan sitter i
+  /** LAMPKARTAN (ägaren: "två ställningar, i varje ställning sitter lamporna med fasta mått"): vilken ställning lampan sitter i
    *  och vilken plats i ställningen (1 = längst till vänster). Saknas = listans ordning: första halvan i A, andra i B. Måtten mellan
    *  lamporna och mellan ställningarna: PLATS_CM, STALLNING_LUCKA_CM och lampLagen nedan. Input räknar kartan (lampOrdning) en gång; resten läser den ur informationen. */
   plats?: { stallning: "A" | "B"; plats: number };
-  /** LÄGET I RUMMET (12-24, ägaren: "förbered dom för placering i kartan också"), i cm: x = åt höger sett från dansgolvet, y = upp från
+  /** LÄGET I RUMMET (ägaren: "förbered dom för placering i kartan också"), i cm: x = åt höger sett från dansgolvet, y = upp från
    *  golvet, z = från högtalarna mot dansgolvet. Noll = på golvet mitt emellan högtalarna. Saknas = inte placerad. Sparas för alla
    *  enheter i listan; ljuset läser det inte (lampornas ordning kommer ur plats). */
   lage?: { x: number; y: number; z: number };
@@ -53,7 +54,7 @@ export const RUM_SAKER = ["HV", "HH", "R", "BOX"] as const;
 export interface EngineConfig {
   audio: {
     // "hw:CARD=Zero,DEV=0" — Codec Zero (line-in via 3.5mm AUX). Kortets NAMN, inte numret: med mixern i USB finns två kort och ordningen
-    // är slumpad (12-13)
+    // är slumpad
     device: string;
     rate: number;         // 48000
     channels: 1 | 2;      // 2 for stereo line-in (summed to mono internally)
@@ -69,12 +70,12 @@ export interface EngineConfig {
     noiseFloor: number;       // below this = silence, no gain drift
   };
   fixtures: FixtureConfig[];
-  /** RUMMET (12-24, 3D-bilden på sidan): var högtalarna, rökmaskinen och boxen står på golvet, i cm som lage. Ljuset läser det inte. */
+  /** RUMMET (3D-bilden på sidan): var högtalarna, rökmaskinen och boxen står på golvet, i cm som lage. Ljuset läser det inte. */
   rum?: Partial<Record<(typeof RUM_SAKER)[number], { x: number; z: number }>>;
-  /** Lampornas vinkel per ställning i 3D-bilden, grader från rakt ner (12-25). Ljuset läser det inte. */
+  /** Lampornas vinkel per ställning i 3D-bilden, grader från rakt ner. Ljuset läser det inte. */
   vinkel?: { A?: number; B?: number };
   mode: Mode;
-  /** Vredets/sliderns läge 0..1 = ljustaket (moods.ts applyIntensity; stämningarna borttagna 2026-10-11). */
+  /** Vredets och reglagets läge 0..1 = ljustaket (moods.ts applyIntensity). */
   activeIntensity?: number;
   /** Senaste uppstartens boot_id (moods.ts maxOnColdBoot): ny boot_id = kallstart -> reglaget till max. */
   lastBootId?: string;
@@ -114,28 +115,34 @@ export interface EngineConfig {
    *  (hur länge det ska vara tyst först: silenceHoldS). 0,01..0,20, standard 0,05.
    *  Saknas fältet gäller 0,05. */
   silenceLevel?: number;
-  /** "Lägsta nivå" (2026-10-10, ägaren i ladan: "så den lyser på lite tystare partier"): energins golv 0..0,5 - energin dämpar
-   *  aldrig under denna andel av effektens ljus (i DMX-procent). 0 = som förr (kurvan ensam). */
+  /**
+   * "Lägsta nivå" (ägaren i ladan: "så den lyser på lite tystare partier"): energins golv 0..0,5. Energin dämpar aldrig under den
+   * andelen av effektens ljus (i DMX-procent). 0 = kurvan ensam.
+   */
   energyFloor?: number;
-  /** GOLV OCH TAK I OUTPUT (ägaren 12-02: "grundkalibreringen sätter ju 1 - 100%, sen skall detta reglage ligga efter för att
+  /** GOLV OCH TAK I OUTPUT (ägaren: "grundkalibreringen sätter ju 1 - 100%, sen skall detta reglage ligga efter för att
    *  justera golv och tak, för att minska dynamiken. viktigt är då att den verkligen mappas om"): 0..1 av lampans kalibrerade
    *  område (tändpunkten+1 .. lampans tak). En tänd lampa mappas om till golvet..taket, en släckt förblir släckt. 0 och 1 = hela
    *  området, som förut. Samma ratt som lotus utGolv/utTak. */
   utGolv?: number; utTak?: number;
   /** LAMPKARTAN: ställningen som står till vänster (sett från dansgolvet). Det enda som anges på plats. Standard A. */
   stallningVanster?: "A" | "B";
-  /** "Tak i vers" (10-12): ljustaket i vers/intro/break 0,3..1 (refrängen alltid fullt, builden stiger mot 0,85). */
+  /** "Tak i vers": ljustaket i vers/intro/break 0,3..1 (refrängen alltid fullt, builden stiger mot 0,85). */
   verseCeil?: number;
-  /** "Släcktid" (2026-10-10, ägaren i ladan): sekunder ingången måste ligga under släckgränsen innan riggen släcks (0..5).
-   *  Tänds direkt när ljudet är tillbaka. 0 = som förr (direkt). */
+  /**
+   * "Släcktid" (ägaren i ladan): sekunder ingången måste ligga under släckgränsen innan riggen släcks (0..5). Tänds direkt när
+   * ljudet är tillbaka. 0 = direkt.
+   */
   silenceHoldS?: number;
   /** EFFEKTERNAS UTTONING (kedjan/heartbeat.ts; outputs golv mot strobe = 0,25 s, output.ts LampGuard): uttoningens tidskonstant i lampans ljus (s, 0,25..2 - snabbare än 0,25 är
    *  förbjudet), minsta på-tid för lampans nivå (ms, 0..500) och per färgkanal (ms, 0..500). Rattar i /setup. */
   fadeMinS?: number; minOnMs?: number; chMinOnMs?: number;
-  /** ÖVERTONING MELLAN EFFEKTER (fade-planen steg 4, 11-12): ms som dirigentens effektbyte tonas över (0..3000). 0 = direkt byte.
-   *  Drop/minidrop slår alltid direkt. Ratt i /setup. */
+  /**
+   * ÖVERTONING MELLAN EFFEKTER: ms som dirigentens effektbyte tonas över (0..3000). 0 = direkt byte. Drop och minidrop slår alltid
+   * direkt. Ratt i /setup.
+   */
   lookFadeMs?: number;
-  /** DROP OCH MINIDROP (12-07, ägaren: "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"): av = dirigenten
+  /** DROP OCH MINIDROP (ägaren: "drop borde vara en toggle som vi kan ställa in på olika presets, samt minidrop"): av = dirigenten
    *  tänder inte dropen (det vita, lyftet in i refrängen, lookbytet på dropet) respektive minidropen (stöten och lyftet). Reglage i
    *  /setup; kvällens knappar skriver dem (moment.ts STUND_RATTAR). Saknas = på. */
   drop?: boolean; miniDrop?: boolean;
@@ -145,7 +152,7 @@ export interface EngineConfig {
   rotation: Partial<Record<Mode, boolean>>;
   /** Physical push-button that cycles through modes. Set null to disable. */
   modeButton: { chip: string; line: number } | null;
-  /** BRÖLLOPSLÄGET (11-02, se moment.ts): kvällens stund. Saknas = 'fest' (dagens show, orörd). */
+  /** BRÖLLOPSLÄGET (se moment.ts): kvällens stund. Saknas = 'fest' (dagens show, orörd). */
   moment?: Moment;
   /** Parets färger för stunderna: 1-3 av de sex rena kulörerna (0 röd, 1 gul, 2 grön, 3 cyan, 4 blå, 5 magenta). Saknas = magenta+röd. */
   themeColors?: number[] | null;
@@ -159,7 +166,7 @@ export interface EngineConfig {
    *  tänd/släck-punkt. index<0 = av. channel = vilken färg testet driver ("all"
    *  = alla lika, annars bara r/g/b/w → kalibrera per färg). */
   calTest?: { index: number; value: number; channel?: "all" | "r" | "g" | "b" | "w" | "full" } | null;   // full = vitt, DIM = value
-  /** STEGTEST (ladan 10-01, ljuskurvan): DIM per lampa = values[i], fargkanalerna (channel) pa 255 - alla lampor samtidigt. Transient. */
+  /** STEGTEST (ladan, ljuskurvan): DIM per lampa = values[i], fargkanalerna (channel) pa 255 - alla lampor samtidigt. Transient. */
   levelTest?: { values: number[]; channel?: "all" | "r" | "g" | "b" | "w"; colorValues?: number[] } | null;
   /** Transient walk-test — inte persisterad. Tänder EN rå DMX-kanal (255) på
    *  fixture[index]+channel-offset så användaren kan avgöra vad varje kanal gör
@@ -224,8 +231,8 @@ export const defaultConfig: EngineConfig = {
     { name: "Par 2", address: 8,  preset: "rgb7" },
     { name: "Par 3", address: 15, preset: "rgb7" },
     { name: "Par 4", address: 22, preset: "rgb7" },
-    // Par 5-8 (beställda 11-08, samma modell) läggs INTE här: bänken och arenan kör på dessa
-    // standardlampor, och 8 skulle flytta alla mått. Pi:ns sparade config får dem via tools/atta_lampor.py.
+    // Par 5-8 läggs INTE här: bänkarna kör på dessa standardlampor, och åtta skulle flytta alla mått. Boxens sparade config får dem
+    // via tools/atta_lampor.py.
   ],
   mode: "smart",
   audioInput: "aux",
@@ -233,30 +240,26 @@ export const defaultConfig: EngineConfig = {
   dynamics: 0.6,
   energyDrivesMode: true,
   master: 1.0,
-  verseCeil: 0.65,     // "Tak i vers" i /setup (10-12)
+  verseCeil: 0.65,     // "Tak i vers" i /setup
   utGolv: 0, utTak: 1,  // golv och tak i output (rattar i /setup: "Golv" och "Tak"): 0 och 1 = lampans hela område
-  // energins golv (ratt i /setup: "Lägsta nivå"); 0 sedan 10-12 (ägaren: "sätt till 0 %" - basenergin, slagdjup refräng 52 -> 58 %); var
-  // 0,2
+  // energins golv (ratt i /setup: "Lägsta nivå"); 0 ger störst skillnad mellan slag och vila (ägaren: "sätt till 0 %")
   energyFloor: 0,
   drop: true, miniDrop: true,   // dropen och minidropen på (reglage i /setup, kvällens knappar skriver dem)
   lookFadeMs: 0,        // övertoning mellan effekter (ratt i /setup); 0 = direkt byte tills den trimmats in i ladan
   fadeMinS: 0.25, minOnMs: 150, chMinOnMs: 100,   // effekternas uttoning och minsta på-tid (kedjan/heartbeat.ts; rattar i /setup)
-  silenceHoldS: 3,      // släcktid (ratt i /setup: "Släcktid"); 3 s = ägarens val i ladan 10-10
+  silenceHoldS: 3,      // släcktid (ratt i /setup: "Släcktid"); 3 s = ägarens val i ladan
   silenceLevel: 0.05,     // släckgräns på frame.level (ratt i /setup: "Släckgräns")
   chaseStyle: "pingpong",
   rotation: { breathe: true, mono: false, aurora: true, wave: true, chase: true, drops: true, pulse: true, party: true, snap: true, bounce: true },
   modeButton: { chip: "gpiochip0", line: 27 },   // GPIO27 = Codec Zero onboard button (SW1)
-  // avstängd tillsvidare 2026-10-18 (förr { bus: 0, device: 0, maxBright: 0.40, pulseBoost: 0.18, blackoutFadeMs: 400 }) // WS2812 12-LED
-  // på SPI0 MOSI (GPIO10, pin 19)
+  // avstängd; WS2812 12 LED på SPI0 MOSI (GPIO10, stift 19)
   intensityRing: null,
   showLeadMs: 50,
-  // Rok-defaults satta for Ibiza LSM1500PRO + Cameo XTRA HEAVY: maskinen ger
-  // 250 m3/min och vatskan ar den tataste sorten (extremt lang svavtid, gjord
-  // for UTOMHUS). I ett slutet rum fyller en 2.5s-puff for mycket och den langa
-  // svavtiden gor att man inte kan angra sig. Maskinen orkar dessutom bara
-  // 40-50s i strack innan varmeblocket maste hamta igen, sa 1s/60s ar ~1.6%
-  // arbetscykel - den hinner alltid vara varm. Oka vid behov, inte tvartom.
-  // Adress 57 = första lediga kanal efter Par 8 (50-56). Förr 13, som låg mitt i Par 2 (8-14).
+  // Rökens standardvärden för Ibiza LSM1500PRO och Cameo XTRA HEAVY. Maskinen ger 250 m3/min och vätskan är den tätaste sorten,
+  // gjord för utomhus. I ett slutet rum fyller en puff på 2,5 s för mycket, och den långa svävtiden gör att man inte kan ångra sig.
+  // Maskinen orkar bara 40-50 s i sträck innan värmeblocket måste hämta igen, så 1 s per 60 s håller den varm. Öka vid behov, inte
+  // tvärtom.
+  // Adress 57 = första lediga kanal efter Par 8 (50-56).
   fog: { enabled: false, address: 57, onDrop: true, burstMs: 1000, cooldownMs: 120000, level: 255, warmupMs: 600000, sprayMs: 0, bursts: 0 },
   scenicAnchor: false,    // ägar-val: antar lampor i rad vänster→höger
 };
@@ -305,7 +308,7 @@ export function lampOrdning(fixtures: FixtureConfig[], vanster: "A" | "B" | unde
   return fixtures.slice(0, n).map((_, f) => f).sort((a, b) => (st(a) === v ? 0 : 1) - (st(b) === v ? 0 : 1) || pl(a) - pl(b) || a - b);
 }
 
-/** LAMPKARTANS MÅTT (ägaren 12-21: "varje ställning 30 + 50 + 30 mellan lamporna", "50 cm mellan dom just nu"): platsernas läge i
+/** LAMPKARTANS MÅTT (ägaren: "varje ställning 30 + 50 + 30 mellan lamporna", "50 cm mellan dom just nu"): platsernas läge i
  *  ställningen i cm från dess vänstra lampa (fast), och luckan mellan ställningarna (fast tills vidare, de står på en linje). */
 export const PLATS_CM = [0, 30, 80, 110], STALLNING_LUCKA_CM = 50;
 /** Lampornas läge i cm längs raden, från vänster: ut[p] = läget för lampan på plats p i lampOrdning.

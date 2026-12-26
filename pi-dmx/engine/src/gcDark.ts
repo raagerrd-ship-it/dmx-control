@@ -1,11 +1,12 @@
 /**
- * STÄDA NÄR RIGGEN ÄR MÖRK (bara när motorn startas med --expose-gc, 2026-10-18, ägaren: 'smart städning ... när det är tyst', portat från lotus
- * gcIfNearLimit). Med --heap-growing-percent=200 får gamla minnet växa till ~3x det levande innan V8 städar stort själv (mitt i showen).
- * Här görs i stället en full GC (global.gc, kräver node --expose-gc) när riggen är MÖRK - tystnadsgrinden stängd (ingången under
- * släckgränsen), minst DARK_MS sedan nivån föll (uttoningen klar) och den nyss sända DMX-ramen helt släckt - men BARA om
- * gamla minnet nått FRAC av gränsen (levande efter senaste storstädning x tillväxtfaktorn ur nodens egna flaggor), högst en per 60 s.
- * En tvingad GC är en stopp-städning utan inkrementell märkning (lotus Zero 2 W: ~93 ms) - i mörker syns den inte. Ljusvägen rörs inte:
- * modulen läser bara mörkret (effects.darkForMs) och den sända ramen. Varje städning registreras i GET /api/perf (perfStats.noteForcedGc).
+ * STÄDA NÄR RIGGEN ÄR MÖRK (ägaren: "smart städning ... när det är tyst"; bara när motorn startas med --expose-gc). Med
+ * --heap-growing-percent=200 får gamla minnet växa till ~3x det levande innan V8 städar stort själv, mitt i showen. Här görs i
+ * stället en full städning när riggen är MÖRK: tystnadsgrinden stängd (ingången under släckgränsen), minst DARK_MS sedan nivån föll
+ * (uttoningen klar) och den nyss sända DMX-ramen helt släckt. BARA om gamla minnet nått FRAC av gränsen (levande efter senaste
+ * storstädning x tillväxtfaktorn ur nodens egna flaggor), högst en per 60 s. En tvingad städning stoppar tråden (~93 ms på lotus
+ * Zero 2 W), och i mörker syns den inte.
+ * Ljusvägen rörs inte: modulen läser bara mörkret (effects.darkForMs) och den sända ramen. Varje städning syns i GET /api/perf
+ * (perfStats.noteForcedGc).
  */
 import { getHeapStatistics, getHeapSpaceStatistics } from "node:v8";
 import { PerformanceObserver, constants } from "node:perf_hooks";

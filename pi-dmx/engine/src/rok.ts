@@ -1,16 +1,15 @@
 /**
- * RÖKBESLUTET SOM NYCKELKNIPPA (2026-11-24; ägarens nyckelmodell 11-22: "det går ju lägga till rökmaskinens nyckel att det är max var 30e
- * sekund osv"). Ritningen steg 6 (2026-11-30): här bor BESLUTET om när det ska röka. Rökmaskinens gränser (längsta puff, paus,
- * hunger-pausen, ledig, värmebudget, uppvärmning, på/av, DMX-adressen) ligger i output (kedjan/output.ts RokMaskin), ägaren 11-30:
- * "samma för röken i output, så är det ju bara kalibrering, tex tidsgränser mm som skall finnas". Effekten (effects.ts) lämnar rutans
- * händelser hit och lägger beslutet i ljuset (rokVill/rokNara); output tar den första önskade knippan som maskinen tillåter.
+ * RÖKBESLUTET SOM NYCKELKNIPPA (ägarens nyckelmodell: "det går ju lägga till rökmaskinens nyckel att det är max var 30e sekund
+ * osv"). Här bor BESLUTET om när det ska röka. Maskinens gränser (längsta puff, paus, hunger-pausen, ledig, värmebudget,
+ * uppvärmning, på/av, DMX-adressen) ligger i output (kedjan/rokmaskin.ts). Effekten (effects.ts) lämnar rutans händelser hit och
+ * lägger beslutet i ljuset (rokVill/rokNara); output tar den första önskade knippan som maskinen tillåter.
  *
  * En puff startar när ALLA nycklar i en knippa hålls: beslutets nycklar här, maskinens nycklar (MASKIN) i output. En knippa per
- * anledning: en ny anledning är en ny knippa, inte en ELLER-formel. Loggen (output) säger knippan och dess nycklar, eller vilken
- * nyckel som föll när anledningen fanns men puffen uteblev.
+ * anledning: en ny anledning är en ny knippa, inte en ELLER-formel. Loggen säger knippan och dess nycklar, eller vilken nyckel som
+ * föll när anledningen fanns men puffen uteblev.
  *
- * Uppvärmningen (fog.warmupMs) är INGEN nyckel: den är en nedräkning i UI:t och spärrar inga puffar (en maskin kan stå varm efter en
- * motoromstart, config.ts). Värmebudgeten och nödstoppet är maskinskyddet; PAUS och HUNGER är maskinens tidsgränser.
+ * Uppvärmningen (fog.warmupMs) är INGEN nyckel: den är en nedräkning på sidan och spärrar inga puffar (en maskin kan stå varm efter
+ * en motoromstart). Värmebudgeten och nödstoppet är maskinskyddet; PAUS och HUNGER är maskinens tidsgränser.
  */
 
 // NYCKLARNA: en rad per nyckel = bit. Beslutets villkor står på nyckelns rad i step(), maskinens i output (RokMaskin).
@@ -26,7 +25,7 @@ export const MASKIN = B(RK.HUNGER, RK.PAUS, RK.LEDIG, RK.VARMEBUDGET);
 // ordningen = vilken knippa som vinner (och som loggen nämner) när flera öppnar samma ruta
 export const KNIPPOR: readonly { namn: string; n: number }[] = [
   { namn: 'DROP', n: B(RK.DROP, RK.AUTO) | SPARR },
-  // Rök nu kringgår PAUS (ladan 09-04: knappen tappades tyst inom 2 min efter en drop-rök) och gäller även under en stund
+  // Rök nu kringgår PAUS (ladan: knappen tappades tyst inom 2 min efter en drop-rök) och gäller även under en stund
   { namn: 'KNAPP', n: B(RK.KNAPP, RK.LEDIG, RK.VARMEBUDGET) },
   { namn: 'EFFEKT', n: B(RK.EFFEKT) | SPARR },
   { namn: 'HUNGER MINIDROP', n: B(RK.MINIDROP, RK.HUNGER, RK.AUTO) | SPARR },
@@ -48,7 +47,7 @@ export class Rok {
     const refrang = sec === 'high' && this.sec !== '' && this.sec !== 'high';
     if (sec) this.sec = sec;
     const held = (drop ? 1 << RK.DROP : 0)                                           // DROP         full drop den här rutan
-      | (mini ? 1 << RK.MINIDROP : 0)                                               // MINIDROP     minidrop-looken eller en nästan-drop den här rutan (ladan 11-01: 6 nästan-drop på 2,5 min, ingen minidrop)
+      | (mini ? 1 << RK.MINIDROP : 0)                                               // MINIDROP     minidrop-looken eller en nästan-drop den här rutan (ladan: 6 nästan-drop på 2,5 min, ingen minidrop)
       | (refrang ? 1 << RK.REFRANG : 0)                                             // REFRANG      musiken gick in i high den här rutan
       | (knapp ? 1 << RK.KNAPP : 0)                                                 // KNAPP        Rök nu, eller första dansens puff (moment.ts)
       | (effekt ? 1 << RK.EFFEKT : 0)                                               // EFFEKT       en effekt bad om rök (ctx.want.fog)

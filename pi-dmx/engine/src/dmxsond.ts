@@ -1,9 +1,9 @@
-/** DIAGNOSTIK: sampla den FAKTISKA DMX-utgången (efter puls, tak och kalibrering)
- * så pulsen kan verifieras på det som lamporna får — inte på en mellansignal.
+/**
+ * DIAGNOSTIK: samplar den FAKTISKA DMX-utgången (efter puls, tak och kalibrering), så att pulsen kan bevisas på det som lamporna
+ * får och inte på en mellansignal.
  *
- * Anropas från BÅDA sändvägarna. Låg den bara i motorns väg blev reservvägen
- * osynlig för proben — och då går felläget inte att mäta med det verktyg som ska
- * bevisa det. (Precis det hände 2026-08-08: uttoningen gav noll rader.)
+ * Anropas från BÅDA sändvägarna. Låg den bara i motorns väg vore reservvägen osynlig, och då går felläget inte att mäta med det
+ * verktyg som ska bevisa det.
  */
 import type { EngineConfig } from "./config.js";
 

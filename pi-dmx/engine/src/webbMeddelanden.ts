@@ -33,7 +33,7 @@ const RATTAR = {
   setMinOn: ["minOnMs", 0, 500],               // "Minsta på-tid" (lampans nivå, ms)
   setChMinOn: ["chMinOnMs", 0, 500],           // "Minsta på-tid per färg" (ms)
   setEnergyFloor: ["energyFloor", 0, 0.5],     // "Lägsta nivå": energins golv
-  setVerseCeil: ["verseCeil", 0.3, 1],         // "Tak i vers": ljustaket i vers/intro/break, ägaren 10-12 'gör det justerbart'
+  setVerseCeil: ["verseCeil", 0.3, 1],         // "Tak i vers": ljustaket i vers/intro/break, ägaren 'gör det justerbart'
 } as const;
 const ratt = ([falt, lo, hi]: (typeof RATTAR)[keyof typeof RATTAR]): Gor => (msg, { cfg }) => {
   if (Number.isFinite(msg.value)) cfg[falt] = klam(Number(msg.value), lo, hi);
@@ -43,7 +43,7 @@ const MEDDELANDEN: Record<string, Gor> = {
   ...Object.fromEntries(Object.entries(RATTAR).map(([typ, r]) => [typ, ratt(r)])),
 
   // ── Ljuset och kvällen ──
-  /** Vred/slider 0..1 = ljustaket (stämningarna borttagna 10-11) - samma kontrakt för KY-040 och UI. */
+  /** Vred och reglage 0..1 = ljustaket, samma kontrakt för KY-040 och sidan. */
   setIntensity(msg, { cfg }) { if (typeof msg.value === "number") applyIntensity(cfg, msg.value); },
   /** BRÖLLOPSLÄGET (moment.ts): samma väg som POST /api/moment och de fysiska knapparna; tryck på aktiv stund = fest. */
   setMoment(msg, { cfg }) {
@@ -80,7 +80,7 @@ const MEDDELANDEN: Record<string, Gor> = {
     const cleaned = Array.isArray(msg.fixtures) ? sanitizeFixtures(msg.fixtures) : null;
     if (cleaned) { cfg.fixtures = lamporForst(cleaned); stopIdentify(cfg); }
   },
-  /** FLYTTEN I 3D-BILDEN (ägaren 12-25, även gästens) kommer som ETT meddelande: lampornas lägen, sakerna på golvet, lampornas
+  /** FLYTTEN I 3D-BILDEN (ägaren, även gästens) kommer som ETT meddelande: lampornas lägen, sakerna på golvet, lampornas
    *  vinkel och ställningen till vänster. Kom de ett och ett ritade svaret på det första upp de gamla platserna en ruta.
    *  Av lamporna tas bara lägena; ID, namn, typ och kalibrering står kvar ur boxens egen lista. */
   setLage(msg, { cfg }) {
@@ -123,7 +123,7 @@ const MEDDELANDEN: Record<string, Gor> = {
     const channel = (["all", "r", "g", "b", "w", "full"] as const).find((k) => k === msg.channel) ?? "all";
     cfg.calTest = { index, value: byte(msg.value), channel };
   },
-  /** STEGTEST (ljuskurvan, ladan 10-01): DIM-varde per lampa, fargen full. values saknas/tom = av. */
+  /** STEGTEST (ljuskurvan, ladan): DIM-varde per lampa, fargen full. values saknas/tom = av. */
   setLevelTest(msg, { cfg }) {
     const values = Array.isArray(msg.values) ? msg.values.map(byte) : [];
     if (!values.length) { cfg.levelTest = null; return; }

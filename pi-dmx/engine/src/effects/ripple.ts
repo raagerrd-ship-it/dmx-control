@@ -1,12 +1,10 @@
 import type { EffectDef } from "./types.js";
 import { hsv, soft } from "./color.js";
 
-// Full fart: KRUSNING från MITTEN. v2 (2026-09-23): varje slag slar ner i MITTEN och krusningen VANDRAR utat - de inre
-// lamporna tands pa slaget, de yttre en fjardedels slag senare, och varje ring klingar av som en vag som rullar ut.
-// (v1 var "mitten ena takten, ytter nasta" - ett flip som matte rPerm 0,92-0,94 mot rave; publiken sag samma A/B-vaxling.
-// Nu ar det en RORELSE ut fran mitten, inte en vaxling.) Krusningens HOJD skalas mot latens egen refrang (levelVsHighDb):
-// 9 dB under refrangen ar den en liten krusning i mitten, vid refrangens niva slar den ut till kanterna med vit kam.
-// Kontrastfarg pa ytterringen (som forr). <3 lampor: paritet = ring.
+// Full fart: KRUSNING från MITTEN. Varje slag slår ner i MITTEN och krusningen VANDRAR utåt: de inre lamporna tänds på slaget, de
+// yttre en fjärdedels slag senare, och varje ring klingar av som en våg. En rörelse ut från mitten, inte en växling. Höjden skalas
+// mot låtens egen refräng (levelVsHighDb): 9 dB under refrängen är den en liten krusning i mitten, vid refrängens nivå slår den ut
+// till kanterna. Kontrastfärg på ytterringen. Under 3 lampor: jämn/udda = ring.
 export const ripple: EffectDef = {
   key: "ripple", label: "Krusning", tier: "full", modulate: { energy: true, pulse: false }, section: ["high"], toggle: true,
   desc: "Slaget slar ner i mitten och krusningen rullar utat, hogre ju narmare refrangens niva.",
@@ -22,9 +20,7 @@ export const ripple: EffectDef = {
     // slag sedan krusningen nadde DEN HAR ringen
     let age = c.beatFrac - delay;
     if (age < 0) age += 1;
-    // EFFEKTSVEPET 11-02 (ägaren: 'fixa direkt de effekterna'; effectDyn alla effekter pop+mega 5 min): vågen slog på en ruta och klingade
-    // på 0,16 slag (hopp 0,033), den vita kammen tände
-    // den släckta dioden och kulörparet byttes var 4:e slag. Nu mjuk våg (soft), kammen i kulör (ljusare, inte vit), paret per fras.
+    // Mjuk våg (soft), kammen i kulör (ljusare, inte vit: vitt tänder den släckta dioden), kulörparet per fras.
     const wave = soft(age, 0.1, 0.25) * (1 - ring * (1 - amp) * 0.8);   // yttre ringar svagare nar amp ar lag
     const pairBase = c.mixedSector(Math.floor(c.hueIdx / 16));
     const hue = ((isOuter ? pairBase + 3 : pairBase) % 6) / 6;   // motfärg mitt vs ytter

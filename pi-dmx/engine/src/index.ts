@@ -55,26 +55,19 @@ const sond = new DmxSond(cfg);
 const ram = new Ramloop(cfg, dmx, sond, () => motor.tick(), () => effects.darkForMs());
 const slotsFor = () => Math.max(activeSlots(cfg.fixtures), cfg.fog?.enabled ? cfg.fog.address : 0);
 ram.slots = slotsFor();
-// MOTORN (ritningen steg 5, kedjan/motor.ts = lotus fil): INPUT (analysatorns senaste frame) → DIRIGENT → EFFEKT → HEARTBEAT → OUTPUT.
-// Blocken byggs i kedjan/skal.ts: INPUT (frame, rutans klocka, kicken), DIRIGENT (steg 8, kedjan/dirigent.ts), EFFEKT (effects.render),
-// HEARTBEAT (steg 7) och OUTPUT (steg 6, kedjan/output.ts: gör universumet och skickar det, dmx.send); ram.efter() är ramens
-// bokföring efteråt. Samma motor i verktygen.
+// MOTORN (kedjan/motor.ts = lotus fil): INPUT (analysatorns senaste frame) → DIRIGENT → EFFEKT → HEARTBEAT → OUTPUT. Blocken byggs
+// i kedjan/skal.ts, och verktygen kör samma motor. ram.efter() är ramens bokföring efteråt.
 const output = new DmxOutput(cfg, dmx, () => ram.slots, (u) => ram.efter(u));
 const input = new DmxInput(() => ram.frame);
 const motor = byggMotor(input, effects, output);
 
-// LATGRANS UR LJUDET (2026-09-23). Det enda som blev kvar av latminnet: allt annat - fingeravtryck,
-// igenkanning, replay, inlarning, offline-tvatt, strukturanalys, namngivning - var offline-arbete som ska ske
-// pa PC:n och kostade i drift synkron disk-I/O + en BigInt-indexombyggnad (sekunder pa Pi:n) vid varje
-// latcommit. Gransdetektorn ar utbruten oforandrad (tools/boundaryEquiv.mjs bevisar samma hop) och matas
-// fran analysatorns stora FFT precis som forr - ingen extra transform.
-// KOPPLINGEN PER HOPP (hopp.ts, kedjan steg 1): gransdetektorn, latgransen och klockans utfall - samma fil som verktygen kor.
+// KOPPLINGEN PER HOPP (hopp.ts): låtgränsen ur ljudet och klockans utfall, samma fil som verktygen kör.
 const hopp = new Hopp(analyser, cfg, {
-  softenRange: () => motor.dirigent.softenRange(),   // låtgränsen: dirigentens manus och palett glöms (ritningen steg 8)
-  // kicken går via kopplingen (ritningen steg 2) in i INPUT (steg 8: rutans information), som i verktygen
+  softenRange: () => motor.dirigent.softenRange(),   // låtgränsen: dirigentens manus och palett glöms
+  // kicken går via kopplingen in i INPUT, som i verktygen
   registerKick: (s) => input.kick(s),
 });
-// /api/health-log split (2026-11-08)
+// /api/health-log split
 if (analyser.hopLane) { const lane = analyser.hopLane; health.setSplitStats(() => lane.stats()); }
 
 // TAKTMATNINGEN (kick-PLL, tillit, fasfoljare, coast) bor i ANALYSATORN (analyserClock.ts, a7r): taktvägen eller sist i process().
@@ -97,7 +90,7 @@ const capture = new AudioCapture({
 const HOP_MS = (cfg.fft.hop / cfg.audio.rate) * 1000;
 health.setAnalyserBudgetMs(HOP_MS);   // en hop far kosta hogst en hop-period
 capture.on("chunk", (samples: Float32Array) => {
-  // MATNING BARA VID FELSOKNING (2026-10-04, agaren): runtimeHealth ar ren diagnostik (/api/health-log); watchdogens /health
+  // MATNING BARA VID FELSOKNING (agaren): runtimeHealth ar ren diagnostik (/api/health-log); watchdogens /health
   // bygger pa lastChunkAt och paverkas inte. PUT /api/debug/verbose {enabled:true} slar pa tidtagningen.
   const diag = isLogOn();
   const t0 = diag ? performance.now() : 0;
@@ -121,7 +114,7 @@ ram.start();
 // 1 Hz-sampling av hälsomåtten (event-loop-lag mäts som schemats egen försening).
 setInterval(() => { if (isLogOn()) health.sample(); }, 1000);   // diagnostik bara vid felsokning
 
-// FÖRST INGÅNGEN, SEDAN INSPELNINGEN (2026-12-26): alsactl och amixer ställde om kodeken medan arecord just hade öppnat den, och
+// FÖRST INGÅNGEN, SEDAN INSPELNINGEN: alsactl och amixer ställde om kodeken medan arecord just hade öppnat den, och
 // arecord dog med Input/output error vid varje start. Väntar högst 2 s (ingang.ts ROUTING_MAX_MS).
 void ingangKlar.then(() => capture.start());
 
@@ -153,7 +146,7 @@ const serverDeps = {
   recoverAudio: () => capture.recover(),
   getDmxConnected: () => dmx.isConnected(),
   getDmx: () => { const u = ram.skickad(); return u ? Buffer.from(u.buffer, 0, ram.slots).toString("base64") : ""; },
-  getFogStatus: () => output.getFogStatus(),           // rökmaskinen bor i output (ritningen steg 6)
+  getFogStatus: () => output.getFogStatus(),           // rökmaskinen bor i output
   resetFogService: () => output.resetFogService(),
   probeDmx: (channels: number[], frames: number) => sond.start(channels, frames),
   cycleMode: () => {
@@ -179,7 +172,7 @@ async function oppnaSidan(port: number, tls?: { key: Buffer; cert: Buffer }): Pr
 }
 await oppnaSidan(Number(process.env.PORT ?? 80));
 
-// UPPVARMNING (2026-09-27, realtidsprincipen - se warmup.ts): V8 far se alla sallsynta grenar pa skrap-instanser sa att
+// UPPVARMNING (realtidsprincipen - se warmup.ts): V8 far se alla sallsynta grenar pa skrap-instanser sa att
 // process() optimeras en gang och ligger kvar. Startas EFTER server + ljud (22:54: bitar under uppstarten forsenade /health
 // -> vakthunden startade om) och kors i sma bitar i bakgrunden. Klippet ligger bredvid bygget (../warmup/warmup.wav).
 {

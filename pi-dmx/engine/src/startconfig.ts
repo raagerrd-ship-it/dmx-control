@@ -17,29 +17,25 @@ export async function startConfig(): Promise<EngineConfig> {
     console.error('[config] stämningarna borttagna 2026-10-11: vredet på max (ljustak 1)');
   }
   if (maxOnColdBoot(cfg)) scheduleSave(cfg);   // kallstart -> reglaget på max (moods.ts)
-  // BRÖLLOPSLÄGET: starta alltid i fest (ägaren 11-02) - en stund som lämnats på t.ex. 'tal' får inte följa med till nästa uthyrning.
+  // BRÖLLOPSLÄGET: starta alltid i fest (ägaren) - en stund som lämnats på t.ex. 'tal' får inte följa med till nästa uthyrning.
   // pressMoment: taket tillbaka på festens 100 %
   if (cfg.moment && cfg.moment !== "fest") { pressMoment(cfg, "fest"); scheduleSave(cfg); }
   if (LEGACY_MODES[cfg.mode as string]) cfg.mode = LEGACY_MODES[cfg.mode as string];
   if (cfg.mode !== "smart" && cfg.mode !== "blackout" && !EFFECT_MAP.has(cfg.mode)) cfg.mode = "smart";
   cfg.fft.hop = 128;   // analys 375 Hz (beprövad tuning); render och DMX separat 200 Hz
-  // WS2812B LED-RINGEN AVSTÄNGD TILLSVIDARE (2026-10-18, ägaren). knobRing.ts togs bort 2026-12-14 (laddades inte; spi-device
-  // laddas alltså inte heller). Config-fältet nollas så /setup döljer ringkortet. Tillbaka: återställ filen ur taggen
-  // backup/fore-dodkod-20261214 och ringblocket ur git (före 10-18).
+  // LED-RINGEN (WS2812B) ÄR AVSTÄNGD TILLS VIDARE (ägaren). Fältet nollas så att /setup döljer ringkortet. Koden finns i taggen
+  // backup/fore-dodkod-20261214.
   cfg.intensityRing = null;
   glomGammalUppvarmning(cfg);
   return cfg;
 }
 
-/** RÖKENS UPPVÄRMNINGSKLOCKA FÅR INTE ÖVERLEVA EN STRÖMCYKEL.
- *  cfg.fog.warmStartMs persisteras med flit så en MOTOR-omstart (deploy, krasch,
- *  systemd-restart) inte påstår "10 min kvar" om en maskin som stått varm. Men i
- *  en bar slås hela lådan av över natten: då bootar den, warmStartMs är från
- *  igår, och UI:t säger "✓ Redo" om en rökmaskin som stått kall i arton timmar —
- *  exakt det problem nedräkningen fanns till för att lösa.
- *  Exakt test i stället för tumregel: räkna fram NÄR Pi:n bootade och kasta
- *  tiden bara om den sattes FÖRE det. En motoromstart 3 min efter boot bevaras
- *  alltså korrekt, vilket en enkel "uptime < N"-gräns hade slarvat bort. */
+/**
+ * RÖKENS UPPVÄRMNINGSKLOCKA FÅR INTE ÖVERLEVA EN STRÖMCYKEL. cfg.fog.warmStartMs sparas med flit, så att en omstart av MOTORN inte
+ * påstår "10 min kvar" om en maskin som stått varm. Men stängs hela lådan av över natten är tiden från igår, och sidan skulle säga
+ * "Redo" om en kall maskin. Därför räknas det fram NÄR boxen startade, och tiden kastas bara om den sattes FÖRE det. En omstart av
+ * motorn 3 min efter boxens start bevaras alltså, vilket en enkel gräns på drifttiden hade missat.
+ */
 function glomGammalUppvarmning(cfg: EngineConfig): void {
   try {
     const upSec = Number(readFileSync("/proc/uptime", "utf8").split(" ")[0]);
