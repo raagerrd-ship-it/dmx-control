@@ -14,8 +14,7 @@ export interface AudioCaptureOptions {
   device: string;
   rate: number;
   channels: 1 | 2;
-  /** Vilken kanal som bar signalen — se EngineConfig.audioChannel. */
-  /** "auto" (standard) later motorn valja sjalv — se toMonoFloat32. */
+  /** Vilken kanal som bar signalen — se EngineConfig.audioChannel. "auto" (standard) later motorn valja sjalv, se toMonoFloat32. */
   channel?: "mix" | "left" | "right" | "auto";
   hopSamples: number;   // emit chunks of this many mono samples
 }
@@ -164,19 +163,19 @@ export class AudioCapture extends EventEmitter {
       "-r", String(this.opts.rate),
       "-c", String(this.opts.channels),
       "-t", "raw",
-      // DMX_ALSA_BUFFER (frames): 1024 = 21 ms. Ladan 2026-09-27: GC-stallar 60-120 ms ~1-2/min pa 200 MB-heapen gav en
+      // 1024 ramar = 21 ms. Ladan 2026-09-27: GC-stallar 60-120 ms ~1-2/min pa 200 MB-heapen gav en
       // overrun (ljudlucka = "krasch" i ljuset) per stall med 21 ms buffert. Storre buffert later motorn hinna ikapp
       // efter stallen i stallet for att tappa ljud; steady-state-latensen paverkas inte (vi laser allt som kommit).
-      `--buffer-size=${Math.max(512, Math.min(16384, 1024))}`,
+      "--buffer-size=1024",
       "--period-size=128",
       "-q",
     ];
     const p = spawn("arecord", args, { stdio: ["ignore", "pipe", "pipe"] });
-    // Pinna ljudinfångningen till kärna 0 — den ÄRVER annars motorns affinitet
+    // Pinna ljudinfångningen till kärna 3 — den ÄRVER annars motorns affinitet
     // (CPUAffinity=1 2) och slåss då om kärna med analys/render. Egen kärna =
     // ALSA-bufferten töms i tid även när motorn har en burst. Fire-and-forget:
     // saknas taskset fortsätter arecord ändå, bara utan pinning.
-    // DMX_ARECORD_CPU (ladan 2026-09-27): karna 0 delas med kernel/WiFi/sshd (matt: sshd 28 % + systemd 32 % under ssh-
+    // INTE KARNA 0 (ladan 2026-09-27): den delas med kernel/WiFi/sshd (matt: sshd 28 % + systemd 32 % under ssh-
     // matning) -> arecord svalts -> overrun. Karna 3 ar isolerad (isolcpus=3) och bar bara dmx-helper (~4 %).
     if (p.pid) spawn("taskset", ["-pc", "3", String(p.pid)], { stdio: "ignore" }).on("error", () => {});
     // REALTIDSPRIORITET (ladan 2026-10-10): pa karna 3 tryckte dmx-helperns FIFO-50-trad undan arecord (vanlig prioritet) sa

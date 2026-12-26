@@ -13,7 +13,7 @@
  * KORS I SMA BITAR via setImmediate (LADAN 22:49: den forsta, synkrona versionen blockerade event-loopen 30-50 s pa Pi:n
  * -> /health svarade inte -> pi-dmx-watchdog startade om motorn i en loop). Nu ar event-loopen fri mellan bitarna:
  * /health svarar, ljudet och ljuset gar direkt (pa annu ooptimerad kod), och uppvarmningen ar klar efter ~1-2 min.
- * Filen ligger bredvid bygget (../warmup/warmup.wav, se index.ts); flaggorna DMX_WARMUP och DMX_WARMUP_SLICE ar borta.
+ * Filen ligger bredvid bygget (../warmup/warmup.wav, se index.ts).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { Analyser } from "./analyser.js";
@@ -34,8 +34,8 @@ export function warmUpInBackground(cfg: EngineConfig, path: string, done: (r: Wa
   if (channels !== 1 || bits !== 16 || rate !== cfg.audio.rate) { done(null); return; }
   const n = (d.length - 44) >> 1, HOP = cfg.fft.hop;
   // TIDSBUDGET per bit (kodgranskning 09-28): 10 hop blev ~30 ms block pa Zero 2 W medan ALSA-bufferten ar 21 ms.
-  // Nu hogst DMX_WARMUP_BUDGET_MS (4) per setImmediate-varv, minst ett hop.
-  const BUDGET_MS = Math.max(1, Math.min(50, 4));
+  // Nu hogst BUDGET_MS per setImmediate-varv, minst ett hop.
+  const BUDGET_MS = 4;
   // EGEN KONFIG-KLON (kodgranskning 09-28): skrapmotorn skrev i den riktiga cfg:n - fogTick uppdaterade rokens
   // warmStartMs/sprayMs/bursts (varmebudget, persisteras) och render() nollade fogTrigger ("Rok nu" under uppvarmningen ats).
   // Roken ar AV i klonen; allt annat lases bara.

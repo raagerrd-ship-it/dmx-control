@@ -110,7 +110,7 @@ export interface EngineConfig {
   master: number;         // 0..1 master brightness
   /** SLÄCKGRÄNS: under denna frame.level (0..1) räknas det som tystnad och riggen tonas ut
    *  (hur länge det ska vara tyst först: silenceHoldS). 0,01..0,20, standard 0,05.
-   *  Enda källan (env-ratten DMX_SILENCE_LEVEL borttagen 2026-10-11); saknas fältet gäller 0,05. */
+   *  Saknas fältet gäller 0,05. */
   silenceLevel?: number;
   /** "Lägsta nivå" (2026-10-10, ägaren i ladan: "så den lyser på lite tystare partier"): energins golv 0..0,5 - energin dämpar
    *  aldrig under denna andel av effektens ljus (i DMX-procent). 0 = som förr (kurvan ensam). */

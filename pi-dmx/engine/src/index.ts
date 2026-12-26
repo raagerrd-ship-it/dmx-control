@@ -160,7 +160,7 @@ servrar.push(await startServer(serverDeps, Number(process.env.PORT ?? 80)));
 
 // UPPVARMNING (2026-09-27, realtidsprincipen - se warmup.ts): V8 far se alla sallsynta grenar pa skrap-instanser sa att
 // process() optimeras en gang och ligger kvar. Startas EFTER server + ljud (22:54: bitar under uppstarten forsenade /health
-// -> vakthunden startade om) och kors i sma bitar i bakgrunden. Klippet ligger bredvid bygget (../warmup/warmup.wav; flaggan DMX_WARMUP borta 12-24).
+// -> vakthunden startade om) och kors i sma bitar i bakgrunden. Klippet ligger bredvid bygget (../warmup/warmup.wav).
 {
   const wp = fileURLToPath(new URL("../warmup/warmup.wav", import.meta.url));
   // I BAKGRUNDEN i sma bitar (22:49: synkron uppvarmning blockerade /health -> pi-dmx-watchdog startade om i loop).

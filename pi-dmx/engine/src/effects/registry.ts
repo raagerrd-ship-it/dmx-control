@@ -97,7 +97,7 @@ import { sokljus } from "./sokljus.js";
 import { linjalen } from "./linjalen.js";
 
 /** LABBETS FAVORITER (ägaren i ladan 2026-11-07: 'lägg till de vi tyckte var bra' + 'jag vill lägga till dom'): sångaren och sökljuset
- *  (lugnt), dansparet och minnet (refräng). KODENS STANDARD sedan 11-08 (förr opt-in DMX_LABFX=1, ingen opt-in). */
+ *  (lugnt), dansparet och minnet (refräng). */
 
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
@@ -107,7 +107,7 @@ export const EFFECTS: EffectDef[] = [
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   tide, drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
   varannan,
-  // Sektionseffekter (2026-09-21): valjs av dirigenten vid build-/break-grans (DMX_SECTION_SWITCH).
+  // Sektionseffekter (2026-09-21): valjs av dirigenten vid build-/break-grans.
   stegring, andrum, sug, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
   // Registrerade 2026-09-21 (fanns som filer men inte i poolen): sol, konfetti, sopa.
   // konfetti BORTTAGEN 2026-10-12 (ägaren i ladan: "kör inte strobe i lugnt parti ... ta bort den effekten helt" - slumpade lampor
@@ -188,7 +188,7 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
 };
 
 /** SEKTIONSPOOL (2026-09-21): harledd ur varje effekts egen `section`-tagg (ingen oversattningstabell - taggen bor i effektfilen).
- *  Dirigenten (DMX_SECTION_SWITCH) skar tier-poolen med den; build/break tar sina taggade effekter fore tiern. */
+ *  Dirigenten skar tier-poolen med den; build/break tar sina taggade effekter fore tiern. */
 // (REFRÄNGFILTRET beat >= 0,7 BORTTAGET 11-01 kväll, ägaren i ladan: 'många kör takten väldigt AV/PÅ nu ... när man vill ha ett lugnt
 //  parti med tydlig basslag så får jag det inte' - filtret tog bort droppar/famn/svall, refrängens lugna effekter med basslag.)
 export function sectionPool(sec: string): Mode[] { return EFFECTS.filter((e) => e.section?.includes(sec)).map((e) => e.key); }
