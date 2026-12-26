@@ -41,7 +41,8 @@ const NEAR_HOLD_MS = 2000;
 const BUILD_LOCK_MS = 30000;   // en uppbyggnadslook får så länge på sig
 const BUILD_SETTLE_MS = 500;
 const TOP_INTENSITY = 0.95;
-const BUILD_UP_MIN = 0.25;
+const BUILD_UP_MIN = 0.8;   // så långt in är det en uppbyggnad och inte luckan före ett drop: basen borta i ungefär 3 s
+const BUILD_RELEASE_MS = 1000;   // uppbyggnaden gäller så länge efter att basen kom tillbaka: dropet får byta look, inte partiet strax före
 
 /** NYCKLARNA. Villkoret står en rad per nyckel i nycklarna(). */
 const DK = { TRAFF: 0, ENERGI: 1, HALLEN: 2, EJ_BASSTARK: 3, NY_DEL: 4, REFRANG: 5, DROP_NYSS: 6, EJ_LANDAT: 7, GRANS: 8, DEL: 9, BUILD: 10, HALLEN_2S: 11, FRAS: 12, SLAG: 13, EJ_LUCKA: 14, EJ_BUILDLAS: 15,
@@ -57,8 +58,8 @@ const KNIPPOR: readonly Knippa[] = [
   knippa('DROP IN', 'byte', DK.NY_DEL, DK.REFRANG, DK.DROP_NYSS, DK.EJ_LANDAT),   // refrängen direkt efter ett drop som blev minidrop
   knippa('STUND', 'byte', DK.STUND_FEL, DK.SLAG),   // knappen Middag / Tal mitt i festen
   knippa('SEKTION', 'byte', DK.DEL, DK.GRANS, DK.HALLEN, DK.FRAS, DK.SLAG, DK.EJ_LUCKA, DK.EJ_INTRO),
-  knippa('BUILD IN', 'byte', DK.BUILD, DK.GRANS, DK.HALLEN_2S, DK.SLAG, DK.EJ_LUCKA, DK.EJ_BUILDLAS, DK.UPPBYGGNAD),
-  knippa('BUILD', 'byte', DK.BUILD, DK.BUILD_NY, DK.HALLEN_2S, DK.SLAG, DK.EJ_LUCKA, DK.EJ_BUILDLAS, DK.UPPBYGGNAD),
+  knippa('BUILD IN', 'byte', DK.BUILD, DK.GRANS, DK.HALLEN_2S, DK.SLAG, DK.EJ_BUILDLAS, DK.UPPBYGGNAD),
+  knippa('BUILD', 'byte', DK.BUILD, DK.BUILD_NY, DK.HALLEN_2S, DK.SLAG, DK.EJ_BUILDLAS, DK.UPPBYGGNAD),
   knippa('BUILD UT', 'byte', DK.BUILDLOOK, DK.REFRANG, DK.SLAG, DK.EJ_LUCKA),   // refrängen kom utan drop
   knippa('BUILD UT TOPP', 'byte', DK.BUILDLOOK, DK.BUILDLOOK_2S, DK.TOPP, DK.SLAG, DK.EJ_LUCKA),
   knippa('TIER', 'byte', DK.INGEN_DEL, DK.TIER, DK.HALLEN, DK.FRAS, DK.SLAG, DK.EJ_LUCKA),
@@ -119,6 +120,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
   private gapUntil = -1;
   private landAbsorbUntil = -1;
   private buildSince = -1;
+  private buildUntil = -1;   // uppbyggnaden gäller till
   private intensityHold = 0.5;
 
   // paletten
@@ -183,6 +185,7 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     // klockan ställd bakåt: spärrarna följer med, som i regin
     this.gapUntil += this.regi.bakat;
     this.landAbsorbUntil += this.regi.bakat;
+    this.buildUntil += this.regi.bakat;
     if (this.cfg.mode === "smart") {
       v.effekt = this.stegLook(info, frame, drop);
     } else {
@@ -271,8 +274,9 @@ export class DmxDirigent implements DirigentBlock<DmxInfo, DmxVal> {
     q.tierChanged = this.cfg.energyDrivesMode && q.tierName !== look.lastTierName;
     q.bassClear = (frame.profile.bassline ?? 0) >= (look.lastBassClear ? CLEAR_BASS - CLEAR_BASS_HYST : CLEAR_BASS);
 
-    // partiet
-    const liveSec = frame.section || '';
+    // partiet. Under en säker uppbyggnad är det build, vad sektionen än säger: den hinner ofta till high före dropet
+    if ((frame.buildUp ?? 0) >= BUILD_UP_MIN) this.buildUntil = now + BUILD_RELEASE_MS;
+    const liveSec = frame.section && now < this.buildUntil ? 'build' : frame.section || '';
     const changed = liveSec !== '' && this.lastLiveSec !== '' && liveSec !== this.lastLiveSec;
     if (changed) {
       console.log(`[dirigent] sektion ${this.lastLiveSec} -> ${liveSec} (nr ${frame.sectionIndex ?? 0}, tier ${frame.sectionTier ?? '-'})`);

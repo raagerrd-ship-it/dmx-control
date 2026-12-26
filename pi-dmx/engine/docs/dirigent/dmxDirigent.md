@@ -96,6 +96,15 @@ EJ NYSS: ett byte inom 0,3 s efter förra är samma händelse (ögonprovet 11-23
 
 I LUCKAN: spärren efter uppbyggnadssignalen släpper senast efter 4 s (signal -> landning median 1,8 s)
 
+`const BUILD_UP_MIN = 0.8;` `const BUILD_RELEASE_MS = 1000;`
+
+UPPBYGGNADEN (12-26, UFO med Vigiland): effekten kom 5 s efter att basen drogs ur, eller inte alls. Luckans spärr startar på samma signal som
+uppbyggnaden, och sektionen stod ofta redan på high. Nu har BUILD IN och BUILD inte EJ LUCKA. I stället krävs buildUp 0,8, alltså basen borta i
+ungefär 3 s, så att den korta luckan före ett drop aldrig räcker. Partiet är build så länge det gäller, och 1 s till, så att dropet byter look och
+inte partiet strax före. Mätt på UFO och de fyra märkta inspelningarna, före och efter: långa uppbyggnader med sin effekt 2 av 9 blev 9 av 9,
+uppbyggnadslooker mindre än 1 s före landningen 1 blev 0 (närmast 2,2 s), andra byten mindre än 2 s före ett drop 1 och 1, lookbyten 153 blev 162.
+Prövat och sämre: 0,5 utan den extra sekunden (6 uppbyggnadslooker mindre än 1 s före landningen) och 0,65 med den (3).
+
 `const DK = { TRAFF: 0, ENERGI: 1, HALLEN: 2, EJ_BASSTARK: 3, NY_DEL: 4, REFRANG: 5, DROP_NYSS: 6, EJ_LANDAT: 7`
 
 DIRIGENTENS NYCKLAR OCH KNIPPOR (steg 42, ägarens nyckelmodell 11-22): villkoret och hålltiden står en rad per nyckel i stepDirigent.
@@ -610,9 +619,9 @@ ingen analys än: tier/dwell som förut
 
 STOR NÄSTAN-DROP (NEAR_LAND_DB), denna ruta
 
-`k[DK.UPPBYGGNAD] = (frame.buildUp ?? 0) >= 0.25;`
+`k[DK.UPPBYGGNAD] = (frame.buildUp ?? 0) >= BUILD_UP_MIN;`
 
-analysatorns uppbyggnad (knippan LUCKA+AKTIV+DISKANT, steg 40), ~0,9 s in
+analysatorns uppbyggnad (knippan LUCKA+AKTIV+DISKANT, steg 40), ~3 s in (förr 0,25, ~0,9 s)
 
 `k[DK.EJ_NYSS] = held > SAMMA_MS;`
 
