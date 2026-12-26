@@ -18,7 +18,6 @@ import { snap } from "./snap.js";
 import { bounce } from "./bounce.js";
 import { mono } from "./mono.js";
 import { aurora } from "./aurora.js";
-import { pulse } from "./pulse.js";
 import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
 import { twin } from "./twin.js";
@@ -85,7 +84,7 @@ import { linjalen } from "./linjalen.js";
 
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
-  drops, party, chase, wave, breathe, snap, bounce, mono, aurora, pulse,
+  drops, party, chase, wave, breathe, snap, bounce, mono, aurora,
   eq, gallop, twin, drumkit, split,
   duel,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
@@ -143,7 +142,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   aurora:   ["hazer", "uv"],
   wave:     ["hazer"],
   viska:    ["uv"],
-  pulse:    ["hazer"],
   nedrakning: ["hazer", "blinder"],
   upptakt:  ["hazer"],
   rulle:    ["hazer"],

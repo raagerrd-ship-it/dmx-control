@@ -9,7 +9,7 @@ import { doubleFields } from "../doubleFields.js";
 import { FIT, fitDistance, fitScore } from "../effects/fit.js";
 import { EFFECT_MAP, TIER, TOGGLE_POOL, meetsRequirements, sectionPool } from "../effects/registry.js";
 
-const BUILD_LOOKS: Mode[] = ['upptakt', 'nedrakning', 'fyllning', 'pingpong', 'virvel', 'gryning', 'rulle', 'flod', 'siren', 'stjarnor', 'hiss', 'pulse'];
+const BUILD_LOOKS: Mode[] = ['upptakt', 'nedrakning', 'fyllning', 'pingpong', 'virvel', 'gryning', 'rulle', 'flod', 'siren', 'stjarnor', 'hiss'];
 /** Tänder få lampor: aldrig i refrängen. */
 const SPARSAM: Mode[] = ['basgang', 'chase', 'split', 'bounce', 'eko', 'vidga', 'varannan', 'nedrakning', 'eq'];
 /** Glesa refränglooker: aldrig efter ett drop eller i full fart. */
@@ -18,7 +18,7 @@ const DROP_GLES: Mode[] = ['dansparet', 'minnet'];
 const CALM_ONLY: Mode[] = ['aurora'];
 const CALM_BPM = 90;
 /** Looker som spelar vänstra halvan mot den högra (effects/rig.ts halva). */
-const HALVOR: Mode[] = ["fyllning", "kaskad", "pulse", "snap", "startskott", "svall", "vagbrytare"];
+const HALVOR: Mode[] = ["fyllning", "kaskad", "snap", "startskott", "svall", "vagbrytare"];
 
 const DROP_BEAT_MIN = 0.8;   // dropens look ska visa takten tydligt
 const EKO_BASS = 0.85;   // så tydlig basgång ger eko

@@ -37,7 +37,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   // ── Fart: flödande/rytmiska ──
   wave:      { punch: 0.30, bass: 0.40, bright: 0.60, beat: 0.30 },
   chase:     { punch: 0.50, bass: 0.40, bright: 0.35, beat: 0.70 },
-  pulse:     { punch: 0.60, bass: 0.60, bright: 0.30, beat: 0.90 },
   eq:        { punch: 0.40, bass: 0.50, bright: 0.55, beat: 0.20 },   // spektrum-mätare
   drops:     { punch: 0.70, bass: 0.50, bright: 0.40, beat: 0.70 },
   // ── Full fart: punchiga/spatiala ──
