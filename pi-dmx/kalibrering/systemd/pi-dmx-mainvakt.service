@@ -9,7 +9,8 @@ WorkingDirectory=/opt/pi-dmx-ljud
 ExecStart=/opt/node24/bin/node --max-old-space-size=24 mainvakt.mjs
 Restart=always
 RestartSec=5
-MemoryMax=64M
+# matt pa boxen 12-26: 80 MB RSS
+MemoryMax=128M
 # Samma mapp som pi-dmx-main: motorn laser Main dar.
 RuntimeDirectory=pi-dmx-main
 RuntimeDirectoryPreserve=yes
