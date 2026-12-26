@@ -362,7 +362,8 @@ pi-dmx/
     │   ├── effects/            ← one file per effect + registry
     │   ├── moment.ts           ← the evening's modes
     │   ├── dmx.ts              ← sender to the C sidecar
-    │   └── server.ts           ← Fastify UI + WebSocket
+    │   ├── server.ts, webb*.ts ← Fastify UI + WebSocket
+    │   └── index.ts            ← connects the parts (startconfig, ingang, ramloop, knappar)
     ├── docs/analysator/        ← the analyser explained part by part
     ├── tools/                  ← offline benches: run a recording through the chain
     ├── public/                 ← mobile PWA (renter view + /setup)

@@ -47,7 +47,9 @@ the same checksums, so it is the regression test: run it before and after a chan
 leave the checksums identical. A change that is meant to alter the light changes them, and should say
 so.
 
-There is no unit-test suite for the engine. `npm test` in the repo root belongs to the web app.
+`npm test` in `pi-dmx/engine` runs the contract tests (`tools/kontrakt/`, about a minute): effects, smoke and
+blackout, the web server, the whole engine, the C sidecar and the analyser. The last line must be `ALLT GRÖNT`.
+`npm test` in the repo root belongs to the web app.
 
 ## Adding an effect
 

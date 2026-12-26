@@ -354,7 +354,8 @@ pi-dmx/
     │   ├── effects/            ← en fil per effekt + registret
     │   ├── moment.ts           ← kvällens lägen
     │   ├── dmx.ts              ← sändaren till C-processen
-    │   └── server.ts           ← Fastify-UI + WebSocket
+    │   ├── server.ts, webb*.ts ← Fastify-UI + WebSocket
+    │   └── index.ts            ← kopplar ihop delarna (startconfig, ingang, ramloop, knappar)
     ├── docs/analysator/        ← analysatorn förklarad del för del
     ├── tools/                  ← offline-bänkar: kör en inspelning genom kedjan
     ├── public/                 ← mobil-PWA (hyrarvy + /setup)

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "node --enable-source-maps dist/index.js",
-    "build": "tsc -p ."
+    "build": "tsc -p .",
+    "test": "node tools/kontrakt/alla.mjs"
   },
   "dependencies": {
     "@fastify/static": "^7.0.4",

@@ -150,7 +150,7 @@ In `index.ts` every chunk goes the same way, whatever the source:
 ```ts
 capture.on("chunk", (samples: Float32Array) => {
   const frame = hopp.analys(samples);   // the shared analyser
-  latestFrame = frame;                  // what the input block hands to the motor
+  ram.ljud(frame);                      // the render loop (ramloop.ts) hands it to the motor
   hopp.koppla(frame);                   // song changes and kicks on to the chain
 });
 ```
@@ -190,7 +190,7 @@ export interface DmxSandare { send(universe: Uint8Array, slots: number): void }
 your own and pass it in `src/index.ts`:
 
 ```ts
-const output = new DmxOutput(cfg, new MySender(), () => curSlots, efterSandning);
+const dmx = new MySender();   // index.ts also calls its isConnected() and close()
 ```
 
 A sketch for Art-Net with the MIT-licensed [`artnet`](https://github.com/hobbyquaker/artnet) package

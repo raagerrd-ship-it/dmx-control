@@ -150,7 +150,7 @@ I `index.ts` går varje bit samma väg, oavsett källa:
 ```ts
 capture.on("chunk", (samples: Float32Array) => {
   const frame = hopp.analys(samples);   // den delade analysatorn
-  latestFrame = frame;                  // det input-blocket lämnar till motorn
+  ram.ljud(frame);                      // renderloopen (ramloop.ts) lämnar den till motorn
   hopp.koppla(frame);                   // låtbyten och kickar vidare i kedjan
 });
 ```
@@ -190,7 +190,7 @@ export interface DmxSandare { send(universe: Uint8Array, slots: number): void }
 du en egen och lämnar in den i `src/index.ts`:
 
 ```ts
-const output = new DmxOutput(cfg, new MinSandare(), () => curSlots, efterSandning);
+const dmx = new MinSandare();   // index.ts anropar också dess isConnected() och close()
 ```
 
 En skiss för Art-Net med paketet [`artnet`](https://github.com/hobbyquaker/artnet) (MIT-licens; inte

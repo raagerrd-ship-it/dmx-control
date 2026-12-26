@@ -14,7 +14,7 @@ Allt annat är kod. **Sedan 2026-10-22 (flaggstädningen) är rattarna KONSTANTE
 | Ratt | Standard | Var | Vad den gör |
 |---|---|---|---|
 | Släckgräns | 0,015 (cfg) | /setup (enda källan sedan 10-11) | Under denna nivå är riggen svart. |
-| Ingångsförstärkning | Aux −18 dB, Mixin PGA 0 dB | `src/server.ts` applyInputRouting | 0 dB/+6 dB och −6 dB klippte i kodeken (mätt 10-07/08). Mixern behöver inte sänkas. |
+| Ingångsförstärkning | Aux −18 dB, Mixin PGA 0 dB | `src/ingang.ts` applyInputRouting | 0 dB/+6 dB och −6 dB klippte i kodeken (mätt 10-07/08). Mixern behöver inte sänkas. |
 
 ## 2. Energin (en faktor, kan bara dämpa)
 Ingångens volym (dB) i ett fönster som följer musiken självt → 0..1 (allt över `E_TOP` = fullt) → upphöjd till kurvan, räknad som
