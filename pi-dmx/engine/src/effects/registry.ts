@@ -37,7 +37,6 @@ import { basgang } from "./basgang.js";
 import { frasraknare } from "./frasraknare.js";
 import { vidga } from "./vidga.js";
 import { svall } from "./svall.js";
-import { gryning } from "./gryning.js";
 import { ankomst } from "./ankomst.js";
 import { kickregn } from "./kickregn.js";
 import { flod } from "./flod.js";
@@ -87,7 +86,7 @@ export const EFFECTS: EffectDef[] = [
   // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
   vidga,
   // En effekt per ruta i tier x sektion.
-  svall, gryning, ankomst, kickregn,
+  svall, ankomst, kickregn,
   // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
   flod, famn, startskott, siren,
   // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
