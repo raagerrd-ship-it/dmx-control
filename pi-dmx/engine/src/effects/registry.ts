@@ -27,7 +27,6 @@ import { varannan } from "./varannan.js";
 import { vagbrytare } from "./vagbrytare.js";
 import { nedrakning } from "./nedrakning.js";
 import { fyllning } from "./fyllning.js";
-import { basgang } from "./basgang.js";
 import { frasraknare } from "./frasraknare.js";
 import { vidga } from "./vidga.js";
 import { ankomst } from "./ankomst.js";
@@ -69,7 +68,7 @@ export const EFFECTS: EffectDef[] = [
   sopa,
   // Effekter som läser analysatorns egna signaler: förvarning (expectHighInMs), basgång (basnoter), tyngdlyft (levelVsHighDb),
   // frasräknare (sectionBars).
-  basgang, frasraknare,
+  frasraknare,
   // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
   vidga,
   // En effekt per ruta i tier x sektion.
@@ -192,7 +191,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   drops:    { needsBeat: 0.30 },
   varannan: { needsBeat: 0.35 },
   // inte needsBass: ladans profile.bass ligger på 0,0-0,4, och effekten faller själv tillbaka på slaget
-  basgang:  { needsBeat: 0.30 },
   frasraknare: { needsBeat: 0.35 },
 };
 
