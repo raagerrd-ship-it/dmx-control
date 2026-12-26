@@ -26,7 +26,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   viska:     { punch: 0.70, bass: 0.35, bright: 0.60, beat: 0.30 },   // lever på perkussion trots låg energi
   // ── Nya fart ──
   backbeat:  { punch: 0.90, bass: 0.75, bright: 0.45, beat: 0.85 },   // kräver tydlig kick+virvel
-  stege:     { punch: 0.80, bass: 0.55, bright: 0.75, beat: 0.35 },   // anslag i hela spektrat
   eko:       { punch: 0.55, bass: 0.45, bright: 0.40, beat: 0.95 },   // meningslös utan takt
 
   // ── Lugna: sustained, långsamma ──
@@ -109,7 +108,7 @@ const NEUTRAL: Fit = { punch: 0.5, bass: 0.5, bright: 0.5, beat: 0.5 };
  * subbreath/sol/neon/airglow/viska) står inte med → 0.
  */
 const SPATIAL: Partial<Record<Mode, number>> = {
-  chase: 1.0, stege: 1.0, sopa: 1.0, gallop: 1.0, bounce: 1.0,
+  chase: 1.0, sopa: 1.0, gallop: 1.0, bounce: 1.0,
   eko: 0.9, drumkit: 0.9, eq: 0.9, wave: 0.8, drops: 0.8,
   duel: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, aurora: 0.5,
   basgang: 1.0, frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,

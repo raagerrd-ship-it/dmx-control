@@ -26,7 +26,6 @@ import { duel } from "./duel.js";
 import { pendel } from "./pendel.js";
 import { viska } from "./viska.js";
 import { backbeat } from "./backbeat.js";
-import { stege } from "./stege.js";
 import { eko } from "./eko.js";
 import { sopa } from "./sopa.js";
 import { varannan } from "./varannan.js";
@@ -83,7 +82,7 @@ export const EFFECTS: EffectDef[] = [
   eq, gallop, twin, drumkit,
   duel,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  pendel, viska, backbeat, stege, eko,
+  pendel, viska, backbeat, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning,
@@ -222,7 +221,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   eko:      { needsBeat: 0.35 },
   chase:    { needsBeat: 0.30 },
   drops:    { needsBeat: 0.30 },
-  stege:    { needsBeat: 0.30 },
   varannan: { needsBeat: 0.35 },
   // inte needsBass: ladans profile.bass ligger på 0,0-0,4, och effekten faller själv tillbaka på slaget
   basgang:  { needsBeat: 0.30 },
