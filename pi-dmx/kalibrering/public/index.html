@@ -64,8 +64,10 @@ async function mat() {
   $("mat").disabled = true;
   try {
     if (!matningar.length) {   // en ny omgång börjar från raka band, så två omgångar läggs aldrig på varandra
+      const l = await (await fetch("api/lage")).json();
+      if (l.svepVanta) return status(l.svepText + " Inställningen du har ligger kvar.", true);   // servern släpper inte fram tonen än (svepsparr.mjs)
       if (installt && !confirm("Mäta om? Inställningen som gäller nu tas bort.")) return;
-      visaMixer(await (await fetch("api/lage")).json());   // mixern kan ha kopplats in sedan sidan öppnades
+      visaMixer(l);   // mixern kan ha kopplats in sedan sidan öppnades
       if (mixer) await post("api/band", { db: RAKT });
       installt = false; visa();
     }

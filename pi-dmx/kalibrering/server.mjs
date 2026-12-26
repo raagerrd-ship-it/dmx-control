@@ -19,6 +19,7 @@ import { hittaMixer, stallBand, stallNiva, stallBegransare, stallKaraoke } from 
 import { total, jamna, STEG, RAKT } from "./diskant.mjs";
 import { lasMinne, sparaMinne, lasVakt, svepLas, nioTal, godaMikar } from "./minne.mjs";
 import { vila } from "./vila.mjs";
+import { sparrText, svepsparr } from "./svepsparr.mjs";
 
 const HAR = path.dirname(fileURLToPath(import.meta.url));
 const SVEPFIL = path.join(HAR, "svep.wav"), SPAR = path.join(HAR, "matningar"), MALFIL = path.join(HAR, "mal.json");
@@ -97,7 +98,7 @@ async function hortNu() {
   return effekt === null ? null : Math.round(100 * Math.log10(effekt)) / 10;
 }
 const stallAllt = (rum = minne.rum, auto = autoNu()) => stallBand(total(rum, minne.manuell, auto));
-const lage = async () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt: minne.rum, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget, diskant: STEG.indexOf(minne.manuell), auto: autoNu(), fest: minne.fest, hort: await hortNu(), mikar: minne.mikar, karaoke }; };
+const lage = async () => { const eget = lasMal(); return { ok: true, mixer: !!hittaMixer(), stallt: minne.rum, niva, begr, mal: eget || MAL_STANDARD, egetMal: !!eget, diskant: STEG.indexOf(minne.manuell), auto: autoNu(), fest: minne.fest, hort: await hortNu(), mikar: minne.mikar, karaoke, svepVanta: sparr.kvar(), svepText: sparr.kvar() ? sparrText(sparr.kvar()) : "" }; };
 const stallLjudlage = async (pa) => { await stallKaraoke(minne.mikar, pa); karaoke = pa; };
 // Nivån får aldrig hoppa upp: högst 5 dB per tryck, och första gången (okänt läge) högst -20 dB.
 // Ett fel här hörs i högtalarna på full effekt, därför en gräns också i servern och inte bara på sidan.
@@ -108,6 +109,7 @@ const RAA_KVAR = 100;
 const gallra = () => fs.readdirSync(SPAR).filter((f) => f.endsWith(".pcm")).sort().slice(0, -RAA_KVAR).forEach((f) => fs.unlinkSync(path.join(SPAR, f)));
 
 let spelar = false;
+const sparr = svepsparr();   // gästens gräns; ägaren går förbi den
 function spelaSvep() {
   if (SONOS) return spelaSonos();
   return new Promise((klar, fel) => {
@@ -143,13 +145,16 @@ async function svara(req, res) {
       return res.end(fs.readFileSync(path.join(HAR, "public", SIDOR[url][0])));
     }
     if (req.method === "POST" && url === "/api/svep") {
+      const s = sparr.kvar();
+      if (s && !(await agare(req))) return json(res, 429, { ok: false, fel: sparrText(s) });
       if (spelar) return json(res, 409, { ok: false, fel: "ett svep spelas redan" });
       spelar = true;
+      const angra = sparr.spelat();
       // Rummet mäts alltid utan diskantsänkningen, annars räknas den in i rummets kurva.
       const sankt = minne.rum && Math.min(minne.manuell, autoNu()) < 0 && hittaMixer();
       // Motorn får veta före (hela svepet och lite till) och efter (en halv sekund efterklang, sedan lyssnar ljuset igen).
       svepLas(true);   // diskantvakten rör inte banden under svepet
-      try { if (sankt) await stallBand(minne.rum); await tystILjuset((svepSek() + 3) * 1000); await spelaSvep(); } finally { spelar = false; svepLas(false); await tystILjuset(500); if (sankt) await stallAllt().catch(() => {}); }
+      try { if (sankt) await stallBand(minne.rum); await tystILjuset((svepSek() + 3) * 1000); await spelaSvep(); } catch (e) { angra(); throw e; } finally { spelar = false; svepLas(false); await tystILjuset(500); if (sankt) await stallAllt().catch(() => {}); }
       return json(res, 200, { ok: true, sek: svepSek() });
     }
     if (req.method === "POST" && url === "/api/matning") {   // rå 16-bitars mono, takten i x-rate
