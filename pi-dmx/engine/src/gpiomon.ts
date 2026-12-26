@@ -17,8 +17,9 @@ export abstract class Gpiomon extends EventEmitter {
   start(): void { this.stopped = false; this.kor(); }
   stop(): void { this.stopped = true; this.proc?.kill("SIGTERM"); this.proc = null; }
 
+  /** --line-buffered: i ett rör håller gpiomon annars på raderna tills 4 kB är fulla, och en knapptryckning är 4 byte. */
   private kor(): void {
-    const p = spawn("gpiomon", ["--rising-edge", "--falling-edge", ...this.argument], { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn("gpiomon", ["--line-buffered", "--rising-edge", "--falling-edge", ...this.argument], { stdio: ["ignore", "pipe", "pipe"] });
     this.proc = p;
     let buf = "";
     p.stdout.on("data", (b) => {
