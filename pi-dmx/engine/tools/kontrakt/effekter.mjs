@@ -12,7 +12,6 @@ const DELAR = Math.max(1, Math.min(4, availableParallelism() - 1)), DT = 25, SEK
 const KANDA = {};
 /** MED FLIT: effekter där mitten och kanterna har olika uppgifter på åtta lampor. Gäller bara regeln NÅR INTE. */
 const MED_FLIT = {
-  spaning: "ytterlamporna svarar på baktakten, mitten glöder",
   vidga: "energin öppnar riggen utifrån och in",
   eq: "ett eget frekvensband per lampa",
 };
