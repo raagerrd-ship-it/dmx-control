@@ -21,7 +21,6 @@ import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
 import { twin } from "./twin.js";
 import { drumkit } from "./drumkit.js";
-import { duel } from "./duel.js";
 import { pendel } from "./pendel.js";
 import { backbeat } from "./backbeat.js";
 import { eko } from "./eko.js";
@@ -67,7 +66,6 @@ import { linjalen } from "./linjalen.js";
 export const EFFECTS: EffectDef[] = [
   drops, party, chase, wave, breathe, snap, mono, aurora,
   eq, gallop, twin, drumkit,
-  duel,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   pendel, backbeat, eko,
   varannan,
@@ -188,7 +186,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   gallop:   { minBpm: 125, needsBeat: 0.35 },
   // Transient-effekter → kräver anslag (trummor)
   drumkit:  { needsPunch: 0.45, needsBeat: 0.35 },
-  duel:     { needsPunch: 0.40 },
   backbeat: { needsPunch: 0.35, needsBeat: 0.35 },
   // refräng/drop: kräver säker takt, som backbeat
   slagga:   { needsPunch: 0.35, needsBeat: 0.35 },

@@ -42,7 +42,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   snap:      { punch: 0.70, bass: 0.40, bright: 0.50, beat: 0.95 },   // hårt kap på slaget
   gallop:    { punch: 0.80, bass: 0.60, bright: 0.30, beat: 0.90 },
   drumkit:   { punch: 0.95, bass: 0.70, bright: 0.50, beat: 0.60 },   // lever på anslag
-  duel:      { punch: 0.80, bass: 0.70, bright: 0.60, beat: 0.40 },   // kick vs luft
   // ── Sektions-/signaleffekter: stod utan passform (NEUTRAL 0,5) och rankades darfor bort - stegring/nedrakning/
   //    vagbrytare/fyrverkeri valdes ALDRIG pa ladans mixar trots att build var 16 % av tiden. Nu egen rad var. ──
   nedrakning:{ punch: 0.60, bass: 0.50, bright: 0.40, beat: 0.85 },   // raknar slag - kraver takt
@@ -100,7 +99,7 @@ const NEUTRAL: Fit = { punch: 0.5, bass: 0.5, bright: 0.5, beat: 0.5 };
 const SPATIAL: Partial<Record<Mode, number>> = {
   chase: 1.0, sopa: 1.0, gallop: 1.0,
   eko: 0.9, drumkit: 0.9, eq: 0.9, wave: 0.8, drops: 0.8,
-  duel: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, aurora: 0.5,
+  varannan: 1.0, pendel: 0.7, twin: 0.6, aurora: 0.5,
   basgang: 1.0, frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
   // Utan post får en effekt neutral passform och ingen rumsbonus, och då väljs den nästan aldrig.
   svall: 0.7, ankomst: 1.0, kickregn: 1.0, startskott: 0.8, siren: 0.7,
