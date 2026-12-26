@@ -133,13 +133,14 @@ const serverDeps = {
   getActiveMode: () => effects.getActiveMode(),
   longRecord: longRec,
   inputMeter,
-  // Frisk = en ljud-chunk bearbetad senaste 10 s (arecord + event-loop lever).
-  getHealthy: () => ram.utanLjud() < 10000,
-  // DIAGNOS för watchdogen: är felet ljud eller DMX? Ett ljudfel går att laga
-  // riktat (starta om capturen) utan att slå ner hela showen med en processomstart.
+  // DIAGNOS för watchdogen, "" = frisk. Ett ljudfel går att laga riktat (starta om capturen) utan att slå ner hela showen med en
+  // processomstart. En tappad förbindelse med hjälparen står i hälsologgen och på sidan: där hjälper det inte att starta om motorn.
   getFailReason: () => {
-    if (ram.utanLjud() >= 10000) return capture.inSafeMode ? "audio-safe" : "audio";
-    if (!dmx.isConnected()) return "dmx";
+    if (ram.utanLjud() >= 10000) return capture.inSafeMode ? "audio-safe" : "audio";   // inget ljud bearbetat på 10 s
+    // Den långsamma analysen (takt, sektion, drop) står still sedan 10 s och kommer inte igång själv. Aldrig de första 10 minuterna:
+    // ett fel som kommer tillbaka direkt vid varje start får inte släcka riggen om och om igen.
+    const s = analyser.hopLane?.stats();
+    if (s && s.written * HOP_MS > 600_000 && s.behind * HOP_MS > 10_000) return "analysator";
     return "";
   },
   recoverAudio: () => capture.recover(),

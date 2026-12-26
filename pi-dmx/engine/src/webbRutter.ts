@@ -13,12 +13,12 @@ import { PKG_VERSION } from "./version.js";
 /** broadcast = inställningarna till alla telefoner. */
 export function driftRutter(app: FastifyInstance, deps: ServerDeps, broadcast: () => void): void {
   // Hälsokoll för watchdog: 200 om ljud-pipelinen lever, annars 503 med DIAGNOS i
-  // kroppen ("audio", "audio-safe" eller "dmx"). Watchdogen kan då laga riktat i
+  // kroppen ("audio", "audio-safe" eller "analysator"). Watchdogen kan då laga riktat i
   // stället för att alltid starta om motorn — en processomstart släcker showen i
   // ~4 s, en capture-omstart syns knappt.
   app.get("/health", (_req, reply) => {
-    if (deps.getHealthy()) reply.code(200).send("ok");
-    else reply.code(503).send(deps.getFailReason?.() || "stale");
+    const fel = deps.getFailReason();
+    reply.code(fel ? 503 : 200).send(fel || "ok");
   });
 
   // Riktad åtgärd: starta om ENBART ljudinfångningen (watchdogens första steg).

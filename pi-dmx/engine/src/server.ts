@@ -35,10 +35,8 @@ export interface ServerDeps {
   longRecord?: { start(seconds: number): unknown; stop(): unknown; status(): unknown; mark(kind: string): unknown; editMark?(i: number, kind: string | null): unknown; lastPath?(): string };
   /** Ingångsmätaren (inputMeter.ts): nivån de senaste 3 s och ett WAV-klipp av det råa ljudet. */
   inputMeter?: { status(): { state: string; peakDb: number; rmsDb: number; crestDb: number; nowDb: number }; wav(seconds: number): Buffer };
-  /** True om ljud-pipelinen bearbetat en frame nyligen (för watchdog /health). */
-  getHealthy: () => boolean;
-  /** Diagnos när getHealthy() är false: "audio" | "audio-safe" | "dmx" | "". */
-  getFailReason?: () => string;
+  /** Vad som är fel (för watchdog /health): "audio", "audio-safe", "analysator" eller "" = frisk. */
+  getFailReason: () => string;
   /** Starta om ENBART ljudinfångningen (watchdogens riktade åtgärd). */
   recoverAudio?: () => void;
 

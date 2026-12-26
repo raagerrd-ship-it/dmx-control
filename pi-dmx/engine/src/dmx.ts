@@ -10,6 +10,7 @@
  */
 
 import { Socket } from "node:net";
+import { logHealth } from "./healthLog.js";
 
 const KORTAS_MS = 1000;
 
@@ -17,6 +18,7 @@ export class DmxSender {
   private sock: Socket | null = null;
   private connected = false;
   private closed = false;             // close() begärd → sluta återansluta
+  private tappad = false;             // står redan i hälsologgen
   private reconnectScheduled = false; // undvik dubbla reconnect-timers
   // Pre-allokerad wire-buffert (max: 512 kanaler + 2 bytes header). Återanvänds
   // per frame → ingen Buffer-wrapper-alloc/frame. SÄKER ENBART pga drop-guarden i
@@ -50,9 +52,13 @@ export class DmxSender {
     if (this.closed) return;
     const s = new Socket();
     s.connect(this.sockPath);
-    s.on("connect", () => { this.connected = true; });
+    s.on("connect", () => { this.connected = true; if (this.tappad) logHealth("info", "dmx", "förbindelsen med hjälparen tillbaka"); this.tappad = false; });
     s.on("error", () => { this.connected = false; });   // 'close' följer och driver den enda reconnecten
-    s.on("close", () => { this.connected = false; this.scheduleReconnect(); });
+    s.on("close", () => {
+      this.connected = false;
+      if (!this.closed && !this.tappad) { this.tappad = true; logHealth("err", "dmx", "ingen förbindelse med hjälparen: lamporna får inget ljus"); }
+      this.scheduleReconnect();
+    });
     this.sock = s;
   }
 
