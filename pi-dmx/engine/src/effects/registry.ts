@@ -22,7 +22,6 @@ import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
 import { twin } from "./twin.js";
 import { drumkit } from "./drumkit.js";
-import { split } from "./split.js";
 import { duel } from "./duel.js";
 import { pendel } from "./pendel.js";
 import { viska } from "./viska.js";
@@ -81,7 +80,7 @@ import { linjalen } from "./linjalen.js";
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
   drops, party, chase, wave, breathe, snap, bounce, mono, aurora,
-  eq, gallop, twin, drumkit, split,
+  eq, gallop, twin, drumkit,
   duel,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   pendel, viska, backbeat, stege, eko,
@@ -208,7 +207,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   // Transient-effekter → kräver anslag (trummor)
   drumkit:  { needsPunch: 0.45, needsBeat: 0.35 },
   duel:     { needsPunch: 0.40 },
-  split:    { needsPunch: 0.35, needsBass: 0.35 },
   backbeat: { needsPunch: 0.35, needsBeat: 0.35 },
   // refräng/drop: kräver säker takt, som backbeat
   slagga:   { needsPunch: 0.35, needsBeat: 0.35 },
