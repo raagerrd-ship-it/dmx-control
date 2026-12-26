@@ -151,7 +151,7 @@ export async function startServer(
     });
   });
 
-  // :: och inte 0.0.0.0 (12-21 (ägaren i ladan: "ja"): den tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
+  // :: och inte 0.0.0.0 (12-21, ägaren i ladan: "ja"): den tar både IPv4 och IPv6; hotspoten ger pi-dmx.local en IPv6-adress och 0.0.0.0 nekade den
   try { await app.listen({ port, host: "::" }); }
   catch (e) { await app.close(); throw e; }
   logHealth("info", "server", `HTTP redo på port ${port} (v${PKG_VERSION})`);
