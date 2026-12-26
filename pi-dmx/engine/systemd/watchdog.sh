@@ -18,6 +18,14 @@ set -u
 [ "$(systemctl is-active audio-dmx-engine)" = "active" ] || exit 0
 
 STATE=/tmp/pi-dmx-watchdog-tries
+# UTAN LJUDKORT hjälper ingen omstart, och varje omstart tar sidan och hälsologgen som säger vad som är fel. Motorn försöker själv var
+# 3:e sekund, så för ljudet startas den om högst en gång per 10 minuter.
+LJUD=/tmp/pi-dmx-watchdog-ljud
+restart_ljud() {
+  if [ -n "$(find "$LJUD" -mmin -10 2>/dev/null)" ]; then exit 0; fi
+  touch "$LJUD"
+  restart "$1"
+}
 MAX_TRIES=3
 
 probe() { curl -s -o /tmp/pi-dmx-health-body -w '%{http_code}' --max-time 5 http://127.0.0.1/health 2>/dev/null; }
@@ -45,13 +53,13 @@ case "$reason" in
   audio)
     tries=$(cat "$STATE" 2>/dev/null || echo 0)
     tries=$((tries + 1))
-    if [ "$tries" -gt "$MAX_TRIES" ]; then restart "audio dead after $MAX_TRIES targeted recoveries"; fi
+    if [ "$tries" -gt "$MAX_TRIES" ]; then restart_ljud "audio dead after $MAX_TRIES targeted recoveries"; fi
     echo "$tries" > "$STATE"
     logger -t pi-dmx-watchdog "audio stalled — targeted recovery $tries/$MAX_TRIES"
     curl -sf -X POST --max-time 5 http://127.0.0.1/api/audio/recover >/dev/null 2>&1
     ;;
   audio-safe)
-    restart "audio recovery ladder exhausted (safe mode)"
+    restart_ljud "audio recovery ladder exhausted (safe mode)"
     ;;
   *)
     restart "engine active but /health failed twice ($reason)"
