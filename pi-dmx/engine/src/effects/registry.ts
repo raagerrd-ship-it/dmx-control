@@ -44,7 +44,6 @@ import { droppar } from "./droppar.js";
 import { dunk } from "./dunk.js";
 import { glesna } from "./glesna.js";
 import { blixtnedslag } from "./blixtnedslag.js";
-import { slagga } from "./slagga.js";
 import { tryckvag } from "./tryckvag.js";
 import { ljudvag } from "./ljudvag.js";
 import { mote } from "./mote.js";
@@ -86,7 +85,7 @@ export const EFFECTS: EffectDef[] = [
   stjarnor, kaskad, droppar, dunk, glesna, blixtnedslag, pump, hiss, morkerslag, urladdning,
   // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
   // med passform bas >= 0,6, punch >= 0,75, beat >= 0,8 (se bassStrong i effects.ts).
-  slagga, tryckvag,
+  tryckvag,
   // Ägarens favoriter (se ovan)
   sangare, dansparet, minnet, sokljus,
   // Åtta lampor (ägaren i ladan: "vers effekt ... den är snygg")
@@ -187,7 +186,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   drumkit:  { needsPunch: 0.45, needsBeat: 0.35 },
   backbeat: { needsPunch: 0.35, needsBeat: 0.35 },
   // refräng/drop: kräver säker takt, som backbeat
-  slagga:   { needsPunch: 0.35, needsBeat: 0.35 },
   tryckvag: { needsPunch: 0.35, needsBeat: 0.35 },
   ljudvag:  { needsPunch: 0.35, needsBeat: 0.35 },
   mote:     { needsBeat: 0.35 },

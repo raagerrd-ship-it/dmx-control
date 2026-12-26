@@ -68,7 +68,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   morkerslag: { punch: 0.50, bass: 0.40, bright: 0.40, beat: 0.75 },   // break, hal pa slaget
   urladdning: { punch: 0.55, bass: 0.40, bright: 0.40, beat: 0.70 },   // break, tid
   // refräng/drop: tydlig bas och takt
-  slagga:     { punch: 0.90, bass: 0.65, bright: 0.55, beat: 0.90 },   // vit smäll på varje slag, glöd på basen
   tryckvag:   { punch: 0.85, bass: 0.75, bright: 0.35, beat: 0.85 },   // allt slår, mitten bär basen
   // de som läser lampornas placering
   ljudvag:    { punch: 0.80, bass: 0.70, bright: 0.40, beat: 0.90 },   // slaget ut från högtalarna
@@ -104,7 +103,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   svall: 0.7, ankomst: 1.0, kickregn: 1.0, startskott: 0.8, siren: 0.7,
   stjarnor: 0.7, kaskad: 1.0, droppar: 0.9, dunk: 0.8, glesna: 0.8,
   blixtnedslag: 1.0, pump: 0.6, hiss: 1.0, morkerslag: 0.8, urladdning: 0.6,
-  slagga: 0.3, tryckvag: 0.8, ljudvag: 0.8, mote: 1.0, grannar: 1.0,
+  tryckvag: 0.8, ljudvag: 0.8, mote: 1.0, grannar: 1.0,
   sangare: 0.9, sokljus: 1.0, dansparet: 1.0, minnet: 1.0, linjalen: 1.0,
 };
 /** Hur mycket den spatiala preferensen väger vid full punch (0 = av). */
