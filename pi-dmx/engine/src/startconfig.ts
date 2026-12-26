@@ -8,7 +8,7 @@ import { migrateFromMoods, maxOnColdBoot } from "./moods.js";
 import { loadConfig, scheduleSave } from "./persist.js";
 
 /** Migrera BORTTAGNA lägesnamn (pulse är ett RIKTIGT nuvarande läge → ej här). */
-const LEGACY_MODES: Record<string, Mode> = { auto: "wave", comet: "wave", spectrum: "eq", vu: "gravity" };
+const LEGACY_MODES: Record<string, Mode> = { auto: "wave", comet: "wave", spectrum: "eq", vu: "smart" };
 
 export async function startConfig(): Promise<EngineConfig> {
   const cfg = await loadConfig();

@@ -50,7 +50,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   bounce:    { punch: 0.80, bass: 0.50, bright: 0.40, beat: 0.85 },
   gallop:    { punch: 0.80, bass: 0.60, bright: 0.30, beat: 0.90 },
   ripple:    { punch: 0.60, bass: 0.50, bright: 0.50, beat: 0.80 },
-  gravity:   { punch: 0.50, bass: 0.90, bright: 0.20, beat: 0.30 },   // basen knuffar fysiken
   drumkit:   { punch: 0.95, bass: 0.70, bright: 0.50, beat: 0.60 },   // lever på anslag
   split:     { punch: 0.50, bass: 0.50, bright: 0.60, beat: 0.30 },
   duel:      { punch: 0.80, bass: 0.70, bright: 0.60, beat: 0.40 },   // kick vs luft

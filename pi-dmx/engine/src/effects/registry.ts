@@ -23,7 +23,6 @@ import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
 import { twin } from "./twin.js";
 import { ripple } from "./ripple.js";
-import { gravity } from "./gravity.js";
 import { drumkit } from "./drumkit.js";
 import { split } from "./split.js";
 import { duel } from "./duel.js";
@@ -94,7 +93,7 @@ import { linjalen } from "./linjalen.js";
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
   drops, party, chase, wave, breathe, snap, bounce, mono, aurora, pulse,
-  eq, gallop, twin, ripple, gravity, drumkit, split,
+  eq, gallop, twin, ripple, drumkit, split,
   duel, airglow,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
@@ -162,7 +161,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   andrum:   ["hazer"],
   frasraknare:["blinder"],
   ripple:     ["blinder"],
-  gravity:    ["blinder"],
 };
 
 /**
@@ -239,7 +237,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   mote:     { needsBeat: 0.35 },
   grannar:  { needsBeat: 0.35 },
   // Bas-effekter → kräver låg-end
-  gravity:  { needsBass: 0.20 },   // ladans profile.bass har median 0,23
   // Luft/diskant-effekter → kräver diskant
   airglow:  { needsBright: 0.40 },
   viska:    { needsBright: 0.35 },
