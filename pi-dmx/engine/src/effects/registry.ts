@@ -54,7 +54,6 @@ import { flod } from "./flod.js";
 import { famn } from "./famn.js";
 import { startskott } from "./startskott.js";
 import { siren } from "./siren.js";
-import { skuggor } from "./skuggor.js";
 import { stjarnor } from "./stjarnor.js";
 import { kaskad } from "./kaskad.js";
 import { droppar } from "./droppar.js";
@@ -102,7 +101,7 @@ export const EFFECTS: EffectDef[] = [
   // En effekt per ruta i tier x sektion.
   svall, gryning, ankomst, glimt, kickregn, efterskalv, motor,
   // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
-  flod, famn, startskott, siren, skuggor,
+  flod, famn, startskott, siren,
   // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
   stjarnor, kaskad, droppar, uppvarmning, dunk, glesna, dyning, blixtnedslag, mellanslag, pump, hiss, morkerslag, urladdning,
   // REFRÄNG/DROP MED TYDLIG BAS OCH TAKT (ägaren: 'fler effekter som uppfyller refräng/drop-kriterierna'): basstarka full-effekter
