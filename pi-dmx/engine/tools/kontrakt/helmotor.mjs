@@ -27,8 +27,8 @@ await import(pathToFileURL(join(dist, "index.js")).href);
 
 net.Socket = Riktig; syncBuiltinESMExports();
 const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`), post = []; let cfg = null; ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === "config") cfg = m.config; else post.push(m); }; await new Promise((ok) => { ws.onopen = ok; });
-const lyser = (r) => { let s = 0; for (let i = 2; i < 30; i++) if ((i - 2) % 7 < 3) s += r.b[i]; return s; }, sedan = (ms) => ramar.filter((r) => r.t > performance.now() - ms), sag = async (m) => { ws.send(JSON.stringify(m)); await vanta(60); };
-const knapp = async (rad, ner, upp, hall = 80) => { const g = gpio.find((x) => x.a.endsWith(rad)); g?.sag(ner); await vanta(hall); g?.sag(upp); await vanta(60); };
+const lyser = (r) => { let s = 0; for (let i = 2; i < 30; i++) if ((i - 2) % 7 < 3) s += r.b[i]; return s; }, sedan = (ms) => ramar.filter((r) => r.t > performance.now() - ms), sag = async (m) => { ws.send(JSON.stringify(m)); await vanta(120); };
+const knapp = async (rad, ner, upp, hall = 80) => { const g = gpio.find((x) => x.a.endsWith(rad)); g?.sag(ner); await vanta(hall); g?.sag(upp); await vanta(120); };
 await vanta(400);
 prov("starten rättar en gammal config", cfg.mode === "smart" && cfg.moment === "fest" && cfg.activeIntensity === 1 && !("activeMood" in cfg), JSON.stringify([cfg.mode, cfg.moment, cfg.activeIntensity]));
 prov("ingången ställs in", startade.some((s) => /^sh -c alsactl restore .*aux\.state/.test(s)), "applyInputRouting kördes inte"); prov("en inspelning och en förbindelse", arecord === 1 && kopplad === 1, `${arecord} och ${kopplad}`);
@@ -40,9 +40,9 @@ ljud = true; await vanta(1500); prov("ljus igen", Math.max(...sedan(700).map(lys
 // Knappen, stundknappen, vredet och sidans reglage
 await sag({ type: "setRotationAll", value: true }); await knapp(" 27", "2", "1"); prov("knappen byter läge", cfg.mode !== "smart", cfg.mode); await sag({ type: "setMode", mode: "smart" });
 await knapp(" 5", "1", "2"); prov("stundknappen", cfg.moment === "middag", cfg.moment); await sag({ type: "setMoment", value: "fest" });
-await sag({ type: "setIntensity", value: 0.5 }); const vrid = async (dt) => { const g = gpio.find((x) => x.a.endsWith(" 23 24")); g?.sag(`${dt} 24`); g?.sag("2 23"); await vanta(60); }; await vrid(2);
+await sag({ type: "setIntensity", value: 0.5 }); const vrid = async (dt) => { const g = gpio.find((x) => x.a.endsWith(" 23 24")); g?.sag(`${dt} 24`); g?.sag("2 23"); await vanta(120); }; await vrid(2);
 prov("vredet fortsätter från sidans reglage", Math.abs(cfg.activeIntensity - 0.45) < 0.001, `sidan 0,5, ett steg ner gav ${cfg.activeIntensity}`);
-await knapp(" 25", "2", "1", 750); prov("långt tryck på vredet släcker", cfg.mode === "blackout", cfg.mode); await vanta(60); prov("blackout är svart", lyser(ramar.at(-1)) === 0, `${lyser(ramar.at(-1))}`); await sag({ type: "setMode", mode: "smart" });
+await knapp(" 25", "2", "1", 750); prov("långt tryck på vredet släcker", cfg.mode === "blackout", cfg.mode); await vanta(120); prov("blackout är svart", lyser(ramar.at(-1)) === 0, `${lyser(ramar.at(-1))}`); await sag({ type: "setMode", mode: "smart" });
 // Stoppet: en ändring som inte hunnit sparas skrivs, och allt släcks
 const spelar = await (await fetch(`http://127.0.0.1:${PORT}/api/longrec`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"seconds":60}' })).json(); await vanta(10500);
 await sag({ type: "setVerseCeil", value: 0.77 }); process.emit("SIGTERM"); const k = await Promise.race([kod, vanta(2000).then(() => "ingen")]), sparad = JSON.parse(fs.readFileSync(CFG, "utf8")), sist = ramar.at(-1).b;
