@@ -1,0 +1,25 @@
+[Unit]
+Description=Volymtaket: Main pa Flow 8 dras ner nar den gar over gransen (mainvakt.mjs)
+# Alltid igang. Gransen star i /opt/pi-dmx-ljud/mainvakt.json. Utan mixer eller utan monitorvakten gor den ingenting.
+After=audio-dmx-engine.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pi-dmx-ljud
+ExecStart=/opt/node24/bin/node --max-old-space-size=24 mainvakt.mjs
+Restart=always
+RestartSec=5
+MemoryMax=64M
+# Samma mapp som pi-dmx-main: motorn laser Main dar.
+RuntimeDirectory=pi-dmx-main
+RuntimeDirectoryPreserve=yes
+
+# KARNA 0 och lag prioritet, som kalibreringen (pi-dmx-ljud.service): aldrig pa motorns karnor.
+CPUAffinity=0
+Nice=10
+IOSchedulingClass=idle
+
+User=root
+
+[Install]
+WantedBy=multi-user.target

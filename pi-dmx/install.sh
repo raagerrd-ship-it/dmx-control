@@ -194,7 +194,7 @@ fi
 # Rummets installning (lage.json), agarens mal (mal.json) och matningarna ligger kvar over en uppdatering.
 # Samma certifikat som motorns port 443, sa att telefonen bara behover godkanna ett.
 mkdir -p /opt/pi-dmx-ljud
-rsync -a --delete --exclude lage.json --exclude monitor.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
+rsync -a --delete --exclude lage.json --exclude monitor.json --exclude mainvakt.json --exclude mal.json --exclude matningar --exclude svep.wav --exclude cert.pem --exclude key.pem \
   "$REPO_DIR/kalibrering/" /opt/pi-dmx-ljud/
 install -m600 /etc/audio-dmx/tls/key.pem /opt/pi-dmx-ljud/key.pem
 install -m644 /etc/audio-dmx/tls/cert.pem /opt/pi-dmx-ljud/cert.pem
@@ -205,6 +205,8 @@ install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-karaoke@.service" /etc/syst
 # Main till -35 dB en gang per start av boxen: udev startar tjansten nar mixerns MIDI-port dyker upp (mainstart.sh).
 install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-mainstart.service" /etc/systemd/system/pi-dmx-mainstart.service
 install -Dm644 "$REPO_DIR/kalibrering/systemd/90-pi-dmx-mainstart.rules" /etc/udev/rules.d/90-pi-dmx-mainstart.rules
+# Volymtaket pa Main (mainvakt.mjs): alltid igang, gransen star i /opt/pi-dmx-ljud/mainvakt.json (saknas den galler 0 dB).
+install -Dm644 "$REPO_DIR/kalibrering/systemd/pi-dmx-mainvakt.service" /etc/systemd/system/pi-dmx-mainvakt.service
 udevadm control --reload
 
 # Gammal BLE-sidovagn (borttagen 2026-10-18) - städa bort den om den finns kvar från en äldre installation.
@@ -238,6 +240,7 @@ systemctl restart dmx-helper audio-dmx-engine
 systemctl disable --now pi-dmx-ljud 2>/dev/null || true
 systemctl try-restart pi-dmx-diskant 2>/dev/null || true
 systemctl try-restart pi-dmx-monitor 2>/dev/null || true
+systemctl enable pi-dmx-mainvakt && systemctl restart pi-dmx-mainvakt
 
 echo
 echo "Done. Reboot once so /boot config + isolcpus take effect:"
