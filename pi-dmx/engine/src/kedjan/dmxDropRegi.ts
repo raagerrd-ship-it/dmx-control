@@ -47,10 +47,22 @@ export class DropRegi {
   private lastMiniAt = LONG_AGO;
   private lastHighAt = LONG_AGO;
 
+  private forra = 0;   // förra rutans klocka
+
   constructor(private readonly cfg: EngineConfig) { doubleFields(this); }
+
+  /** Ställs klockan bakåt (boxen får nät) följer fönstren och spärrarna med. Annars står ett drop tänt tills klockan hunnit ikapp. */
+  private foljKlockan(now: number): void {
+    const d = now - this.forra;
+    this.forra = now;
+    if (d >= 0) return;
+    this.dropBangUntil += d; this.dropLiftUntil += d; this.miniBangUntil += d; this.miniLiftUntil += d;
+    this.demotedAt += d; this.nearAt += d; this.liftAt += d; this.lastMiniAt += d; this.lastHighAt += d;
+  }
 
   /** En ruta. inBuildLook: en uppbyggnadslook spelar (stegringen hör till den, inget energilyft). Sant på dropens ruta. */
   steg(frame: Frame, now: number, inBuildLook: boolean): boolean {
+    this.foljKlockan(now);
     // Drop eller minidrop av: pågående fönster stängs. Räknarna följs ändå, så inget gammalt fyrar när reglaget slås på igen.
     if (this.cfg.drop === false) {
       this.dropBangUntil = 0;
@@ -80,6 +92,7 @@ export class DropRegi {
 
   /** Blackout och testläge: det som händer i låten under tiden är förbi när ljuset kommer tillbaka. Fönster från före löper ut som vanligt. */
   folj(frame: Frame, now: number): void {
+    this.foljKlockan(now);
     this.lastDropCount = frame.dropCount;
     this.lastDemoted = frame.dropDemoted;
     this.lastSpaced = frame.dropSpaced;
