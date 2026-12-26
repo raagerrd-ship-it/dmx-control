@@ -269,8 +269,7 @@ export class LookVal {
     } else {
       const extra = (m: Mode): number => (m === "varannan" && q.bpm >= 140 ? 0.30 : 0)   // dubbeltakt: hellre varannan lampa än hela riggen
         + (q.bassClear && TOGGLE_POOL.includes(m) ? BASS_BOOST : 0)
-        - recent(m) + unseen(m) - prevSong(m) + slakt(m)
-        + (m === "hjarta" && (calm || q.tier === TIER.lugn) ? 0.20 : 0);
+        - recent(m) + unseen(m) - prevSong(m) + slakt(m);
       const top = basta(pool, (m) => fitScore(m, profile) + extra(m));
       this.smartMode = this.minstSpelad(top, q.delad);
       const tierLog = q.tier === TIER.lugn ? "lugn" : q.tier === TIER.fart ? "fart" : "full";

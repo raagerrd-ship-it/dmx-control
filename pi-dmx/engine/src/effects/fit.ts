@@ -29,7 +29,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   tick:      { punch: 0.75, bass: 0.20, bright: 0.95, beat: 0.60 },   // hi-hat-driven, toppregister
   stege:     { punch: 0.80, bass: 0.55, bright: 0.75, beat: 0.35 },   // anslag i hela spektrat
   eko:       { punch: 0.55, bass: 0.45, bright: 0.40, beat: 0.95 },   // meningslös utan takt
-  hjarta:    { punch: 0.35, bass: 0.70, bright: 0.15, beat: 0.90 },   // taktlåst puls, klarar lugnt
 
   // ── Lugna: sustained, långsamma ──
   breathe:   { punch: 0.10, bass: 0.55, bright: 0.20, beat: 0.20 },   // andas med sektionsenergin

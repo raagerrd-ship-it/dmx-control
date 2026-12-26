@@ -33,7 +33,6 @@ import { backbeat } from "./backbeat.js";
 import { tick } from "./tick.js";
 import { stege } from "./stege.js";
 import { eko } from "./eko.js";
-import { hjarta } from "./hjarta.js";
 import { sopa } from "./sopa.js";
 import { varannan } from "./varannan.js";
 import { andrum } from "./andrum.js";
@@ -95,7 +94,7 @@ export const EFFECTS: EffectDef[] = [
   eq, gallop, twin, ripple, drumkit, split,
   duel, airglow,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  pendel, viska, backbeat, tick, stege, eko, hjarta,
+  pendel, viska, backbeat, tick, stege, eko,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   andrum, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
@@ -144,7 +143,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   snap:     ["blinder", "uv"],
   bounce:   ["laser"],
   backbeat: ["blinder"],
-  hjarta:   ["blinder"],
   gallop:   ["laser"],
   chase:    ["laser"],
   aurora:   ["hazer", "uv"],
@@ -242,7 +240,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   // Rytm-effekter → kräver en hyfsat tydlig takt
   ripple:   { needsBeat: 0.35 },
   eko:      { needsBeat: 0.35 },
-  hjarta:   { needsBeat: 0.35 },
   chase:    { needsBeat: 0.30 },
   drops:    { needsBeat: 0.30 },
   stege:    { needsBeat: 0.30 },
