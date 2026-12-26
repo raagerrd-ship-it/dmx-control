@@ -162,6 +162,8 @@ prov("långt tryck på vredet släcker", cfg.mode === "blackout", cfg.mode);
 await vanta(120);
 prov("blackout är svart", lyser(ramar.at(-1)) === 0, `${lyser(ramar.at(-1))}`);
 await sag({ type: "setMode", mode: "smart" });
+// En låst effekt som tänder hela raden: med smart kan en effekt med en enda tänd lampa vara vald, och då säger ljussumman inget om felet.
+await sag({ type: "setMode", mode: "party" });
 // Ett fel i ett hopp eller i sidans mätare får inte fälla motorn. Ett fel i varje hopp ska göra det.
 {
   const las = async (f) => import(pathToFileURL(join(dist, f)).href),
