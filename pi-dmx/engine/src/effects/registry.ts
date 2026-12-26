@@ -48,6 +48,7 @@ import { dansparet } from "./dansparet.js";
 import { minnet } from "./minnet.js";
 import { sokljus } from "./sokljus.js";
 import { linjalen } from "./linjalen.js";
+import { vaggan } from "./vaggan.js";
 import { planeterna } from "./planeterna.js";
 import { synkopen } from "./synkopen.js";
 import { samtalet } from "./samtalet.js";
@@ -73,7 +74,7 @@ export const EFFECTS: EffectDef[] = [
   // PLACERINGEN (ägaren: "lägg även till nya som kan dra nytta av placering"): läser högtalarnas avstånd, läget och grannarna
   ljudvag, mote, grannar,
   // NYA 12-26 (ägaren: "är effekterna för lika, rensa och hitta på nya"): figurer som ingen annan effekt har
-  smitta, karusell, studsboll, staplaren, samtalet, synkopen, planeterna,
+  smitta, karusell, studsboll, staplaren, samtalet, synkopen, planeterna, vaggan,
 ];
 
 /** Specialrolls-mappning: vilka fixture-roller (hazer/uv/blinder/strobe/laser/co2)
