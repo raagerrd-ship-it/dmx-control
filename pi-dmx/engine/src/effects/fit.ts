@@ -47,7 +47,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   sopa:      { punch: 0.35, bass: 0.45, bright: 0.45, beat: 0.25 },
   varannan:  { punch: 0.60, bass: 0.55, bright: 0.40, beat: 0.90 },
   //    (ladans profil, tools/effectMix: punch 0,7-0,9, bass 0,15-0,4, bright 0,35-0,55, beat 0,85-0,95 - raderna ligger dar)
-  frasraknare:{ punch: 0.50, bass: 0.50, bright: 0.50, beat: 0.85 },  // takter och fraser
   vidga:      { punch: 0.55, bass: 0.55, bright: 0.50, beat: 0.70 },  // energin oppnar riggen
   ankomst:    { punch: 0.50, bass: 0.40, bright: 0.50, beat: 0.70 },   // intro, slag
   kickregn:   { punch: 0.80, bass: 0.60, bright: 0.50, beat: 0.80 },   // intro, kick
@@ -94,7 +93,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   chase: 1.0, sopa: 1.0, gallop: 1.0,
   eko: 0.9, drumkit: 0.9, eq: 0.9, wave: 0.8, drops: 0.8,
   varannan: 1.0, pendel: 0.7,
-  frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
+  nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
   // Utan post får en effekt neutral passform och ingen rumsbonus, och då väljs den nästan aldrig.
   ankomst: 1.0, kickregn: 1.0, startskott: 0.8, siren: 0.7,
   stjarnor: 0.7, kaskad: 1.0, droppar: 0.9, glesna: 0.8,

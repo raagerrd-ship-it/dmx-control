@@ -27,7 +27,6 @@ import { varannan } from "./varannan.js";
 import { vagbrytare } from "./vagbrytare.js";
 import { nedrakning } from "./nedrakning.js";
 import { fyllning } from "./fyllning.js";
-import { frasraknare } from "./frasraknare.js";
 import { vidga } from "./vidga.js";
 import { ankomst } from "./ankomst.js";
 import { kickregn } from "./kickregn.js";
@@ -68,7 +67,6 @@ export const EFFECTS: EffectDef[] = [
   sopa,
   // Effekter som läser analysatorns egna signaler: förvarning (expectHighInMs), basgång (basnoter), tyngdlyft (levelVsHighDb),
   // frasräknare (sectionBars).
-  frasraknare,
   // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
   vidga,
   // En effekt per ruta i tier x sektion.
@@ -111,7 +109,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   chase:    ["laser"],
   wave:     ["hazer"],
   nedrakning: ["hazer", "blinder"],
-  frasraknare:["blinder"],
 };
 
 /**
@@ -191,7 +188,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   drops:    { needsBeat: 0.30 },
   varannan: { needsBeat: 0.35 },
   // inte needsBass: ladans profile.bass ligger på 0,0-0,4, och effekten faller själv tillbaka på slaget
-  frasraknare: { needsBeat: 0.35 },
 };
 
 /** Möter effekten sina krav givet nuvarande tempo + karaktärsprofil? */
