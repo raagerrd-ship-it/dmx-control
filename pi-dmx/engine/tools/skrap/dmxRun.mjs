@@ -5,7 +5,7 @@
 //
 //   node [--max-old-space-size=96 --min-semi-space-size=4 --max-semi-space-size=4 --trace-gc] tools/skrap/dmxRun.mjs
 //        --cfg <config.json> --wav a.wav[,b.wav] [--secs 600] [--mode virtual|real] [--split inline|worker]
-//        [--dist <dist-katalog>] [--frames ut.tsv] [--profile WARM:SECS --profout ut.heapprofile] [--env K=V ...]
+//        [--avbrott 20:0.2,40:3] (sekund:längd utan ljud, bara virtual) [--dist <dist-katalog>] [--frames ut.tsv] [--profile WARM:SECS --profout ut.heapprofile] [--env K=V ...]
 //
 // virtual (standard): VIRTUELL klocka (Date.now/performance.now/setTimeout/setInterval) -> deterministiskt; ljudet
 //   matas period for period och timrarna (renderrastret 200 Hz, fallback 50 Hz, ring 30 Hz, halsa 1 Hz) kors i ratt
@@ -31,6 +31,7 @@ const SPLIT = opt('--split', MODE === 'virtual' ? 'inline' : 'worker');
 const FRAMES = opt('--frames', null), PROF = opt('--profile', null);
 const WAVS = String(opt('--wav', '')).split(',').filter(Boolean);
 const CFG = opt('--cfg', null);
+const AVBROTT = opt('--avbrott', '').split(',').filter(Boolean).map((a) => a.split(':').map(Number));
 if (!WAVS.length || !CFG) { console.error('ange --wav och --cfg'); process.exit(2); }
 
 // ---- ENV: kodens standard + ladans SHOW_ENV (ur ladan.py via import) ----
@@ -114,7 +115,7 @@ const cp = require('node:child_process'), net = require('node:net');
 let arecord = null;
 class FakeProc extends EventEmitter {
   constructor(cmd) { super(); this.cmd = cmd; this.pid = 4242; this.stdout = new EventEmitter(); this.stderr = new EventEmitter(); this.killed = false; }
-  kill() { this.killed = true; if (this === arecord) arecord = null; return true; }
+  kill() { this.killed = true; if (this === arecord) arecord = null; setTimeout(() => this.emit('exit', null), 1); return true; }   // som en dödad process: motorns trappa startar en ny
 }
 cp.spawn = (cmd) => { const p = new FakeProc(cmd); if (cmd === 'arecord') arecord = p; return p; };
 const frameLog = FRAMES ? fs.openSync(FRAMES, 'w') : null; let frameBuf = [], nFrames = 0;

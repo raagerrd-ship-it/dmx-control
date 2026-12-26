@@ -1,0 +1,549 @@
+ny telefon
+    fick effects,lampmatt,config; {"type":"lampmatt","platsCm":[0,30,80,110],"luckaCm":50}; effekter 86; ändrat: inget; sparas 0
+ägare säger {"type":"setIntensity","value":0.4}
+    fick config, den andra porten config; ändrat: master=0.5599999999999999 activeIntensity=0.4; sparas 1
+ägare säger {"type":"setIntensity","value":1000000000}
+    fick config, den andra porten config; ändrat: master=0.95 activeIntensity=1; sparas 1
+ägare säger {"type":"setIntensity","value":-1}
+    fick config, den andra porten config; ändrat: master=0.3 activeIntensity=0; sparas 1
+ägare säger {"type":"setIntensity","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setIntensity","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMaster","value":0.4}
+    fick config, den andra porten config; ändrat: master=0.4; sparas 1
+ägare säger {"type":"setMaster","value":1000000000}
+    fick config, den andra porten config; ändrat: master=0; sparas 1
+ägare säger {"type":"setMaster","value":-1}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMaster","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMaster","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setSilenceHold","value":0.4}
+    fick config, den andra porten config; ändrat: silenceHoldS=0.4; sparas 1
+ägare säger {"type":"setSilenceHold","value":1000000000}
+    fick config, den andra porten config; ändrat: silenceHoldS=5; sparas 1
+ägare säger {"type":"setSilenceHold","value":-1}
+    fick config, den andra porten config; ändrat: silenceHoldS=0; sparas 1
+ägare säger {"type":"setSilenceHold","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setSilenceHold","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setLookFade","value":0.4}
+    fick config, den andra porten config; ändrat: lookFadeMs=0.4; sparas 1
+ägare säger {"type":"setLookFade","value":1000000000}
+    fick config, den andra porten config; ändrat: lookFadeMs=3000; sparas 1
+ägare säger {"type":"setLookFade","value":-1}
+    fick config, den andra porten config; ändrat: lookFadeMs=0; sparas 1
+ägare säger {"type":"setLookFade","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setLookFade","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFadeMin","value":0.4}
+    fick config, den andra porten config; ändrat: fadeMinS=0.4; sparas 1
+ägare säger {"type":"setFadeMin","value":1000000000}
+    fick config, den andra porten config; ändrat: fadeMinS=2; sparas 1
+ägare säger {"type":"setFadeMin","value":-1}
+    fick config, den andra porten config; ändrat: fadeMinS=0.25; sparas 1
+ägare säger {"type":"setFadeMin","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFadeMin","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMinOn","value":0.4}
+    fick config, den andra porten config; ändrat: minOnMs=0.4; sparas 1
+ägare säger {"type":"setMinOn","value":1000000000}
+    fick config, den andra porten config; ändrat: minOnMs=500; sparas 1
+ägare säger {"type":"setMinOn","value":-1}
+    fick config, den andra porten config; ändrat: minOnMs=0; sparas 1
+ägare säger {"type":"setMinOn","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMinOn","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setChMinOn","value":0.4}
+    fick config, den andra porten config; ändrat: chMinOnMs=0.4; sparas 1
+ägare säger {"type":"setChMinOn","value":1000000000}
+    fick config, den andra porten config; ändrat: chMinOnMs=500; sparas 1
+ägare säger {"type":"setChMinOn","value":-1}
+    fick config, den andra porten config; ändrat: chMinOnMs=0; sparas 1
+ägare säger {"type":"setChMinOn","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setChMinOn","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setEnergyFloor","value":0.4}
+    fick config, den andra porten config; ändrat: energyFloor=0.4; sparas 1
+ägare säger {"type":"setEnergyFloor","value":1000000000}
+    fick config, den andra porten config; ändrat: energyFloor=0.5; sparas 1
+ägare säger {"type":"setEnergyFloor","value":-1}
+    fick config, den andra porten config; ändrat: energyFloor=0; sparas 1
+ägare säger {"type":"setEnergyFloor","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setEnergyFloor","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setUtTak","value":0.4}
+    fick config, den andra porten config; ändrat: utTak=0.4; sparas 1
+ägare säger {"type":"setUtTak","value":1000000000}
+    fick config, den andra porten config; ändrat: utTak=1; sparas 1
+ägare säger {"type":"setUtTak","value":-1}
+    fick config, den andra porten config; ändrat: utTak=0; sparas 1
+ägare säger {"type":"setUtTak","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setUtTak","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setUtGolv","value":0.4}
+    fick config, den andra porten config; ändrat: utGolv=0.4 utTak=0.4; sparas 1
+ägare säger {"type":"setUtGolv","value":1000000000}
+    fick config, den andra porten config; ändrat: utGolv=1 utTak=1; sparas 1
+ägare säger {"type":"setUtGolv","value":-1}
+    fick config, den andra porten config; ändrat: utGolv=0; sparas 1
+ägare säger {"type":"setUtGolv","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setUtGolv","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setVerseCeil","value":0.4}
+    fick config, den andra porten config; ändrat: verseCeil=0.4; sparas 1
+ägare säger {"type":"setVerseCeil","value":1000000000}
+    fick config, den andra porten config; ändrat: verseCeil=1; sparas 1
+ägare säger {"type":"setVerseCeil","value":-1}
+    fick config, den andra porten config; ändrat: verseCeil=0.3; sparas 1
+ägare säger {"type":"setVerseCeil","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setVerseCeil","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setSilenceLevel","value":0.4}
+    fick config, den andra porten config; ändrat: silenceLevel=0.2; sparas 1
+ägare säger {"type":"setSilenceLevel","value":1000000000}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setSilenceLevel","value":-1}
+    fick config, den andra porten config; ändrat: silenceLevel=0.01; sparas 1
+ägare säger {"type":"setSilenceLevel","value":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setSilenceLevel","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMaster","value":1}
+    fick config, den andra porten config; ändrat: master=1; sparas 1
+ägare säger {"type":"setUtTak","value":1}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setUtGolv","value":0}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setUtGolv","value":0.7}
+    fick config, den andra porten config; ändrat: utGolv=0.7; sparas 1
+ägare säger {"type":"setUtTak","value":0.5}
+    fick config, den andra porten config; ändrat: utGolv=0.5 utTak=0.5; sparas 1
+ägare säger {"type":"setDrop","value":false}
+    fick config, den andra porten config; ändrat: drop=false; sparas 1
+ägare säger {"type":"setDrop","value":true}
+    fick config, den andra porten config; ändrat: drop=true; sparas 1
+ägare säger {"type":"setMiniDrop","value":false}
+    fick config, den andra porten config; ändrat: miniDrop=false; sparas 1
+ägare säger {"type":"setMiniDrop","value":true}
+    fick config, den andra porten config; ändrat: miniDrop=true; sparas 1
+ägare säger {"type":"setScenicAnchor","value":false}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setScenicAnchor","value":true}
+    fick config, den andra porten config; ändrat: scenicAnchor=true; sparas 1
+ägare säger {"type":"setMoment","value":"middag"}
+    fick config, den andra porten config; ändrat: utGolv=0.01 utTak=0.2 drop=false miniDrop=false fadeMinS=1 moment="middag"; sparas 1
+ägare säger {"type":"setMoment","value":"middag"}
+    fick config, den andra porten config; ändrat: utGolv=0 utTak=1 drop=true miniDrop=true fadeMinS=0.25 moment="fest"; sparas 1
+ägare säger {"type":"setMoment","value":"karaoke"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMoment","value":"tartan"}
+    fick config, den andra porten config; ändrat: moment="tartan"; sparas 1
+ägare säger {"type":"setMoment","value":"fest"}
+    fick config, den andra porten config; ändrat: moment="fest"; sparas 1
+ägare säger {"type":"setMoment","value":"finnsinte"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setThemeColors","value":[0,4]}
+    fick config, den andra porten config; ändrat: themeColors=[0,4]; sparas 1
+ägare säger {"type":"setThemeColors","value":[9,"x"]}
+    fick config, den andra porten config; ändrat: themeColors=null; sparas 1
+ägare säger {"type":"setThemeColors","value":[]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setThemeColors","value":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setMode","mode":"party"}
+    fick config, den andra porten config; ändrat: mode="party"; sparas 1
+ägare säger {"type":"setMode","mode":"blackout"}
+    fick config, den andra porten config; ändrat: mode="blackout"; sparas 1
+ägare säger {"type":"setMode","mode":"smart"}
+    fick config, den andra porten config; ändrat: mode="smart"; sparas 1
+ägare säger {"type":"setMode","mode":"finnsinte"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"cycleMode"}
+    fick modeChanged:wave,config, den andra porten config; ändrat: mode="wave"; sparas 1
+ägare säger {"type":"cycleMode"}
+    fick modeChanged:smart,config, den andra porten config; ändrat: mode="smart"; sparas 1
+ägare säger {"type":"probeDmx","channels":[1,2],"frames":5}
+    fick config, den andra porten config; ändrat: inget; sparas 1; kör: probeDmx 1,2 5
+ägare säger {"type":"probeDmx"}
+    fick config, den andra porten config; ändrat: inget; sparas 1; kör: probeDmx 1,2,3,4,5,6,7 400
+ägare säger {"type":"setRotation","mode":"party","value":false}
+    fick config, den andra porten config; ändrat: rotation={"breathe":true,"mono":false,"aurora":true,"wave":true,"chase":true,"drops":true,"pulse":true,"party":false,"snap":true,"bounce":true}; sparas 1
+ägare säger {"type":"setRotation","mode":"finnsinte","value":true}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setRotationAll","value":false}
+    fick config, den andra porten config; ändrat: rotation={"drops":false,"party":false,"chase":false,"wave":false,"breathe":false,"snap":false,"bounce":false,"mono":false,"aurora":false,"pulse":false,"eq":false,"gallop":false,"twin":false,"ripple":false,"gravity":false,"drumkit":false,"split":false,"duel":false,"airglow":false,"tide":false,"drift":false,"pendel":false,"viska":false,"backbeat":false,"tick":false,"stege":false,"eko":false,"hjarta":false,"varannan":false,"stegring":false,"andrum":false,"sug":false,"vagbrytare":false,"nedrakning":false,"upptakt":false,"fyllning":false,"pingpong":false,"virvel":false,"fyr":false,"rullandning":false,"fyrverkeri":false,"sopa":false,"forvarning":false,"basgang":false,"tyngdlyft":false,"frasraknare":false,"vidga":false,"svall":false,"gryning":false,"ankomst":false,"glimt":false,"rulle":false,"kickregn":false,"efterskalv":false,"motor":false,"flod":false,"famn":false,"spaning":false,"startskott":false,"siren":false,"skuggor":false,"stjarnor":false,"mullra":false,"kaskad":false,"droppar":false,"uppvarmning":false,"dunk":false,"glesna":false,"dyning":false,"blixtnedslag":false,"mellanslag":false,"pump":false,"hiss":false,"tratt":false,"morkerslag":false,"urladdning":false,"slagga":false,"tryckvag":false,"sangare":false,"dansparet":false,"minnet":false,"sokljus":false,"linjalen":false,"ljudvag":false,"mote":false,"grannar":false}; sparas 1
+ägare säger {"type":"setRotationAll","value":true}
+    fick config, den andra porten config; ändrat: rotation={"drops":true,"party":true,"chase":true,"wave":true,"breathe":true,"snap":true,"bounce":true,"mono":true,"aurora":true,"pulse":true,"eq":true,"gallop":true,"twin":true,"ripple":true,"gravity":true,"drumkit":true,"split":true,"duel":true,"airglow":true,"tide":true,"drift":true,"pendel":true,"viska":true,"backbeat":true,"tick":true,"stege":true,"eko":true,"hjarta":true,"varannan":true,"stegring":true,"andrum":true,"sug":true,"vagbrytare":true,"nedrakning":true,"upptakt":true,"fyllning":true,"pingpong":true,"virvel":true,"fyr":true,"rullandning":true,"fyrverkeri":true,"sopa":true,"forvarning":true,"basgang":true,"tyngdlyft":true,"frasraknare":true,"vidga":true,"svall":true,"gryning":true,"ankomst":true,"glimt":true,"rulle":true,"kickregn":true,"efterskalv":true,"motor":true,"flod":true,"famn":true,"spaning":true,"startskott":true,"siren":true,"skuggor":true,"stjarnor":true,"mullra":true,"kaskad":true,"droppar":true,"uppvarmning":true,"dunk":true,"glesna":true,"dyning":true,"blixtnedslag":true,"mellanslag":true,"pump":true,"hiss":true,"tratt":true,"morkerslag":true,"urladdning":true,"slagga":true,"tryckvag":true,"sangare":true,"dansparet":true,"minnet":true,"sokljus":true,"linjalen":true,"ljudvag":true,"mote":true,"grannar":true}; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"rgb7","cal":{"off":0,"on":16,"onR":300,"full":85,"gamma":1.777,"top":0.9},"plats":{"stallning":"A","plats":2},"lage":{"x":1.4,"y":2,"z":3},"bands":["bass","bass","x"],"skräp":1},{"name":"UV","address":40,"preset":"custom","roles":["uv"]},{"name":"Par","address":8,"preset":"rgb7"}]}
+    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7","bands":["bass"],"cal":{"off":0,"on":16,"onR":255,"full":85,"gamma":1.78,"top":0.9},"plats":{"stallning":"A","plats":2},"lage":{"x":1,"y":2,"z":3}},{"name":"Par","address":8,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}] identify=null; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"UV","address":40,"preset":"custom","roles":["uv"]},{"name":"Par","address":8,"preset":"rgb7"}]}
+    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Par","address":8,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}]; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":0,"preset":"rgb7"}]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":508,"preset":"rgb7"}]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"x"}]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"custom","roles":["x"]}]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"custom","roles":[]}]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[null]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":1,"preset":"rgb7"}]}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":7,"address":1,"preset":"rgb7","cal":{"off":0,"on":0},"plats":{"stallning":"C","plats":1},"lage":{"x":1,"y":"2","z":3}}]}
+    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Fixture","address":1,"preset":"rgb7"}]; sparas 1
+ägare säger {"type":"setFixtures","fixtures":"x"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[]}
+    fick config,config, den andra porten config,config; ändrat: fixtures=[]; sparas 1
+ägare säger {"type":"setFixtures","fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}]}
+    fick config,config, den andra porten config,config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7"},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}]; sparas 1
+ägare säger {"type":"setLage","lage":[{"x":1,"y":2,"z":3},null,{"x":9999,"y":0,"z":0}],"rum":{"HV":{"x":-200.4,"z":1},"HH":{"x":1000000,"z":1},"X":{"x":1,"z":1}},"vinkel":{"A":45.4,"B":91},"vanster":"B"}
+    fick config, den andra porten config; ändrat: fixtures=[{"name":"Par","address":1,"preset":"rgb7","lage":{"x":1,"y":2,"z":3}},{"name":"Par","address":8,"preset":"rgb7"},{"name":"Par","address":15,"preset":"rgb7"}] rum={"HV":{"x":-200,"z":1}} vinkel={"A":45} stallningVanster="B"; sparas 1
+ägare säger {"type":"setLage","lage":[{"x":1,"y":2,"z":3}],"vanster":"C"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setLage"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"identifyOne","index":1}
+    fick config,config, den andra porten config,config; ändrat: identify={"index":1}; sparas 0
+ägare säger {"type":"identifyOne","index":9}
+    fick config, den andra porten config; ändrat: identify=null; sparas 0
+ägare säger {"type":"identifyAll","stepMs":60000}
+    fick config,config, den andra porten config,config; ändrat: identify={"index":0}; sparas 0
+ägare säger {"type":"identifyStop"}
+    fick config, den andra porten config; ändrat: identify=null; sparas 0
+ägare säger {"type":"setCalTest","index":1,"value":300,"channel":"r"}
+    fick config,config, den andra porten config,config; ändrat: calTest={"index":1,"value":255,"channel":"r"}; sparas 1
+ägare säger {"type":"setCalTest","index":1,"value":"x","channel":"x"}
+    fick config,config, den andra porten config,config; ändrat: calTest={"index":1,"value":0,"channel":"all"}; sparas 1
+ägare säger {"type":"setCalTest","index":99}
+    fick config, den andra porten config; ändrat: calTest=null; sparas 1
+ägare säger {"type":"setCalTest","index":-1}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setLevelTest","values":[10,300,"x"],"channel":"g","colorValues":[1,999]}
+    fick config,config, den andra porten config,config; ändrat: walkTest=null levelTest={"values":[10,255,0],"channel":"g","colorValues":[1,255]}; sparas 1
+ägare säger {"type":"setLevelTest","values":[5],"channel":"full"}
+    fick config,config, den andra porten config,config; ändrat: levelTest={"values":[5],"channel":"all"}; sparas 1
+ägare säger {"type":"setLevelTest","values":[]}
+    fick config, den andra porten config; ändrat: levelTest=null; sparas 1
+ägare säger {"type":"setLevelTest"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setWalkTest","index":1,"channel":3}
+    fick config,config, den andra porten config,config; ändrat: walkTest={"index":1,"channel":3}; sparas 1
+ägare säger {"type":"setWalkTest","index":1,"channel":32}
+    fick config, den andra porten config; ändrat: walkTest=null; sparas 1
+ägare säger {"type":"setWalkTest","index":-1,"channel":0}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setFog","fog":{"enabled":true,"address":57.6,"burstMs":1,"cooldownMs":1000000000,"level":999,"warmupMs":1000000000,"sprayMs":5,"bursts":5}}
+    fick config, den andra porten config; ändrat: fog={"enabled":true,"address":58,"onDrop":true,"burstMs":200,"cooldownMs":300000,"level":255,"warmupMs":1800000,"sprayMs":0,"bursts":0}; sparas 1
+ägare säger {"type":"setFog","fog":{"enabled":"x","address":"y","onDrop":false}}
+    fick config, den andra porten config; ändrat: fog={"enabled":true,"address":58,"onDrop":false,"burstMs":200,"cooldownMs":300000,"level":255,"warmupMs":1800000,"sprayMs":0,"bursts":0}; sparas 1
+ägare säger {"type":"setFog","fog":null}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"setRing","ring":{"maxBright":9}}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {"type":"fogNow"}
+    fick config, den andra porten config; ändrat: fogTrigger=true; sparas 1
+ägare säger {"type":"fogService"}
+    fick config, den andra porten config; ändrat: inget; sparas 1; kör: resetFogService
+ägare säger {"type":"finnsinte"}
+    fick config, den andra porten config; ändrat: inget; sparas 1
+ägare säger {trasig
+    fick inget, den andra porten inget; ändrat: inget; sparas 0
+ägare säger null
+    fick inget, den andra porten inget; ändrat: inget; sparas 0
+gäst säger {"type":"setIntensity","value":0.5}
+    fick config, den andra porten config; ändrat: master=0.625 activeIntensity=0.5; sparas 1
+gäst säger {"type":"setMoment","value":"middag"}
+    fick config, den andra porten config; ändrat: utGolv=0.01 utTak=0.2 drop=false miniDrop=false fadeMinS=1 moment="middag"; sparas 1
+gäst säger {"type":"setMoment","value":"fest"}
+    fick config, den andra porten config; ändrat: utGolv=0 utTak=1 drop=true miniDrop=true fadeMinS=0.25 moment="fest"; sparas 1
+gäst säger {"type":"fogNow"}
+    fick config, den andra porten config; ändrat: fogTrigger=true; sparas 1
+gäst säger {"type":"setLage","vanster":"A"}
+    fick config, den andra porten config; ändrat: stallningVanster="A"; sparas 1
+gäst säger {"type":"setMode","mode":"blackout"}
+    fick config, den andra porten config; ändrat: mode="blackout"; sparas 1
+gäst säger {"type":"setMode","mode":"smart"}
+    fick pin, den andra porten inget; ändrat: inget; sparas 0
+gäst säger {"type":"setMaster","value":0.1}
+    fick pin, den andra porten inget; ändrat: inget; sparas 0
+gäst säger {"type":"setFixtures","fixtures":[]}
+    fick pin, den andra porten inget; ändrat: inget; sparas 0
+gäst säger {"type":"setFog","fog":{"enabled":false}}
+    fick pin, den andra porten inget; ändrat: inget; sparas 0
+gäst säger {"type":"finnsinte"}
+    fick pin, den andra porten inget; ändrat: inget; sparas 0
+ägare GET /
+    200 sidan (appen); ändrat: inget; sparas 0
+ägare GET /setup
+    200 sidan (appen); ändrat: inget; sparas 0
+ägare GET /generate_204
+    302 till http://192.168.4.1/ ; ändrat: inget; sparas 0
+ägare GET /hotspot-detect.html
+    302 till http://192.168.4.1/ ; ändrat: inget; sparas 0
+ägare GET /okand/sida
+    302 till http://192.168.4.1/ ; ändrat: inget; sparas 0
+ägare POST /okand
+    404 ; ändrat: inget; sparas 0
+ägare GET /health
+    200 ok; ändrat: inget; sparas 0
+ägare GET /api/version
+    200 {"version":"prov"}; ändrat: inget; sparas 0
+ägare GET /api/pin
+    200 {"satt":false,"agare":false}; ändrat: inget; sparas 0
+ägare GET /api/debug/verbose
+    200 {"enabled":false,"record":false}; ändrat: inget; sparas 0
+ägare PUT /api/debug/verbose {"enabled":true}
+    200 {"enabled":true,"record":false}; ändrat: inget; sparas 0
+ägare PUT /api/debug/verbose {"enabled":false}
+    200 {"enabled":false,"record":false}; ändrat: inget; sparas 0
+ägare GET /api/input/level
+    200 {"state":"bra","peakDb":-6.04,"rmsDb":-18.26,"crestDb":12.22,"nowDb":-9.99,"input":"aux","cal":null}; ändrat: inget; sparas 0
+ägare GET /api/input/klipp.wav?s=99
+    200 wav 8; ändrat: inget; sparas 0
+ägare GET /api/input/klipp.wav?s=x
+    200 wav 4; ändrat: inget; sparas 0
+ägare POST /api/input/las {"mixer":"Aux 41"}
+    200 {"ok":true,"cal":{"peakDb":-6,"rmsDb":-18.3,"crestDb":12.2,"mixer":"Aux 41","at":"<tid>"}}; ändrat: inputCal={"peakDb":-6,"rmsDb":-18.3,"crestDb":12.2,"mixer":"Aux 41","at":"<tid>"}; sparas 1
+ägare POST /api/input/las {"clear":true}
+    200 {"ok":true,"cal":null}; ändrat: inputCal=null; sparas 1
+ägare POST /api/input/tyst {"ms":0}
+    200 {"ok":true}; ändrat: inget; sparas 0
+ägare GET /api/niva
+    200 {"db":null,"tyst":true}; ändrat: inget; sparas 0
+ägare GET /api/longrec
+    200 {"active":false}; ändrat: inget; sparas 0
+ägare POST /api/longrec {"seconds":60}
+    200 {"active":true,"target":60}; ändrat: inget; sparas 0
+ägare POST /api/longrec {"stop":true}
+    200 {"active":false}; ändrat: inget; sparas 0
+ägare GET /api/longrec/senaste.wav
+    404 {"ok":false,"error":"ingen inspelning sparad sedan motorn startade"}; ändrat: inget; sparas 0
+ägare POST /api/mark {"kind":"drop"}
+    200 {"ok":true,"kind":"drop"}; ändrat: inget; sparas 0
+ägare POST /api/mark {"index":1.7,"kind":"mini"}
+    200 {"i":1,"k":"mini"}; ändrat: inget; sparas 0
+ägare POST /api/mark {"index":1,"remove":true}
+    200 {"i":1,"k":null}; ändrat: inget; sparas 0
+ägare GET /api/moment
+    200 {"moment":"fest","themeColors":null}; ändrat: inget; sparas 0
+ägare POST /api/moment {"moment":"middag"}
+    200 {"ok":true,"moment":"middag"}; ändrat: utGolv=0.01 utTak=0.2 drop=false miniDrop=false fadeMinS=1 moment="middag"; sparas 1
+ägare POST /api/moment {"moment":"fest"}
+    200 {"ok":true,"moment":"fest"}; ändrat: utGolv=0 utTak=1 drop=true miniDrop=true fadeMinS=0.25 moment="fest"; sparas 1
+ägare POST /api/moment {"moment":"x"}
+    400 {"ok":false,"error":"moment: fest | forfest | middag | karaoke | forstadans | tartan | show"}; ändrat: inget; sparas 0
+ägare POST /api/moment {"moment":"karaoke"}
+    400 {"ok":false,"error":"karaoke kräver mixern (Flow 8) i USB"}; ändrat: inget; sparas 0
+ägare POST /api/audio/recover
+    200 {"ok":true}; ändrat: inget; sparas 0; kör: recoverAudio
+ägare GET /api/config/export
+    200 {
+  "version": "prov",
+  "exportedAt": "<tid>",
+  "config": {
+    "audio": {
+      "device": "hw:CARD=Zero,DEV=0",
+      "rate": 48000,
+      "channels": 2
+    },
+    "fft": {
+      "size": 512,
+      "hop": 128
+    },
+    "detection": {
+      "autoGainTarget": 0.5,
+      "tauUp": 90,
+      "tauDown": 30,
+      "noiseFloor": 0.003
+    },
+    "fixtures": [
+      {
+        "name": "Par",
+        "address": 1,
+        "preset": "rgb7",
+        "lage": {
+          "x": 1,
+          "y": 2,
+          "z": 3
+        }
+      },
+      {
+        "name": "Par",
+        "address": 8,
+        "preset": "rgb7"
+      },
+      {
+        "name": "Par",
+        "address": 15,
+        "pres ...; ändrat: inget; sparas 0
+ägare GET /wifi/status
+    200 {"active":"pi-dmx-ap","apCon":true,"hotspotSsid":null}; ändrat: inget; sparas 0; kör: nmcli -t -f NAME,DEVICE con show --active | nmcli -g 802-11-wireless.ssid con show phone-hotspot
+ägare POST /wifi/hotspot {"ssid":"","password":""}
+    400 {"error":"SSID måste vara 1–32 tecken"}; ändrat: inget; sparas 0
+ägare POST /wifi/hotspot {"ssid":"Min","password":"kort"}
+    400 {"error":"Lösenord måste vara 8–63 tecken (eller tomt för öppet nät)"}; ändrat: inget; sparas 0
+ägare POST /wifi/hotspot {"ssid":"Min","password":""}
+    200 {"saved":true,"ssid":"Min"}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot | nmcli con add type wifi ifname wlan0 con-name phone-hotspot ssid Min autoconnect yes | nmcli con modify phone-hotspot connection.autoconnect-priority 200
+ägare POST /wifi/hotspot {"ssid":"Min","password":"12345678"}
+    200 {"saved":true,"ssid":"Min"}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot | nmcli con add type wifi ifname wlan0 con-name phone-hotspot ssid Min autoconnect yes | nmcli con modify phone-hotspot connection.autoconnect-priority 200 | nmcli con modify phone-hotspot 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.psk 12345678
+ägare POST /wifi/hotspot/connect
+    400 {"error":"Ingen hotspot sparad"}; ändrat: inget; sparas 0; kör: nmcli -g 802-11-wireless.ssid con show phone-hotspot
+ägare DELETE /wifi/hotspot
+    200 {"deleted":true}; ändrat: inget; sparas 0; kör: nmcli con delete phone-hotspot
+gäst GET /
+    200 sidan (appen); ändrat: inget; sparas 0
+gäst GET /setup
+    200 sidan (kodfrågan); ändrat: inget; sparas 0
+gäst GET /generate_204
+    302 till http://192.168.4.1/ ; ändrat: inget; sparas 0
+gäst GET /hotspot-detect.html
+    302 till http://192.168.4.1/ ; ändrat: inget; sparas 0
+gäst GET /okand/sida
+    302 till http://192.168.4.1/ ; ändrat: inget; sparas 0
+gäst POST /okand
+    404 ; ändrat: inget; sparas 0
+gäst GET /health
+    200 ok; ändrat: inget; sparas 0
+gäst GET /api/version
+    200 {"version":"prov"}; ändrat: inget; sparas 0
+gäst GET /api/pin
+    200 {"satt":false,"agare":false}; ändrat: inget; sparas 0
+gäst GET /api/debug/verbose
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst PUT /api/debug/verbose {"enabled":true}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst PUT /api/debug/verbose {"enabled":false}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/input/level
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/input/klipp.wav?s=99
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/input/klipp.wav?s=x
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/input/las {"mixer":"Aux 41"}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/input/las {"clear":true}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/input/tyst {"ms":0}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/niva
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/longrec
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/longrec {"seconds":60}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/longrec {"stop":true}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/longrec/senaste.wav
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/mark {"kind":"drop"}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/mark {"index":1.7,"kind":"mini"}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /api/mark {"index":1,"remove":true}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/moment
+    200 {"moment":"fest","themeColors":null}; ändrat: inget; sparas 0
+gäst POST /api/moment {"moment":"middag"}
+    200 {"ok":true,"moment":"middag"}; ändrat: utGolv=0.01 utTak=0.2 drop=false miniDrop=false fadeMinS=1 moment="middag"; sparas 1
+gäst POST /api/moment {"moment":"fest"}
+    200 {"ok":true,"moment":"fest"}; ändrat: utGolv=0 utTak=1 drop=true miniDrop=true fadeMinS=0.25 moment="fest"; sparas 1
+gäst POST /api/moment {"moment":"x"}
+    400 {"ok":false,"error":"moment: fest | forfest | middag | karaoke | forstadans | tartan | show"}; ändrat: inget; sparas 0
+gäst POST /api/moment {"moment":"karaoke"}
+    400 {"ok":false,"error":"karaoke kräver mixern (Flow 8) i USB"}; ändrat: inget; sparas 0
+gäst POST /api/audio/recover
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /api/config/export
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst GET /wifi/status
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /wifi/hotspot {"ssid":"","password":""}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /wifi/hotspot {"ssid":"Min","password":"kort"}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /wifi/hotspot {"ssid":"Min","password":""}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /wifi/hotspot {"ssid":"Min","password":"12345678"}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /wifi/hotspot/connect
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst DELETE /wifi/hotspot
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+ägare GET /wifi/status
+    200 {"active":"pi-dmx-ap","apCon":true,"hotspotSsid":"Min"}; ändrat: inget; sparas 0; kör: nmcli -t -f NAME,DEVICE con show --active | nmcli -g 802-11-wireless.ssid con show phone-hotspot
+ägare POST /wifi/hotspot/connect
+    200 {"switching":true}; ändrat: inget; sparas 0; kör: nmcli -g 802-11-wireless.ssid con show phone-hotspot | nmcli con up phone-hotspot
+gäst GET /health
+    503 audio; ändrat: inget; sparas 0
+ägare GET /api/perf
+    200 fälten startedIso,now,current,minutes,total,forcedGc; ändrat: inget; sparas 0
+gäst GET /api/perf
+    200 fälten startedIso,now,current,minutes,total,forcedGc; ändrat: inget; sparas 0
+ägare GET /api/health-log
+    200 fälten version,now,measuring,runtime,analyserCost,split,events; ändrat: inget; sparas 0
+gäst GET /api/health-log
+    401 fälten ok,error; ändrat: inget; sparas 0
+gäst skriver rätt kod
+    200 {"ok":true}; ändrat: inget; sparas 0
+gäst GET /api/longrec
+    200 {"active":false}; ändrat: inget; sparas 0
+gäst GET /setup
+    200 sidan (appen); ändrat: inget; sparas 0
+gäst GET /api/longrec
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst skriver fel kod, gång 1
+    400 {"ok":false,"error":"Fel kod"}; ändrat: inget; sparas 0
+gäst skriver fel kod, gång 2
+    400 {"ok":false,"error":"Fel kod"}; ändrat: inget; sparas 0
+gäst skriver fel kod, gång 3
+    400 {"ok":false,"error":"Fel kod"}; ändrat: inget; sparas 0
+gäst skriver fel kod, gång 4
+    400 {"ok":false,"error":"Fel kod"}; ändrat: inget; sparas 0
+gäst skriver fel kod, gång 5
+    400 {"ok":false,"error":"Fel kod"}; ändrat: inget; sparas 0
+gäst skriver fel kod, gång 6
+    400 {"ok":false,"error":"För många försök. Vänta 5 min."}; ändrat: inget; sparas 0
+gäst skriver rätt kod efter fem fel
+    400 {"ok":false,"error":"För många försök. Vänta 5 min."}; ändrat: inget; sparas 0
+ägare POST /api/config/import {"config":{"fixtures":"x","master":0.5}}
+    400 {"error":"config saknar fixtures[]"}; ändrat: inget; sparas 0
+    på kortet: config.json: {"gammal":1}
+ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":"x"}}
+    400 {"error":"fältet master i filen är trasigt"}; ändrat: inget; sparas 0
+    på kortet: config.json: {"gammal":1}
+ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":0,"preset":"rgb7"}],"master":0.5}}
+    400 {"error":"en enhet i filen är trasig, eller så är de fler än 64"}; ändrat: inget; sparas 0
+    på kortet: config.json: {"gammal":1}
+ägare POST /api/config/import []
+    400 {"error":"config saknar fixtures[]"}; ändrat: inget; sparas 0
+    på kortet: config.json: {"gammal":1}
+ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}}
+    200 {"imported":true,"restarting":true}; ändrat: inget; sparas 0; kör: systemd-run --unit=pi-dmx-restart --collect --quiet systemctl restart audio-dmx-engine
+    på kortet: config.json: {"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}, config.json.import-<tid>bak
+gäst POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}}
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+gäst POST /factory-reset
+    401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
+ägare POST /factory-reset
+    200 {"started":true}; ändrat: inget; sparas 0; kör: sh -c mv -f <config> <config>.factory-<tid> 2>/dev/null; mv -f <config>.bak <config>.bak.factory-<tid> 2>/dev/null; systemctl restart audio-dmx-engine
+sidans ram
+    {"type":"frame","level":0.123,"inNow":-10,"inPeak":-6,"inState":"bra","energy":0.2,"kick":true,"gain":1,"bpm":120,"bpmConfidence":0.5,"intensity":0.5,"dropCount":3,"buildUp":0,"inRiser":false,"inZone":true,"profile":{"punch":0.111,"bass":1,"bright":0,"beat":0},"beat":false,"beatErr":0,"mode":"wave","activeIntensity":0.5,"mainDb":null,"activeMoment":"fest","fog":null,"dmx":"AAA=","dmxOk":true}; ändrat: master=0.8; sparas 2
+långsam telefon
+    skickat medan den är full 0, sedan config och frame, configer 1; ändrat: inget; sparas 0
