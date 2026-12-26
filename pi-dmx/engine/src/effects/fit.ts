@@ -68,6 +68,7 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   grannar:    { punch: 0.70, bass: 0.50, bright: 0.50, beat: 0.90 },   // en grupp per slag
   smitta:     { punch: 0.65, bass: 0.45, bright: 0.45, beat: 0.85 },   // färgen sprider sig över en tänd rigg
   karusell:   { punch: 0.80, bass: 0.60, bright: 0.45, beat: 0.90 },   // tre kulörer runt riggen
+  studsboll:  { punch: 0.70, bass: 0.50, bright: 0.40, beat: 0.90 },   // en boll, allt kortare studsar
   // ägarens favoriter
   sangare:    { punch: 0.20, bass: 0.20, bright: 0.55, beat: 0.30 },   // lugnt, rösten, lite takt
   sokljus:    { punch: 0.45, bass: 0.35, bright: 0.45, beat: 0.65 },   // lugnt med takt, virveln
@@ -101,6 +102,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   tryckvag: 0.8, ljudvag: 0.8, mote: 1.0, grannar: 1.0,
   smitta: 0.8,
   karusell: 1.0,
+  studsboll: 1.0,
   sangare: 0.9, sokljus: 1.0, dansparet: 1.0, minnet: 1.0, linjalen: 1.0,
 };
 /** Hur mycket den spatiala preferensen väger vid full punch (0 = av). */
