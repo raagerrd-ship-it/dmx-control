@@ -28,7 +28,6 @@ import { drumkit } from "./drumkit.js";
 import { split } from "./split.js";
 import { duel } from "./duel.js";
 import { airglow } from "./airglow.js";
-import { tide } from "./tide.js";
 import { drift } from "./drift.js";
 import { pendel } from "./pendel.js";
 import { viska } from "./viska.js";
@@ -102,7 +101,7 @@ export const EFFECTS: EffectDef[] = [
   eq, gallop, twin, ripple, gravity, drumkit, split,
   duel, airglow,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
-  tide, drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
+  drift, pendel, viska, backbeat, tick, stege, eko, hjarta,
   varannan,
   // Sektionseffekter: valjs av dirigenten vid build-/break-grans.
   stegring, andrum, sug, vagbrytare, nedrakning, upptakt, fyllning, pingpong, virvel, fyr, rullandning, fyrverkeri,
@@ -156,7 +155,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   chase:    ["laser"],
   aurora:   ["hazer", "uv"],
   wave:     ["hazer"],
-  tide:     ["hazer", "uv"],
   drift:    ["hazer", "uv"],
   airglow:  ["uv"],
   viska:    ["uv"],
@@ -248,7 +246,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   grannar:  { needsBeat: 0.35 },
   // Bas-effekter → kräver låg-end
   gravity:  { needsBass: 0.20 },   // ladans profile.bass har median 0,23
-  tide:     { needsBass: 0.30 },
   // Luft/diskant-effekter → kräver diskant
   airglow:  { needsBright: 0.40 },
   viska:    { needsBright: 0.35 },

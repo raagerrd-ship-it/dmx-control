@@ -22,7 +22,6 @@ export interface Fit { punch: number; bass: number; bright: number; beat: number
 
 export const FIT: Partial<Record<Mode, Fit>> = {
   // ── Nya lugna ──
-  tide:      { punch: 0.15, bass: 0.65, bright: 0.20, beat: 0.10 },   // tung vattenlinje, sustained
   drift:     { punch: 0.05, bass: 0.30, bright: 0.50, beat: 0.05 },   // ren klangfärg, rör sig inte på slag
   pendel:    { punch: 0.15, bass: 0.30, bright: 0.30, beat: 0.55 },   // lugn MEN taktlåst
   viska:     { punch: 0.70, bass: 0.35, bright: 0.60, beat: 0.30 },   // lever på perkussion trots låg energi
@@ -130,7 +129,7 @@ const NEUTRAL: Fit = { punch: 0.5, bass: 0.5, bright: 0.5, beat: 0.5 };
 const SPATIAL: Partial<Record<Mode, number>> = {
   chase: 1.0, tick: 1.0, stege: 1.0, sopa: 1.0, gallop: 1.0, bounce: 1.0,
   ripple: 0.9, eko: 0.9, drumkit: 0.9, eq: 0.9, wave: 0.8, split: 0.8, drops: 0.8,
-  duel: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, tide: 0.6, drift: 0.6, aurora: 0.5,
+  duel: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, drift: 0.6, aurora: 0.5,
   basgang: 1.0, frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
   // Utan post får en effekt neutral passform och ingen rumsbonus, och då väljs den nästan aldrig.
   svall: 0.7, famn: 0.6, gryning: 0.6, flod: 0.8, ankomst: 1.0, spaning: 0.8, kickregn: 1.0, startskott: 0.8, rulle: 1.0, siren: 0.7,
