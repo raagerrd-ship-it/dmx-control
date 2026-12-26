@@ -169,8 +169,7 @@ export class Matarflakt {
       intensity: r3(frame.intensity),   // sektionsenergi (diagnostik)
       dropCount: frame.dropCount,   // monoton drop-räknare (diagnostik)
       buildUp: r3(frame.buildUp),    // uppbyggnad 0..1 (diagnostik)
-      inRiser: frame.inRiser,       // riser PÅGÅR — utan detta fältet läser en
-                                    // en extern mätning ska inte se undefined, som i en percentiltabell ser ut som en nolla
+      inRiser: frame.inRiser,       // stegring pågår (en mätare utifrån läser ett fält som saknas som noll)
       inZone: frame.levelInZone,
       // karaktarsprofil (diagnostik) — rundad som resten
       profile: p ? { punch: r3(p.punch), bass: r3(p.bass), bright: r3(p.bright), beat: r3(p.beat) } : p,
