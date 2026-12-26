@@ -16,7 +16,6 @@ import { wave } from "./wave.js";
 import { breathe } from "./breathe.js";
 import { snap } from "./snap.js";
 import { mono } from "./mono.js";
-import { aurora } from "./aurora.js";
 import { eq } from "./eq.js";
 import { gallop } from "./gallop.js";
 import { drumkit } from "./drumkit.js";
@@ -60,7 +59,7 @@ import { linjalen } from "./linjalen.js";
 
 // ORDNING = fysiska knappens/WS-cykelns ordning (MODE_CYCLE efter "smart").
 export const EFFECTS: EffectDef[] = [
-  drops, party, chase, wave, breathe, snap, mono, aurora,
+  drops, party, chase, wave, breathe, snap, mono,
   eq, gallop, drumkit,
   // Nya (2026-07): fyller lugn- och fart-poolerna till 10+ vardera.
   pendel, backbeat, eko,
@@ -113,7 +112,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   backbeat: ["blinder"],
   gallop:   ["laser"],
   chase:    ["laser"],
-  aurora:   ["hazer", "uv"],
   wave:     ["hazer"],
   nedrakning: ["hazer", "blinder"],
   frasraknare:["blinder"],
@@ -190,7 +188,6 @@ const REQUIREMENTS: Partial<Record<Mode, EffectReq>> = {
   grannar:  { needsBeat: 0.35 },
   // Bas-effekter → kräver låg-end
   // Luft/diskant-effekter → kräver diskant
-  aurora:   { needsBright: 0.30 },
   // Rytm-effekter → kräver en hyfsat tydlig takt
   eko:      { needsBeat: 0.35 },
   chase:    { needsBeat: 0.30 },

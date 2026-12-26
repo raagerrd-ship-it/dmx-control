@@ -14,9 +14,6 @@ const BUILD_LOOKS: Mode[] = ['nedrakning', 'fyllning', 'siren', 'stjarnor', 'his
 const SPARSAM: Mode[] = ['basgang', 'chase', 'eko', 'vidga', 'varannan', 'nedrakning', 'eq'];
 /** Glesa refränglooker: aldrig efter ett drop eller i full fart. */
 const DROP_GLES: Mode[] = ['dansparet', 'minnet'];
-/** Nästan enhetliga: bara under CALM_BPM. */
-const CALM_ONLY: Mode[] = ['aurora'];
-const CALM_BPM = 90;
 /** Looker som spelar vänstra halvan mot den högra (effects/rig.ts halva). */
 const HALVOR: Mode[] = ["fyllning", "kaskad", "snap", "startskott", "vagbrytare"];
 
@@ -323,7 +320,6 @@ export class LookVal {
     if (pool.length === 0) pool = enabled(tier);
     if (pool.length === 0) pool = enabled([...TIER.fart, ...TIER.lugn, ...TIER.full]);
     if (pool.length === 0) pool = ["breathe"];
-    smalna((m) => !CALM_ONLY.includes(m) || (q.bpm > 0 && q.bpm < CALM_BPM));
     if (parti === 'build') {
       const build = pool.filter(isBuildLook);
       const kvar = build.length ? build : enabled(BUILD_LOOKS);

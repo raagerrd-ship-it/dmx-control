@@ -5,7 +5,7 @@ import type { Moment } from "./moment.js";
  * over WebSocket and we can persist to /var/lib/audio-dmx-engine/config.json.
  */
 
-export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "vagbrytare" | "nedrakning" | "fyllning" | "rullandning" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "mono" | "aurora" | "eq" | "gallop" | "drumkit" | "pendel" | "backbeat" | "eko" | "sopa" | "varannan" | "basgang" | "frasraknare" | "vidga" | "ankomst" | "kickregn" | "startskott" | "siren" | "stjarnor" | "kaskad" | "droppar" | "dunk" | "glesna" | "blixtnedslag" | "pump" | "hiss" | "morkerslag" | "urladdning" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
+export type Mode = "smart" | "linjalen" | "ljudvag" | "mote" | "grannar" | "vagbrytare" | "nedrakning" | "fyllning" | "rullandning" | "drops" | "party" | "chase" | "wave" | "breathe" | "snap" | "mono" | "eq" | "gallop" | "drumkit" | "pendel" | "backbeat" | "eko" | "sopa" | "varannan" | "basgang" | "frasraknare" | "vidga" | "ankomst" | "kickregn" | "startskott" | "siren" | "stjarnor" | "kaskad" | "droppar" | "dunk" | "glesna" | "blixtnedslag" | "pump" | "hiss" | "morkerslag" | "urladdning" | "tryckvag" | "sangare" | "dansparet" | "minnet" | "sokljus" | "blackout";
 
 /**
  * A fixture is placed at `address` and occupies channels in a defined role
@@ -250,7 +250,7 @@ export const defaultConfig: EngineConfig = {
   silenceHoldS: 3,      // släcktid (ratt i /setup: "Släcktid"); 3 s = ägarens val i ladan
   silenceLevel: 0.05,     // släckgräns på frame.level (ratt i /setup: "Släckgräns")
   chaseStyle: "pingpong",
-  rotation: { breathe: true, mono: false, aurora: true, wave: true, chase: true, drops: true, party: true, snap: true },
+  rotation: { breathe: true, mono: false, wave: true, chase: true, drops: true, party: true, snap: true },
   modeButton: { chip: "gpiochip0", line: 27 },   // GPIO27 = Codec Zero onboard button (SW1)
   // avstängd; WS2812 12 LED på SPI0 MOSI (GPIO10, stift 19)
   intensityRing: null,
