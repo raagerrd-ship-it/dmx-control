@@ -15,7 +15,7 @@ const SPARSAM: Mode[] = ['chase', 'eko', 'vidga', 'varannan', 'nedrakning', 'eq'
 /** Glesa refränglooker: aldrig efter ett drop eller i full fart. */
 const DROP_GLES: Mode[] = ['dansparet', 'minnet'];
 /** Looker som spelar vänstra halvan mot den högra (effects/rig.ts halva). */
-const HALVOR: Mode[] = ["fyllning", "kaskad", "snap", "startskott", "vagbrytare"];
+const HALVOR: Mode[] = ["fyllning", "kaskad", "samtalet", "snap", "startskott", "vagbrytare"];
 
 const DROP_BEAT_MIN = 0.8;   // dropens look ska visa takten tydligt
 const EKO_BASS = 0.85;   // så tydlig basgång ger eko
