@@ -101,6 +101,9 @@ for (let i = 1; i <= 6; i++) { const r = await oppna(fel); rad(`gäst skriver fe
 const paKortet = () => fs.readdirSync(mapp).filter((f) => f !== "pin.json").sort().map((f) => f + (f === "config.json" ? `: ${fs.readFileSync(CFG, "utf8").replace(/\s+/g, "").slice(0, 260)}` : "")).join(", ");
 fs.writeFileSync(CFG, '{"gammal":1}'); const bra = { fixtures: [fx({}), { name: "UV", address: 40, preset: "custom", roles: ["uv"] }], master: 0.5 };
 for (const p of [{ config: { ...bra, fixtures: "x" } }, { config: { ...bra, master: "x" } }, { config: { ...bra, fixtures: [fx({ address: 0 })] } }, [], { config: bra }]) { await http("ägare", "POST", "/api/config/import", p); rader.push(ren(`    på kortet: ${paKortet()}`)); }
+// En sparning som väntar när filen läses in, och en ändring strax efteråt, får inte skriva över den inlästa filen
+{ const { scheduleSave, flushSave } = await imp("persist.js"), gammal = { fixtures: [], master: 0.123 };
+  for (const [vad, rutt, p] of [["inläsning", "/api/config/import", { config: bra }], ["fabriksåterställning", "/factory-reset"]]) { scheduleSave(gammal, CFG, 60000); await http("ägare", "POST", rutt, p); scheduleSave(gammal, CFG, 60000); await flushSave(); rad(`gamla inställningar sparade efter ${vad}`, paKortet().includes("0.123") ? "ja" : "nej"); } }
 await http("gäst", "POST", "/api/config/import", { config: bra }); await http("gäst", "POST", "/factory-reset"); await http("ägare", "POST", "/factory-reset");
 
 // 6. MÄTARNA TILL SIDAN: ramen, och en långsam telefon som får högst en config i kö och aldrig gamla ramar

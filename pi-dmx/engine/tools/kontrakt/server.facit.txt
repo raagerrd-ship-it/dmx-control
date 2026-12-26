@@ -536,7 +536,15 @@ gäst skriver rätt kod efter fem fel
     på kortet: config.json: {"gammal":1}
 ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}}
     200 {"imported":true,"restarting":true}; ändrat: inget; sparas 0; kör: systemd-run --unit=pi-dmx-restart --collect --quiet systemctl restart audio-dmx-engine
-    på kortet: config.json: {"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}, config.json.import-<tid>bak
+    på kortet: config.json: {"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}, config.json.bak, config.json.import-<tid>bak
+ägare POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}}
+    200 {"imported":true,"restarting":true}; ändrat: inget; sparas 0; kör: systemd-run --unit=pi-dmx-restart --collect --quiet systemctl restart audio-dmx-engine
+gamla inställningar sparade efter inläsning
+    nej; ändrat: inget; sparas 0
+ägare POST /factory-reset
+    200 {"started":true}; ändrat: inget; sparas 0; kör: sh -c mv -f <config> <config>.factory-<tid> 2>/dev/null; mv -f <config>.bak <config>.bak.factory-<tid> 2>/dev/null; systemctl restart audio-dmx-engine
+gamla inställningar sparade efter fabriksåterställning
+    nej; ändrat: inget; sparas 0
 gäst POST /api/config/import {"config":{"fixtures":[{"name":"Par","address":1,"preset":"rgb7"},{"name":"UV","address":40,"preset":"custom","roles":["uv"]}],"master":0.5}}
     401 {"ok":false,"error":"Ägarens kod krävs, ladda om sidan"}; ändrat: inget; sparas 0
 gäst POST /factory-reset
