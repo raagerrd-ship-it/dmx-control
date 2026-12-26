@@ -47,7 +47,6 @@ import { svall } from "./svall.js";
 import { gryning } from "./gryning.js";
 import { ankomst } from "./ankomst.js";
 import { glimt } from "./glimt.js";
-import { rulle } from "./rulle.js";
 import { kickregn } from "./kickregn.js";
 import { efterskalv } from "./efterskalv.js";
 import { motor } from "./motor.js";
@@ -101,7 +100,7 @@ export const EFFECTS: EffectDef[] = [
   // vidga: energin öppnar riggen utifrån och in, alla i takt vid hög energi
   vidga,
   // En effekt per ruta i tier x sektion.
-  svall, gryning, ankomst, glimt, rulle, kickregn, efterskalv, motor,
+  svall, gryning, ankomst, glimt, kickregn, efterskalv, motor,
   // andra effekten i varje ruta som hade en (agaren: "garna att alla har minst 2 st")
   flod, famn, startskott, siren, skuggor,
   // minst 4 per ruta (agaren: "over 100 effekter"): lugn build/high, fart intro/break, full intro/low/build/break
@@ -144,7 +143,6 @@ const SPECIALTY_DRIVES: Partial<Record<Mode, ChannelRole[]>> = {
   viska:    ["uv"],
   nedrakning: ["hazer", "blinder"],
   upptakt:  ["hazer"],
-  rulle:    ["hazer"],
   andrum:   ["hazer"],
   frasraknare:["blinder"],
 };

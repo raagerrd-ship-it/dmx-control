@@ -65,7 +65,6 @@ export const FIT: Partial<Record<Mode, Fit>> = {
   ankomst:    { punch: 0.50, bass: 0.40, bright: 0.50, beat: 0.70 },   // intro, slag
   kickregn:   { punch: 0.80, bass: 0.60, bright: 0.50, beat: 0.80 },   // intro, kick
   startskott: { punch: 0.70, bass: 0.50, bright: 0.50, beat: 0.80 },   // intro, takter
-  rulle:      { punch: 0.60, bass: 0.50, bright: 0.60, beat: 0.70 },   // uppbyggnad, virvel
   siren:      { punch: 0.60, bass: 0.50, bright: 0.60, beat: 0.70 },   // uppbyggnad, färgbyte
   glimt:      { punch: 0.30, bass: 0.20, bright: 0.70, beat: 0.50 },   // break, diskant
   efterskalv: { punch: 0.50, bass: 0.40, bright: 0.40, beat: 0.70 },   // break, halvtakt
@@ -119,7 +118,7 @@ const SPATIAL: Partial<Record<Mode, number>> = {
   duel: 0.7, varannan: 1.0, pendel: 0.7, twin: 0.6, aurora: 0.5,
   basgang: 1.0, frasraknare: 0.7, nedrakning: 0.8, vagbrytare: 0.8, vidga: 0.9,
   // Utan post får en effekt neutral passform och ingen rumsbonus, och då väljs den nästan aldrig.
-  svall: 0.7, famn: 0.6, gryning: 0.6, flod: 0.8, ankomst: 1.0, kickregn: 1.0, startskott: 0.8, rulle: 1.0, siren: 0.7,
+  svall: 0.7, famn: 0.6, gryning: 0.6, flod: 0.8, ankomst: 1.0, kickregn: 1.0, startskott: 0.8, siren: 0.7,
   glimt: 0.8, efterskalv: 0.7, skuggor: 0.8, motor: 0.8,
   stjarnor: 0.7, kaskad: 1.0, droppar: 0.9, uppvarmning: 0.8, dunk: 0.8, glesna: 0.8, dyning: 0.8,
   blixtnedslag: 1.0, mellanslag: 1.0, pump: 0.6, hiss: 1.0, morkerslag: 0.8, urladdning: 0.6,
