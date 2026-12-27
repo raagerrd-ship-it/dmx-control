@@ -640,6 +640,9 @@ ljusdomaren v3 övning +0,0, kontroll +5,2.
   sega toppen (`FULL_PEAK_DB`). Når landningen inte dit får basen 1 s (`WEAK_MS`), sedan är breaket förbrukat och det blev bara minidrop. Utan den sekunden
   kom 193040 261,89 (ägarens märke) 1,3 s sent, nu 261,94. LAND_PEAK_DB sänkt rakt av gav ett nytt falskt drop i UFO (00:16), för vetot förbrukade inte breaket.
   De fyra märkta: 14 av 25 drop, 2 falska, 28 av 45 minidrop, lika som förut. Marginalen vid 01:38 är liten (1,5 dB).
+- 12-27 kväll, UFO en gång till (ägaren: "nu satt den"): 01:38 och 01:46 rätt, men 00:31 blev minidrop och därför 00:46 drop (SPARR hade inget drop att räkna från).
+  Partiet före var så lugnt att taket låg 6 dB under sega toppen och luckan (LUCKA) aldrig blev 10 dB djup. INLAGT: ett basslag minst 10 dB över sega toppen (`FAR_OVER_DB`)
+  bevisar också LUCKA. 00:31 låg 13,8 dB över. Med 3 dB-gränsen kom ett nytt falskt drop i 151659 (143,95 s, 3,3 dB över).
 - 12-26, ägaren: falska minidrop är okej, falska drop inte, riktiga drop ska sitta. Ett kort stopp (under 2 s) i en bas som nyss var full är ingen ny
   början: SPARR är då 20 s i stället för 3 s, och stoppet blir minidrop. Full = taket under 1,2 dB från sega toppen. De tre dropen efter kort break
   och uppbyggnad: falska 0,5 dB (193040 278,96) och 0,6 dB (UFO 241,68), ägarens drop 1,8 dB (172432 868,51). Utan villkoret om full bas blev

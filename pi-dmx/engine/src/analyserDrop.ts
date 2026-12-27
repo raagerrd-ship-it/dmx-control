@@ -33,6 +33,7 @@ const FLANK_GONE_DB = 10, FLANK_RISE_DB = 12, FLANK_HOLD_S = 0.6;   // FLANKENS 
 const LAND_RAW_DB = 0.5, LAND_RAW_MS = 20;   // LANDNING på anslaget: råa baskroppen (stor-FFT:n, utan 60 ms-enveloppen) inom 0,5 dB från taket i 20 ms
 const LAND_PEAK_DB = 4;   // och inom 4 dB från sega toppen: taket sjunker i lugna partier, en ensam duns är ingen landning
 const FULL_PEAK_DB = 1.5;   // men ett fullt drop kräver inom 1,5 dB från sega toppen, annars väntar dörren (minidropen tänds)
+const FAR_OVER_DB = 10;   // långt över toppen
 const WEAK_MS = 1000;   // så länge efter en för svag landning får basen nå dit, sedan är breaket förbrukat
 const OVER_DB = 3;   // SLAGET ÖVER TOPPEN: basslaget så här över sega toppen efter ett break är dropen, direkt på slaget
 const LJUD_MAX_S = 8;   // LJUD: tystnaden räknas bara de sista 8 s av breaket (en låtlucka längre bak = nya låtens intro är breaket)
@@ -73,6 +74,7 @@ export const MINI_KEYS = B(K.LUCKA_MINI, K.LYFT, K.HOGT, K.AKTIV, K.UNDER);   //
 export const DROP_KEYS = MINI_KEYS | B(K.LUCKA, K.SVACKA, K.LANDNING, K.LJUD, K.DISKANT, K.SPARR, K.TOPP);   // drop-knippan = minidropens + de stränga
 export const DROP_UPP_KEYS = (DROP_KEYS & ~B(K.SVACKA)) | B(K.UPPBYGGNAD);   // drop efter uppbyggnad = drop-knippan med UPPBYGGNAD i stället för SVACKA
 const OVER = B(K.TOPP, K.UNDER, K.LANDNING);   // det ett basslag över toppen själv bevisar
+const FAR_OVER = OVER | B(K.LUCKA);   // och ett långt över toppen (lugnt parti före: taket så lågt att luckan inte syns)
 const VETO = B(K.LJUD, K.DISKANT, K.SPARR);   // hålls allt utom en veto-nyckel är händelsen avgjord (svackan förbrukad)
 // förutsättningarna: knippan väntar bara på landningen
 export const MINI_NEAR = B(K.LUCKA_MINI, K.AKTIV);
@@ -371,7 +373,8 @@ export class DropDetector {
     const missBuild = DROP_UPP_KEYS & ~held;
     let missing = (missBreak & ~VETO) === 0 ? missBreak : missBuild;
     const spaced = now - this.dropAt >= SHOW_DROP_GAP_MS;
-    if (raw >= peak + OVER_DB && spaced && ((missBreak & ~OVER) === 0 || (missBuild & ~OVER) === 0)) {
+    const proven = raw >= peak + FAR_OVER_DB ? FAR_OVER : raw >= peak + OVER_DB ? OVER : 0;
+    if (proven && spaced && ((missBreak & ~proven) === 0 || (missBuild & ~proven) === 0)) {
       missing = 0;   // slaget över toppen bevisar TOPP, UNDER och LANDNING självt
     } else if (this.weakAt > 0) {   // en för svag landning väntar på att basen når toppen
       if (this.fullRunMs >= LAND_RAW_MS && spaced && this.highFast - this.highNorm >= HI_VETO_DB) {
