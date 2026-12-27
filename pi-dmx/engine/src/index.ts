@@ -24,6 +24,7 @@ import { DmxOutput } from "./kedjan/output.js";
 import { warmUpInBackground } from "./warmup.js";
 import { fileURLToPath } from "node:url";
 import { DmxSender } from "./dmx.js";
+import { Scen } from "./scen.js";
 import { startServer, applyInputRouting, type Server } from "./server.js";
 import { loadConfig, scheduleSave } from "./persist.js";
 import { Button } from "./button.js";
@@ -110,7 +111,8 @@ dmx.setMaxHz(cfg.dmxMaxHz);
 // bokföring efteråt. Samma motor i verktygen.
 const output = new DmxOutput(cfg, dmx, () => curSlots, efterSandning);
 const input = new DmxInput(() => latestFrame);
-const motor = byggMotor(input, effects, output);
+const scen = new Scen(cfg); scen.lyssna();   // film och spel får sätta lamporna (scen.ts)
+const motor = byggMotor(input, effects, output, scen);
 
 // LATGRANS UR LJUDET (2026-09-23). Det enda som blev kvar av latminnet: allt annat - fingeravtryck,
 // igenkanning, replay, inlarning, offline-tvatt, strukturanalys, namngivning - var offline-arbete som ska ske
@@ -544,6 +546,7 @@ process.on("SIGTERM", () => {
   knob?.stop();
   knobSw?.stop();
   for (const b of momentButtons) b.stop();
+  scen.stang();
   dmx.close();
   process.exit(0);
 });
