@@ -634,6 +634,12 @@ ljusdomaren v3 övning +0,0, kontroll +5,2.
   det sjunkna taket. INLAGT: LANDNING kräver också högst 4 dB till sega toppen (`LAND_PEAK_DB`). Saknas bara TOPP när basen når sega toppen väntar
   knippan på ett andra basslag 250 till 700 ms senare, minst 2,5 dB över sega toppen (`AGAIN_*`). Minidropen tänds som förr på första slaget.
   Att bara släppa TOPP gav fyra falska drop till i 151659, och AGAIN_DB 1,5 gav ett.
+- 12-27, ägaren i ladan: "1.38 körde den som drop, och 1:46 körde den som drop men en takt sent". Inspelningen: basdunsen 01:38 låg 1,5 dB under sega toppen
+  (4 dB släpptes igenom), och `AGAIN_*` väntade 0,3 s på andra slaget 01:46. INLAGT, ersätter `AGAIN_*`: ett basslag minst 3 dB över sega toppen (`OVER_DB`)
+  efter ett break är dropen direkt, utan TOPP, UNDER och LANDNING (de riktiga dropen i UFO ligger 4 till 17 dB över). Ett fullt drop kräver annars högst 1,5 dB till
+  sega toppen (`FULL_PEAK_DB`). Når landningen inte dit får basen 1 s (`WEAK_MS`), sedan är breaket förbrukat och det blev bara minidrop. Utan den sekunden
+  kom 193040 261,89 (ägarens märke) 1,3 s sent, nu 261,94. LAND_PEAK_DB sänkt rakt av gav ett nytt falskt drop i UFO (00:16), för vetot förbrukade inte breaket.
+  De fyra märkta: 14 av 25 drop, 2 falska, 28 av 45 minidrop, lika som förut. Marginalen vid 01:38 är liten (1,5 dB).
 - 12-26, ägaren: falska minidrop är okej, falska drop inte, riktiga drop ska sitta. Ett kort stopp (under 2 s) i en bas som nyss var full är ingen ny
   början: SPARR är då 20 s i stället för 3 s, och stoppet blir minidrop. Full = taket under 1,2 dB från sega toppen. De tre dropen efter kort break
   och uppbyggnad: falska 0,5 dB (193040 278,96) och 0,6 dB (UFO 241,68), ägarens drop 1,8 dB (172432 868,51). Utan villkoret om full bas blev
